@@ -22,6 +22,14 @@ import {
   styleUrl: './desk.css',
 })
 export class Desk implements OnInit {
+  readonly board = signal<import('./api/models').AutomationBoard | null>(null);
+  automation(path?: string, body: unknown = {}) {
+    this.run(async () => {
+      if (path) await this.post(path, body);
+      this.board.set(await this.get<import('./api/models').AutomationBoard>('automation'));
+      if (path?.endsWith('/run')) await this.refresh();
+    });
+  }
   readonly parent = signal<Ticket | null>(null);
   readonly more = signal(false);
   linked(t: Ticket) {

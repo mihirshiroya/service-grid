@@ -1,6 +1,55 @@
 <fieldset [disabled]="busy()" (input)="changed.emit(true)">
   <section>
     <details>
+      <summary>Maintenance plans and SLA alerts</summary>
+      <button (click)="automation()">Refresh plans and alerts</button>
+      @if (selected(); as row) {
+        <p>
+          Use the site selected in ticket intake. New jobs are unassigned with a 60-minute estimate.
+        </p>
+        <label>Plan description<input #description /></label>
+        <label>First date<input type="date" #start /></label>
+        <label>Last date<input type="date" #end /></label>
+        <label>Interval in months<input type="number" value="1" #months /></label>
+        <label>Lead days<input type="number" value="0" #lead /></label>
+        <button
+          (click)="
+            automation('plans', {
+              customerId: row.customer.id,
+              siteId: intake.controls.siteId.value,
+              description: description.value,
+              starts: start.value,
+              ends: end.value,
+              months: +months.value,
+              leadDays: +lead.value,
+            })
+          "
+        >
+          Save maintenance plan
+        </button>
+      } @else {
+        <p>Select a customer and site to add a plan.</p>
+      }
+      @if (board(); as data) {
+        @for (alert of data.alerts; track alert.id) {
+          <p>{{ alert.stage }} · {{ alert.target }} · Ticket {{ alert.ticketId }}</p>
+        } @empty {
+          <p>No active SLA alerts.</p>
+        }
+        @for (p of data.plans; track p.id) {
+          <article>
+            {{ p.description }} · {{ p.preview?.join(', ') || 'Complete' }}
+            <button (click)="automation('plans/' + p.id + (p.paused ? '/resume' : '/pause'))">
+              {{ p.paused ? 'Resume plan' : 'Pause plan' }}
+            </button>
+            <button [disabled]="p.paused" (click)="automation('plans/' + p.id + '/run')">
+              Create due jobs (up to 30)
+            </button>
+          </article>
+        }
+      }
+    </details>
+    <details>
       <summary>Warehouse and spare parts</summary>
       <button (click)="loadStock()">Refresh inventory</button>
       @if (stock(); as book) {

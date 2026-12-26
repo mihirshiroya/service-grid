@@ -16,7 +16,7 @@ Run `python scripts/progress.py` to refresh.
 | [ ] | [Step 09: Operations pilot](docs/steps/09-pilot.md) | 5/9 | IN PROGRESS |
 | [ ] | [Step 10: Warehouses and spare parts](docs/steps/10-inventory.md) | 11/13 | IN PROGRESS |
 | [ ] | [Step 11: GST invoicing, payments and refunds](docs/steps/11-finance.md) | 6/14 | IN PROGRESS |
-| [ ] | [Step 12: WhatsApp, SLA alerts and recurring work](docs/steps/12-messaging-and-automation.md) | 0/12 | TODO |
+| [ ] | [Step 12: WhatsApp, SLA alerts and recurring work](docs/steps/12-messaging-and-automation.md) | 5/12 | IN PROGRESS |
 | [ ] | [Step 13: Dashboard and exports](docs/steps/13-reports.md) | 0/9 | TODO |
 | [ ] | [Step 14: Security, performance and recovery](docs/steps/14-production-readiness.md) | 0/10 | TODO |
 | [ ] | [Step 15: Rollout and support](docs/steps/15-rollout.md) | 0/8 | TODO |
@@ -87,3 +87,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-26 S03-T9 · Build and format passed, 9 unit, 27 integration and 3 Angular tests passed plus Playwright download, worker restart and restore. Downloads are no-store.
 - 2026-12-26 S10 · Build, 9 unit, 28 integration and 3 Angular tests, browser, migration and worker recovery passed. Five-valve workflow, last-unit contention and replay verified. Scheduled freeze mismatch drill and physical count pending.
 - 2026-12-26 S11 · 9 unit, 29 integration and 3 Angular tests plus browser and restore passed. Synthetic two-visit billing, competing issue, payment replay, credit and refund verified. External finance gates pending.
+- 2026-12-26 S12 · Build, 9 unit, 30 integration, duplicate threshold SQL drill, Angular tests, browser and restore passed. Dispatcher runs catch-up manually. Auto-booking and WhatsApp remain off.

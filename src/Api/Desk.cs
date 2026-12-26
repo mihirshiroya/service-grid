@@ -18,6 +18,7 @@ public sealed partial class DeskDb(DbContextOptions<DeskDb> options) : DbContext
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        Map<Automation.Plan>(model, "plans"); Map<Automation.Occurrence>(model, "occurrences"); Map<Automation.SlaAlert>(model, "sla_alerts");
         Map<Finance.Bill>(model, "bills"); Map<Finance.Settlement>(model, "settlements");
         Map<Inventory.Stock>(model, "stock"); Map<Inventory.Movement>(model, "stock_moves");
         Map<Customer>(model, "customers");
@@ -61,6 +62,7 @@ public static partial class Desk
         MapDispatch(api);
         MapStock(api);
         MapFinance(api);
+        MapAutomation(api);
         MapEvidence(api);
         api.MapGet("/pilot/metrics", Pilot).WithName("PilotMetrics").Produces<PilotMetrics>();
         api.MapPost("/imports/customers/preview", (ImportRequest input, DeskDb db, CancellationToken ct) => ImportCustomers(input, db, ct, false)).WithName("PreviewCustomers").Produces<ImportReport>();

@@ -109,16 +109,18 @@ public sealed class CompanyWorker(NpgsqlDataSource database, IConfiguration conf
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var tenants = config.GetSection("Worker:Tenants").Get<Guid[]>() ?? [];
+        var nextAlert = DateTimeOffset.MinValue;
         var nextSweep = DateTimeOffset.MinValue;
         while (!stoppingToken.IsCancellationRequested)
         {
             var active = false;
+            var scan = DateTimeOffset.UtcNow >= nextAlert; if (scan) nextAlert = DateTimeOffset.UtcNow.AddMinutes(1);
             var cleanup = DateTimeOffset.UtcNow >= nextSweep;
             if (cleanup) nextSweep = DateTimeOffset.UtcNow.AddHours(12);
             foreach (var tenant in tenants)
             {
                 if (cleanup) try { await Sweep(tenant, stoppingToken); } catch (Exception e) when (e is IOException or UnauthorizedAccessException or NpgsqlException) { logger.LogWarning("Evidence cleanup deferred."); }
-                try { active |= await Pump(tenant, stoppingToken); active |= await Send(tenant, stoppingToken); }
+                try { if (scan) { await using var c = await database.OpenConnectionAsync(stoppingToken); await using var tx = await Scope(c, tenant, stoppingToken); await using var cmd = new NpgsqlCommand("SELECT check_deadlines()", c, tx); await cmd.ExecuteNonQueryAsync(stoppingToken); await tx.CommitAsync(stoppingToken); } active |= await Pump(tenant, stoppingToken); active |= await Send(tenant, stoppingToken); }
                 catch (Exception e) when (e is FormatException or InvalidOperationException) { logger.LogWarning("Check tenant delivery settings."); }
                 catch (NpgsqlException) { logger.LogWarning("Outbox connection interrupted. Unfinished claims expire automatically."); }
             }
