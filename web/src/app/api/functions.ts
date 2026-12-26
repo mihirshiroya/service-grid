@@ -53,6 +53,10 @@ export type { ApproveLeave$Params as ApproveLeave$Params } from './fn/desk/appro
 export { approveLeave as approveLeave } from './fn/desk/approve-leave';
 export type { Availability$Params as Availability$Params } from './fn/desk/availability';
 export { availability as availability } from './fn/desk/availability';
+export type { AttendanceReview$Params as AttendanceReview$Params } from './fn/desk/attendance-review';
+export { attendanceReview as attendanceReview } from './fn/desk/attendance-review';
+export type { CorrectAttendance$Params as CorrectAttendance$Params } from './fn/desk/correct-attendance';
+export { correctAttendance as correctAttendance } from './fn/desk/correct-attendance';
 export type { MyAttendance$Params as MyAttendance$Params } from './fn/desk/my-attendance';
 export { myAttendance as myAttendance } from './fn/desk/my-attendance';
 export type { Punch$Params as Punch$Params } from './fn/desk/punch';

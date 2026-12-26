@@ -40,3 +40,24 @@ SELECT set_config('app.tenant_id',md5('A')::uuid::text,true);
 INSERT INTO invitations(tenant_id,id,request_id,issuer,subject,role,invited_by,expires_at)
 VALUES(md5('A')::uuid,'00000000-0000-0000-0000-000000000001',gen_random_uuid(),
 'https://example.invalid','expired','Manager',md5('shared')::uuid,now()-interval '1 second');
+
+-- Synthetic past shifts for missing punch review, under the test setup role.
+CREATE POLICY fixture ON workforce_profiles FOR INSERT TO sg_migrate WITH CHECK (true);
+CREATE POLICY fixture ON attendance FOR INSERT TO sg_migrate WITH CHECK (true);
+CREATE POLICY fixture ON memberships FOR INSERT TO sg_migrate WITH CHECK (true);
+CREATE POLICY fixture ON identities FOR INSERT TO sg_migrate WITH CHECK (true);
+INSERT INTO identities VALUES (md5('missed')::uuid,'https://example.invalid','missed');
+INSERT INTO memberships(tenant_id,id,identity_id,role,active)
+VALUES(md5('A')::uuid,md5('missed')::uuid,md5('missed')::uuid,'Technician',true);
+INSERT INTO company_settings(tenant_id,legal_name,timezone) VALUES(md5('A')::uuid,'Test','UTC');
+INSERT INTO workforce_profiles(tenant_id,id,schedule,version,effective_from)
+VALUES(md5('A')::uuid,md5('missed')::uuid,
+jsonb_build_object('Name','Example','Skills','[]'::jsonb,'Areas','[]'::jsonb,
+'Shifts',jsonb_build_array(jsonb_build_object('Day',extract(dow from current_date-1)::int,
+'Start','09:00:00','End','17:00:00','Breaks','[]'::jsonb)))::text,1,now()-interval '6 days');
+INSERT INTO attendance VALUES(md5('A')::uuid,gen_random_uuid(),md5('missed')::uuid,
+current_date-3+time '09:00',current_date-3+time '17:00',current_date-3+time '09:05',NULL,1);
+DROP POLICY fixture ON identities;
+DROP POLICY fixture ON memberships;
+DROP POLICY fixture ON attendance;
+DROP POLICY fixture ON workforce_profiles;

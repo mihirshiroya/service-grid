@@ -22,6 +22,7 @@ public sealed partial class DeskDb(DbContextOptions<DeskDb> options) : DbContext
         MapTickets(model);
         MapCapacity(model);
         Map<Attendance>(model, "attendance");
+        Map<AttendanceEdit>(model, "attendance_edits");
     }
 
     partial void MapTickets(ModelBuilder model);

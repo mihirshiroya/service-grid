@@ -800,6 +800,56 @@
         }
       }
     },
+    "/api/v1/attendance/review": {
+      "get": {
+        "tags": [
+          "Desk"
+        ],
+        "operationId": "AttendanceReview",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceReview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/attendance/corrections": {
+      "post": {
+        "tags": [
+          "Desk"
+        ],
+        "operationId": "CorrectAttendance",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Correction"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/attendance/me": {
       "get": {
         "tags": [
@@ -1059,6 +1109,89 @@
           }
         }
       },
+      "AttendanceEdit": {
+        "required": [
+          "tenantId",
+          "id",
+          "sessionId",
+          "actor",
+          "atUtc",
+          "reason",
+          "oldIn",
+          "oldOut",
+          "newIn",
+          "newOut"
+        ],
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actor": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "atUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "oldIn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "oldOut": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "newIn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "newOut": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AttendanceReview": {
+        "required": [
+          "missing",
+          "edits"
+        ],
+        "type": "object",
+        "properties": {
+          "missing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissedShift"
+            }
+          },
+          "edits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttendanceEdit"
+            }
+          }
+        }
+      },
       "AttendanceView": {
         "required": [
           "timezone",
@@ -1116,6 +1249,46 @@
           "companyId": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "Correction": {
+        "required": [
+          "employee",
+          "shiftStart",
+          "in",
+          "out",
+          "version",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "employee": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shiftStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "in": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "out": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "reason": {
+            "type": "string"
           }
         }
       },
@@ -1442,6 +1615,28 @@
           },
           "role": {
             "type": "string"
+          }
+        }
+      },
+      "MissedShift": {
+        "required": [
+          "employee",
+          "start",
+          "end"
+        ],
+        "type": "object",
+        "properties": {
+          "employee": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

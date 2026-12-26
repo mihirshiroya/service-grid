@@ -3,7 +3,7 @@ using Workforce;
 using System.Text.Json;
 using Service;
 
-public record StaffPlan(Guid TenantId, Guid Id, string Schedule, long Version);
+public record StaffPlan(Guid TenantId, Guid Id, string Schedule, long Version, DateTimeOffset EffectiveFrom);
 public record Leave(Guid TenantId, Guid Id, Guid Employee, DateTimeOffset Starts, DateTimeOffset Ends, Guid Approver);
 public record PlanInput(Roster Schedule, long Version);
 public record Technician(Guid Employee, Roster? Schedule, long Version, Window[] Leave);
@@ -55,7 +55,7 @@ public static partial class Desk
         if (!(await db.Technicians(ct)).Contains(id)) return Results.NotFound();
         var old = await db.Set<StaffPlan>().SingleOrDefaultAsync(p => p.Id == id, ct);
         if ((old?.Version ?? 0) != input.Version) return Results.StatusCode(412);
-        var row = new StaffPlan(db.Tenant!.Value, id, JsonSerializer.Serialize(input.Schedule), input.Version + 1);
+        var row = new StaffPlan(db.Tenant!.Value, id, JsonSerializer.Serialize(input.Schedule), input.Version + 1, DateTimeOffset.UtcNow);
         if (old is null) db.Add(row);
         else db.Entry(old).CurrentValues.SetValues(row);
         return Results.Ok(new Receipt(id));

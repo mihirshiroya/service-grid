@@ -16,6 +16,8 @@ public static partial class Desk
 {
     private static void MapAttendance(RouteGroupBuilder api)
     {
+        api.MapGet("/attendance/review", Review).WithName("AttendanceReview");
+        api.MapPost("/attendance/corrections", Correct).WithName("CorrectAttendance").Produces<Receipt>();
         api.MapGet("/attendance/me", Sessions).WithMetadata(new PersonalAttendance()).WithName("MyAttendance");
         api.MapPost("/attendance/punches", Clock).WithMetadata(new PersonalAttendance()).WithName("Punch").Produces<Receipt>();
         api.MapGet("/attendance", Sessions).WithName("StaffAttendance");
