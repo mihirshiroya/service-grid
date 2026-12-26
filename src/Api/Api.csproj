@@ -20,5 +20,6 @@
     <ProjectReference Include="..\Modules\CRM\CRM.csproj" />
     <ProjectReference Include="..\Modules\Service\Service.csproj" />
     <ProjectReference Include="..\Modules\Workforce\Workforce.csproj" />
+    <ProjectReference Include="..\Modules\Scheduling\Scheduling.csproj" />
   </ItemGroup>
 </Project>

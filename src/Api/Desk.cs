@@ -1,3 +1,4 @@
+using Scheduling;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -20,6 +21,9 @@ public sealed partial class DeskDb(DbContextOptions<DeskDb> options) : DbContext
         Map<Site>(model, "sites");
         Map<DeskRequest>(model, "desk_requests");
         MapTickets(model);
+        Map<Visit>(model, "visits");
+        Map<BookingRequest>(model, "booking_requests");
+        model.Entity<BookingRequest>().HasKey(r => new { r.TenantId, r.Actor, r.Operation, r.Id });
         MapCapacity(model);
         Map<Attendance>(model, "attendance");
         Map<AttendanceEdit>(model, "attendance_edits");

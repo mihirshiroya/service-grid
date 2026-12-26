@@ -7,3 +7,4 @@ GRANT CONNECT ON DATABASE servicegrid TO sg_migrate, sg_runtime;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 GRANT USAGE, CREATE ON SCHEMA public TO sg_migrate;
 GRANT USAGE ON SCHEMA public TO sg_runtime;
+CREATE EXTENSION IF NOT EXISTS btree_gist;

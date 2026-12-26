@@ -490,12 +490,16 @@
           "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[10.0.16, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.16, )",
           "Microsoft.Bcl.Cryptography": "[10.0.16, )",
+          "Scheduling": "[1.0.0, )",
           "Service": "[1.0.0, )",
           "Tenancy": "[1.0.0, )",
           "Workforce": "[1.0.0, )"
         }
       },
       "crm": {
+        "type": "Project"
+      },
+      "scheduling": {
         "type": "Project"
       },
       "service": {

@@ -21,6 +21,7 @@
     <ProjectReference Include="..\..\src\Modules\Tenancy\Tenancy.csproj" />
     <ProjectReference Include="..\..\src\Modules\Service\Service.csproj" />
     <ProjectReference Include="..\..\src\Modules\Workforce\Workforce.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Scheduling\Scheduling.csproj" />
   </ItemGroup>
 
 </Project>

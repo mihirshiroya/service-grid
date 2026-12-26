@@ -12,8 +12,8 @@ Requires: Step 6; D09
 
 ## Tasks
 
-- [ ] **S07-T1** Visit entity with technician, start, end, stored buffered range, status and version.
-- [ ] **S07-T2** Enable btree_gist; GiST exclusion constraint on (tenant_id =, technician_id =, buffered tstzrange &&) for active statuses only, half-open.
+- [x] **S07-T1** Visit entity with technician, start, end, stored buffered range, status and version.
+- [x] **S07-T2** Enable btree_gist; GiST exclusion constraint on (tenant_id =, technician_id =, buffered tstzrange &&) for active statuses only, half-open.
 - [ ] **S07-T3** Lock the technician row so leave changes and bookings serialize.
 - [ ] **S07-T4** POST /tickets/{id}/visits with technicianId, startsAt, endsAt, ticketVersion and Idempotency-Key; store request hash and response per company, actor, operation; changed payload is rejected.
 - [ ] **S07-T5** Commit visit, ticket status, audit and outbox together; 201 on success, 409 conflict, 412 stale.
@@ -25,7 +25,7 @@ Requires: Step 6; D09
 ## Required tests
 
 - [ ] **S07-V1** Parallel requests on real PostgreSQL: one booking, one 409.
-- [ ] **S07-V2** Adjacent bookings pass with zero buffer and fail when buffers overlap.
+- [x] **S07-V2** Adjacent bookings pass with zero buffer and fail when buffers overlap.
 - [ ] **S07-V3** Identical retry returns the original result.
 - [ ] **S07-V4** Reassigned technician loses job access immediately.
 

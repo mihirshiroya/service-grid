@@ -53,3 +53,7 @@ Local pilot examples for business-minute targets (first response / resolution) a
 ## Step 06 local implementation
 
 Proceed with capacity and attendance while previous verification items remain open. Use company-local weekly hours, with an earlier end indicating the next day. Reject equal endpoints and overlapping shifts. Expiry is inclusive through the named local date. Subtract only the affected local holiday dates and approved leave intervals. Record punches at server time. A missed punch is a flag for review, never an inferred timestamp. No payroll or automatic changes to scheduled hours.
+
+## Step 07 dispatch
+
+The dispatcher supplies the service area at booking because existing site records have no area. Revalidate all comma-separated ticket skills and the area. Use a trailing travel buffer of zero minutes by default, set by Scheduling__BufferMinutes (0–240) and captured at booking or reschedule. Use the ticket duration for the visit. Leave and loss of technician membership flag affected bookings for manager review without freeing their slots until reassigned.
