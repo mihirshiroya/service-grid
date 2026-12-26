@@ -13,7 +13,7 @@ Run `python scripts/progress.py` to refresh.
 | [x] | [Step 06: Technician capacity and attendance](docs/steps/06-technician-capacity.md) | 8/8 | DONE |
 | [x] | [Step 07: Dispatch board and protected booking](docs/steps/07-protected-booking.md) | 14/14 | DONE |
 | [x] | [Step 08: Mobile field workflow and pilot notifications](docs/steps/08-field-workflow.md) | 15/15 | DONE |
-| [ ] | [Step 09: Operations pilot](docs/steps/09-pilot.md) | 2/9 | IN PROGRESS |
+| [ ] | [Step 09: Operations pilot](docs/steps/09-pilot.md) | 4/9 | IN PROGRESS |
 | [ ] | [Step 10: Warehouses and spare parts](docs/steps/10-inventory.md) | 0/13 | TODO |
 | [ ] | [Step 11: GST invoicing, payments and refunds](docs/steps/11-finance.md) | 0/14 | TODO |
 | [ ] | [Step 12: WhatsApp, SLA alerts and recurring work](docs/steps/12-messaging-and-automation.md) | 0/12 | TODO |
@@ -76,3 +76,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-26 S08-T9 · S08-T10/V3 · 9 unit, 24 database integration and 3 Angular tests passed. Browser smoke and simulated ACS timeouts passed. Live sends disabled.
 - 2026-12-26 S08-T5 · S08-V2/G1 · dotnet build, 9 unit and 24 isolation tests passed, including two visits through manager resolution, scanner fixture and worker process restart. No pilot data or live delivery used.
 - 2026-12-26 S09-T1 · S09-V1 · 9 unit, 25 database integration and 3 Angular tests passed, including synthetic imports for two companies. Browser preview and worker restart passed.
+- 2026-12-26 S09-T2 · S09-V2 · Release build, 9 unit, 25 isolation, booking races, worker restart and restore passed. Local backup checksum and monitor passed. Production backup schedules, linked volume rehearsal and alerting pending.

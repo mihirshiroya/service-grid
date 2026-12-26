@@ -21,3 +21,4 @@ export DB_PORT
 configuration=${CONFIGURATION:-Debug}
 dotnet test tests/Isolation --no-build -c "$configuration"
 python tests/worker.py "$name" "$configuration"
+sh scripts/restore-test.sh "$name"

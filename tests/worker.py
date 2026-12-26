@@ -14,15 +14,11 @@ tenant = "9d5ed678-fe57-bcca-6101-40957afab571"
 def query(sql):
     return subprocess.check_output([
         "docker", "exec", name, "psql", "-XAtq", "-v", "ON_ERROR_STOP=1",
-        "-U", "postgres", "servicegrid", "-c", sql
+        "-U", "sg_runtime", "servicegrid", "-c", sql
     ], text=True).strip()
 
 
-event = query(f"""INSERT INTO company_events(tenant_id,actor_id,action,details)
-    VALUES ('{tenant}',md5('shared')::uuid,'restart-test','{{}}') RETURNING id""")
-query(f"""INSERT INTO company_outbox(tenant_id,id,lease,available_at,attempts)
-    VALUES ('{tenant}','{event}',gen_random_uuid(),now()-interval '1 minute',1)""")
-status = f"SELECT attempts, processed_at IS NOT NULL FROM company_outbox WHERE id='{event}'"
+status = f"SET app.tenant_id='{tenant}'; SELECT * FROM fixture_status()"
 with tempfile.TemporaryDirectory() as root:
     folder = Path(root) / tenant.replace("-", "")
     folder.mkdir()

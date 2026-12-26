@@ -107,3 +107,21 @@ A 409 leaves the form intact and requests fresh openings. A 412 requires selecti
 Approved leave and revoked technician access mark affected bookings for reassignment. Manager alerts include visits outside the current day or week. The board refreshes every minute while visible and idle. Use Refresh board for immediate review. Resolve an alert by moving the visit. The previous slot stays reserved until a successful move.
 
 PostgreSQL needs the btree_gist extension. Local Docker setup installs it before migrations. On managed databases ask the database administrator to enable it before applying migration 014. Use `sh scripts/verify.sh` for the full suite. The isolation test runner creates a disposable PostgreSQL instance. Calendar interaction tests use Playwright fixtures, while booking races use real transactions.
+
+## Local pilot rehearsal
+
+Use synthetic data only. Run the following commands before an operational review.
+
+```sh
+dotnet build -c Release
+dotnet test tests/Unit --no-build -c Release
+CONFIGURATION=Release sh scripts/isolation.sh
+```
+
+The last command runs the booking races and worker restart checks in an ephemeral PostgreSQL container. It backs up the synthetic database and restores it into a separate empty database in that container. It compares scoped reads as sg_runtime and rejects unscoped access. The database administrator is used only for database maintenance. The container is removed on exit.
+
+For the development Compose instance run `sh scripts/monitor.sh` while the API is running. Set API_ORIGIN if necessary. Check API health, dead events, overdue queues and mail failures. Investigate Unknown delivery outcomes with the provider before resending. A nonzero pending count is expected without worker enrollment.
+
+Pause writes and cleanup for a consistent volume snapshot. Set Evidence__Root to the private photo volume if configured. Run `sh scripts/backup.sh /absolute/new/protected/directory` on an encrypted disk outside the checkout. Treat a missing SHA256SUMS file as an incomplete backup. Verify with `sha256sum -c SHA256SUMS` inside the directory. Rehearse restoring both stores in an isolated network with outbound delivery disabled. Provision matching roles and the btree_gist extension, restore the dump with pg_restore into an empty database, extract the photo archive to a new private volume, and verify tenant access and file counts before switching any connections.
+
+Before real use, configure managed alerts, backup schedules, retention and off-host encrypted storage. Record recovery times and verify linked photo recovery in the target environment. These local checks do not approve pilot activation.

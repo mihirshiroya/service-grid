@@ -61,3 +61,16 @@ DROP POLICY fixture ON identities;
 DROP POLICY fixture ON memberships;
 DROP POLICY fixture ON attendance;
 DROP POLICY fixture ON workforce_profiles;
+
+-- A synthetic expired lease for the process restart test.
+SELECT set_config('app.tenant_id',md5('B')::uuid::text,true);
+INSERT INTO company_events(tenant_id,id,actor_id,action,details)
+    VALUES(md5('B')::uuid,md5('restart')::uuid,md5('shared')::uuid,'restart-test','{}');
+INSERT INTO company_outbox(tenant_id,id,lease,available_at,attempts)
+    VALUES(md5('B')::uuid,md5('restart')::uuid,gen_random_uuid(),now()-interval '1 minute',1);
+CREATE FUNCTION fixture_status() RETURNS TABLE(attempts int,done boolean)
+LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog,public AS $$
+    SELECT attempts,processed_at IS NOT NULL FROM company_outbox WHERE id=md5('restart')::uuid
+$$;
+REVOKE ALL ON FUNCTION fixture_status() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION fixture_status() TO sg_runtime;
