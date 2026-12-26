@@ -29,6 +29,13 @@ app.Use(async (context, next) =>
     context.Response.OnStarting(() =>
     {
         context.Response.Headers["X-Request-ID"] = context.TraceIdentifier;
+        if (context.Response.StatusCode is 401 or 403)
+        {
+            var action = context.GetEndpoint()?.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName ?? "Unnamed";
+            app.Logger.LogWarning(new EventId(4101, "AccessDenied"),
+                "Access denied for {Action} on request {RequestId} with status {Status}",
+                action, context.TraceIdentifier, context.Response.StatusCode);
+        }
         return Task.CompletedTask;
     });
     if (context.Request.Path.StartsWithSegments("/hubs/inbox") && context.Request.Headers.TryGetValue("Origin", out var origin) && !string.Equals(origin.ToString(), context.Request.Scheme + "://" + context.Request.Host, StringComparison.OrdinalIgnoreCase)) { context.Response.StatusCode = 403; return; }
