@@ -28,7 +28,7 @@ Requires: Step 4; D06–D08, D11, D13
 
 - [ ] **S05-V1** Double submission returns one reference.
 - [ ] **S05-V2** Unauthorized transitions are rejected.
-- [ ] **S05-V3** Friday 16:30 + 2h = Monday 10:30, plus holiday cases.
+- [x] **S05-V3** Friday 16:30 + 2h = Monday 10:30, plus holiday cases.
 - [ ] **S05-V4** Editing a site never changes an existing booked address.
 - [ ] **S05-V5** Private notes never appear in any customer output.
 - [ ] **S05-V6** Reopen keeps deadlines and history.
