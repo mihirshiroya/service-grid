@@ -31,6 +31,7 @@ export type { Intake } from './models/intake';
 export type { Invite } from './models/invite';
 export type { MembershipView } from './models/membership-view';
 export type { MissedShift } from './models/missed-shift';
+export type { Notice } from './models/notice';
 export type { Photo } from './models/photo';
 export type { PlanInput } from './models/plan-input';
 export type { ProblemDetails } from './models/problem-details';

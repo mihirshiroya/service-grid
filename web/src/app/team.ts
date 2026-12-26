@@ -1,3 +1,4 @@
+import { Inbox } from './inbox';
 import { Component, inject, input, output, signal, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
@@ -44,7 +45,7 @@ export function instant(value: string, zone: string) {
 
 @Component({
   selector: 'app-team',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Inbox],
   templateUrl: './team.html',
   styleUrl: './team.css',
 })

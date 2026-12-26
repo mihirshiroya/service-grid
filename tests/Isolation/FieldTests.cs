@@ -89,6 +89,13 @@ public partial class SessionsTest
             NextKey(desk);
             (await desk.PostAsJsonAsync(path + "/visits", new Booking(employee, start, start.AddHours(1), current.Version, "North"))).EnsureSuccessStatusCode();
             await Drain(tenant);
+            const string inbox = "/api/v1/notifications";
+            var updates = (await tech.GetFromJsonAsync<Notice[]>(inbox))!;
+            Assert.Equal(i + 1, updates.Length);
+            await CheckStream(tech, tenant, i == 0 ? 0 : updates[0].Position, updates.Last().Position);
+            Assert.Empty((await tech.GetFromJsonAsync<Notice[]>(inbox + "?after=" + updates.Last().Position))!);
+            Assert.Empty((await other.GetFromJsonAsync<Notice[]>(inbox))!);
+            Assert.Equal(HttpStatusCode.Forbidden, (await desk.GetAsync(inbox)).StatusCode);
             var visit = Assert.Single((await tech.GetFromJsonAsync<FieldVisit[]>(Agenda))!);
             var url = Agenda + "/" + visit.Id + "/transitions";
             NextKey(other);

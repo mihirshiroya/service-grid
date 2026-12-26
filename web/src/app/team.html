@@ -19,6 +19,9 @@
       @if (unsent() && !busy()) {
         <p role="alert">Update unconfirmed. Retry the same action or refresh to check.</p>
       }
+      @if (zone()) {
+        <app-inbox [company]="company()" [zone]="zone()" />
+      }
       <h2>My visits</h2>
       @for (v of agenda(); track v.id) {
         <article>

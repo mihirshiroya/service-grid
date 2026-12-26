@@ -3,6 +3,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders().AddJsonConsole();
 builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 builder.Services.AddHealthChecks();
+builder.Services.AddSignalR();
 builder.AddSessions();
 builder.Services.AddDbContext<DeskDb>(o => o.UseNpgsql(builder.Configuration.GetConnectionString("ServiceGrid")));
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
@@ -30,6 +31,7 @@ app.Use(async (context, next) =>
         context.Response.Headers["X-Request-ID"] = context.TraceIdentifier;
         return Task.CompletedTask;
     });
+    if (context.Request.Path.StartsWithSegments("/hubs/inbox") && context.Request.Headers.TryGetValue("Origin", out var origin) && !string.Equals(origin.ToString(), context.Request.Scheme + "://" + context.Request.Host, StringComparison.OrdinalIgnoreCase)) { context.Response.StatusCode = 403; return; }
     await next();
     app.Logger.LogInformation("Request {RequestId} returned {Status}",
         context.TraceIdentifier, context.Response.StatusCode);
@@ -44,6 +46,7 @@ app.UseAuthorization();
 app.MapSessions();
 app.MapCompanies();
 app.MapDesk();
+app.MapHub<InboxHub>("/hubs/inbox", options => options.CloseOnAuthenticationExpiration = true).RequireAuthorization();
 app.MapHealthChecks("/health/live");
 app.MapGet("/api/status", () => new ServiceStatus("ServiceGrid", "online"))
     .WithName("GetStatus");

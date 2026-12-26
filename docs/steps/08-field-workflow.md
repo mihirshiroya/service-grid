@@ -19,7 +19,7 @@ Requires: Step 7; D10, D12, D15
 - [ ] **S08-T5** Evidence upload: size/type limits, malware scan before release, orphan cleanup.
 - [x] **S08-T6** Flaky network: keep the form, show unsent state, retry safely; never claim success before server confirms.
 - [x] **S08-T7** Outbox worker: leases, backoff, dead-letter for permanent failures.
-- [ ] **S08-T8** SignalR in-app inbox; reconnect fetches missed items by cursor.
+- [x] **S08-T8** SignalR in-app inbox; reconnect fetches missed items by cursor.
 - [ ] **S08-T9** Customer email on book, reschedule, cancel with local window and company contact; recheck booking version before send.
 - [ ] **S08-T10** Delivery history per event, recipient and channel; manual retry that leaves the booking intact.
 
