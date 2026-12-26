@@ -25,6 +25,7 @@ export class Desk implements OnInit {
   }
   readonly company = input.required<string>();
   readonly changed = output<boolean>();
+  readonly updated = output<void>();
   private fb = inject(FormBuilder).nonNullable;
   private http = inject(HttpClient);
   private keys = new Map<string, string>();
@@ -156,6 +157,7 @@ export class Desk implements OnInit {
     this.intake.reset();
     this.selected.set(null);
     await this.refresh();
+    this.updated.emit();
     await this.show(id);
   }
   async show(id: string) {
@@ -175,6 +177,7 @@ export class Desk implements OnInit {
     await this.post('tickets/' + t.id + '/' + path, { ...data, version: t.version });
     this.note.reset();
     await this.refresh();
+    this.updated.emit();
     await this.show(t.id);
   }
   searchCustomers() {

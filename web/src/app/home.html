@@ -44,7 +44,17 @@
         />
       }
       @if (active && (active.role === 'Manager' || active.role === 'Administrator')) {
-        <app-desk [company]="active.companyId" (changed)="deskDirty.set($event)" />
+        <app-dispatch
+          #dispatch
+          [company]="active.companyId"
+          (changed)="dispatchDirty.set($event)"
+          (booked)="desk.reload()"
+        /><app-desk
+          #desk
+          (updated)="dispatch.refresh()"
+          [company]="active.companyId"
+          (changed)="deskDirty.set($event)"
+        />
       }
       @if (active?.role === 'Administrator') {
         @if (profile(); as data) {

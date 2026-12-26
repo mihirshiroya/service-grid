@@ -1,0 +1,159 @@
+<section>
+  <div class="line">
+    <h2>Dispatch board</h2>
+    <button class="secondary" (click)="refresh()" [disabled]="busy()">Refresh board</button>
+  </div>
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p aria-live="polite">{{ notice() }}</p>
+  }
+  @if (busy()) {
+    <small>Updating dispatch…</small>
+  }
+  @if (board(); as b) {
+    <fieldset [disabled]="busy()">
+      <small>{{ b.timezone }} · LOCAL TIME</small>
+      @if (alerts.length) {
+        <div class="warning" role="alert">
+          <h3>Reassignment required · {{ alerts.length }}</h3>
+          @for (item of alerts; track item.visit!.id) {
+            <button class="secondary" (click)="choose(item)">
+              {{ item.reference }} · {{ item.visit!.reassignReason }} ·
+              {{ stamp(item.visit!.startsAt).replace('T', ' ') }}
+            </button>
+          }
+        </div>
+      }
+      <div class="line controls">
+        <button class="secondary" (click)="shift(-days.length)" aria-label="Previous dates">
+          ←
+        </button>
+        <input
+          type="date"
+          aria-label="Board date"
+          #date
+          [value]="b.start"
+          (change)="refresh(date.value)"
+        />
+        <button class="secondary" (click)="shift(days.length)" aria-label="Next dates">→</button>
+        <button [attr.aria-pressed]="days.length === 1" (click)="refresh(b.start, 1)">Day</button>
+        <button [attr.aria-pressed]="days.length === 7" (click)="refresh(b.start, 7)">Week</button>
+        <select aria-label="Filter technician" [formControl]="nameFilter">
+          <option value="">All technicians</option>
+          @for (tech of b.staff; track tech.id) {
+            <option [value]="tech.id">{{ tech.name }}</option>
+          }
+        </select>
+      </div>
+      <h3>Unassigned · {{ waiting.length }}</h3>
+      <div class="line">
+        @for (item of waiting; track item.ticketId) {
+          <button
+            class="job"
+            draggable="true"
+            (dragstart)="drag($event, item)"
+            (dragend)="endDrag()"
+            (click)="choose(item)"
+          >
+            <b>{{ item.reference }} · {{ item.duration }} min</b> {{ item.issue }} ·
+            {{ item.skills }}
+          </button>
+        } @empty {
+          <p>No requests awaiting dispatch.</p>
+        }
+      </div>
+      <p>Select a ticket or visit, or drag it to a technician’s date. Confirm in the form below.</p>
+      <div class="scroll" tabindex="0" aria-label="Visit calendar">
+        <table>
+          <thead>
+            <tr>
+              <th>Technician</th>
+              @for (day of days; track day) {
+                <th scope="col">{{ day }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (tech of staff; track tech.id) {
+              <tr>
+                <th scope="row">{{ tech.name }}</th>
+                @for (day of days; track day) {
+                  <td (dragover)="$event.preventDefault()" (drop)="drop($event, tech.id, day)">
+                    @for (item of visits(tech.id, day); track item.visit!.id) {
+                      <button
+                        class="slot"
+                        [class.flag]="item.visit!.reassignReason"
+                        draggable="true"
+                        (dragstart)="drag($event, item)"
+                        (dragend)="endDrag()"
+                        (click)="choose(item)"
+                      >
+                        <b>{{ item.reference }}</b>
+                        {{ stamp(item.visit!.startsAt).slice(11) }} –
+                        {{ stamp(item.visit!.endsAt).slice(11) }} <br />{{ item.visit!.area }} ·
+                        {{ item.issue }}
+                      </button>
+                    } @empty {
+                      <span>—</span>
+                    }
+                  </td>
+                }
+              </tr>
+            } @empty {
+              <tr>
+                <td>No technicians</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (job(); as j) {
+        <div class="editor">
+          <h3>{{ j.visit ? 'Move' : 'Book' }} {{ j.reference }} · {{ j.duration }} min</h3>
+          <p>{{ j.issue }} · {{ j.skills }}</p>
+          <form [formGroup]="form" (ngSubmit)="submit()">
+            <label
+              >Dispatch area<input
+                id="dispatch-area"
+                formControlName="area"
+                maxlength="100"
+                (input)="options.set([])"
+            /></label>
+            <label>Visit start<input type="datetime-local" formControlName="start" /></label>
+            <label
+              >Assign technician<select formControlName="technicianId">
+                <option value="">Select technician</option>
+                @for (tech of b.staff; track tech.id) {
+                  <option [value]="tech.id">{{ tech.name }}</option>
+                }
+              </select></label
+            >
+            <button
+              class="secondary"
+              type="button"
+              (click)="find()"
+              [disabled]="form.controls.area.invalid"
+            >
+              Find alternatives
+            </button>
+            <button [disabled]="form.invalid">Confirm {{ j.visit ? 'move' : 'booking' }}</button>
+            <button type="button" class="secondary" (click)="clear()">Dismiss</button>
+          </form>
+          @for (option of options(); track option.employee) {
+            <article>
+              <b>{{ option.name }}</b> {{ option.reason }}
+              @for (window of option.windows; track window.start) {
+                <button class="secondary" (click)="pick(option.employee, window.start)">
+                  {{ stamp(window.start).replace('T', ' ') }} –
+                  {{ stamp(window.end).replace('T', ' ') }}
+                </button>
+              }
+            </article>
+          }
+        </div>
+      }
+    </fieldset>
+  }
+</section>

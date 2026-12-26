@@ -22,6 +22,9 @@ with sync_playwright() as playwright:
     technicians = [{"employee":"tech-id","version":0,"schedule":None,"leave":[]}]
     tickets = []
     entries = []
+    jobs = [dict(ticketId="job",reference="SG-0042",issue="Leak",skills="HVAC",
+                 duration=60,ticketVersion=2,visit=None)]
+    attempts = []
 
     def workspace(route):
         path = route.request.url.split("/api/v1/")[1]
@@ -46,6 +49,22 @@ with sync_playwright() as playwright:
             assert plan["shifts"][0]["start"] == "09:00:00"
             technicians[0].update(schedule=plan,version=1)
             route.fulfill(json={"id":"tech-id"})
+        elif path.startswith("dispatch?"):
+            assert selected[0] == "a"
+            route.fulfill(json=dict(timezone="Asia/Kolkata",start="2030-01-01",
+                days=7 if "days=7" in path else 1,staff=[{"id":"t","name":"Dev"}],jobs=jobs))
+        elif path in ("tickets/job/visits","visits/v"):
+            assert route.request.headers["x-company-id"]=="a"
+            data=route.request.post_data_json
+            attempts.append(data)
+            if len(attempts)==1:
+                route.fulfill(status=409,json={"title":"Taken"})
+            else:
+                jobs[0].update(ticketVersion=3,visit=dict(data,id="v",version=1,reassignReason="Approved leave" if len(attempts)==2 else None))
+                route.fulfill(status=201 if len(attempts)==2 else 200,json={"visit":jobs[0]["visit"],"ticketVersion":3})
+        elif path.startswith("availability?") and "futureOnly=true" in path:
+            route.fulfill(json=[dict(employee="t",name="Dev",reason=None,
+                windows=[dict(start="2030-01-01T04:30:00Z",end="2030-01-01T07:00:00Z")])])
         elif path.startswith("availability?"):
             route.fulfill(json=[{"employee":"tech-id","name":"Asha","windows":[],"reason":"Approved leave"}])
         elif path.startswith("customers?"):
@@ -90,6 +109,29 @@ with sync_playwright() as playwright:
     page.route("**/api/v1/**", workspace)
     page.reload()
     expect(page.get_by_text("orchid-only", exact=False)).to_be_visible()
+    board=page.locator("app-dispatch")
+    board.get_by_role("button",name="Week",exact=True).click()
+    expect(board.locator("td")).to_have_count(7)
+    board.get_by_role("button",name="Day",exact=True).click()
+    expect(board.locator("td")).to_have_count(1)
+    board.locator(".job").press("Enter")
+    board.get_by_label("Dispatch area").fill("North")
+    board.get_by_label("Visit start").fill("2030-01-01T09:00")
+    board.get_by_label("Assign technician").select_option("t")
+    board.get_by_role("button",name="Confirm booking").press("Enter")
+    expect(board.get_by_text("Slot unavailable",exact=False)).to_be_visible()
+    expect(board.get_by_label("Dispatch area")).to_have_value("North")
+    expect(board.get_by_label("Visit start")).to_have_value("2030-01-01T09:00")
+    board.get_by_role("button",name="2030-01-01 10:00",exact=False).click()
+    board.get_by_role("button",name="Confirm booking").click()
+    expect(board.get_by_text("Reassignment required",exact=False)).to_be_visible()
+    board.get_by_role("button",name="Week",exact=True).click()
+    expect(board.locator("td")).to_have_count(7)
+    board.locator(".slot").drag_to(board.locator("td").nth(1))
+    expect(board.get_by_label("Visit start")).to_have_value("2030-01-02T10:00")
+    board.get_by_role("button",name="Confirm move").click()
+    expect(board.get_by_text("Reassignment required",exact=False)).to_have_count(0)
+    assert len(attempts)==3 and attempts[-1]["visitVersion"]==1
     team = page.locator("app-team")
     team.get_by_text("Profiles, shifts and leave").click()
     team.get_by_role("button", name="tech-id").click()

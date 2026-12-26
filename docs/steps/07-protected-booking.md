@@ -18,9 +18,9 @@ Requires: Step 6; D09
 - [x] **S07-T4** POST /tickets/{id}/visits with technicianId, startsAt, endsAt, ticketVersion and Idempotency-Key; store request hash and response per company, actor, operation; changed payload is rejected.
 - [x] **S07-T5** Commit visit, ticket status, audit and outbox together; 201 on success, 409 conflict, 412 stale.
 - [x] **S07-T6** PATCH /visits/{id} reschedule and reassign; failure keeps the old slot.
-- [ ] **S07-T7** Day and week calendars with unassigned queue; eligibility filters and ranking.
-- [ ] **S07-T8** Keyboard-accessible booking form as well as drag and drop; on 409 keep input and refresh alternatives.
-- [ ] **S07-T9** Flag visits affected by leave or membership revocation into a reassignment queue with manager alert.
+- [x] **S07-T7** Day and week calendars with unassigned queue; eligibility filters and ranking.
+- [x] **S07-T8** Keyboard-accessible booking form as well as drag and drop; on 409 keep input and refresh alternatives.
+- [x] **S07-T9** Flag visits affected by leave or membership revocation into a reassignment queue with manager alert.
 
 ## Required tests
 
