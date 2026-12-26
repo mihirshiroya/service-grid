@@ -1,0 +1,178 @@
+<section>
+  <fieldset [disabled]="busy()">
+    <div class="row">
+      <h2>{{ label }}</h2>
+      <button class="secondary" (click)="refresh()">Refresh</button>
+    </div>
+    <small>LOCAL TIME · {{ zone() }}</small>
+    @if (busy()) {
+      <p>Loading…</p>
+    }
+    @if (message()) {
+      <p role="alert">{{ message() }}</p>
+    }
+    @if (personal()) {
+      <p>{{ open ? 'On shift since ' + time(open.punchedIn) : 'Clocked out' }}</p>
+      <button (click)="punch()">{{ open ? 'Clock out' : 'Clock in' }}</button>
+    } @else {
+      <details>
+        <summary>Profiles, shifts and leave</summary>
+        @for (t of directory(); track t.employee) {
+          <button class="secondary" (click)="edit(t)">{{ name(t.employee) }}</button>
+        } @empty {
+          <p>No active technicians. Invite a technician to get started.</p>
+        }
+        @if (editing(); as t) {
+          <form [formGroup]="profile" (ngSubmit)="save()" (input)="changed.emit(true)">
+            <label>Technician name<input formControlName="name" /></label>
+            <label>Service areas, comma separated<input formControlName="areas" /></label>
+            <div formArrayName="skills">
+              @for (s of skills.controls; track s; let i = $index) {
+                <article [formGroupName]="i">
+                  <label>Skill name<input formControlName="name" /></label>
+                  <label
+                    >Valid through (optional)<input type="date" formControlName="through"
+                  /></label>
+                  <button
+                    type="button"
+                    class="secondary"
+                    (click)="skills.removeAt(i); changed.emit(true)"
+                  >
+                    Remove skill
+                  </button>
+                </article>
+              }
+              <button type="button" (click)="skills.push(skill()); changed.emit(true)">
+                Add skill
+              </button>
+            </div>
+            <div formArrayName="shifts">
+              @for (s of shifts.controls; track s; let i = $index) {
+                <article [formGroupName]="i">
+                  <label
+                    >Weekday<select formControlName="day">
+                      @for (day of days; track day; let d = $index) {
+                        <option [ngValue]="d">{{ day }}</option>
+                      }
+                    </select></label
+                  >
+                  <label>Start<input type="time" formControlName="start" /></label
+                  ><label>End<input type="time" formControlName="end" /></label>
+                  <label
+                    >Breaks<input placeholder="12:00-13:00, 15:00-15:15" formControlName="rests"
+                  /></label>
+                  <button
+                    type="button"
+                    class="secondary"
+                    (click)="shifts.removeAt(i); changed.emit(true)"
+                  >
+                    Remove shift
+                  </button>
+                </article>
+              }
+              <button type="button" (click)="shifts.push(shift()); changed.emit(true)">
+                Add weekly shift
+              </button>
+              <p>
+                End before start means overnight. Enter breaks as HH:mm-HH:mm separated by commas.
+              </p>
+            </div>
+            <button [disabled]="profile.invalid">Save profile</button>
+          </form>
+          @if (t.schedule) {
+            <h3>Approved leave</h3>
+            @for (l of t.leave; track l.start) {
+              <p>{{ time(l.start) }} – {{ time(l.end) }}</p>
+            }
+            <form [formGroup]="leave" (ngSubmit)="approve()" (input)="changed.emit(true)">
+              <label>Leave starts<input type="datetime-local" formControlName="start" /></label>
+              <label>Leave ends<input type="datetime-local" formControlName="end" /></label>
+              <button [disabled]="leave.invalid || profile.dirty">Approve leave</button>
+            </form>
+          }
+        }
+      </details>
+      <details>
+        <summary>Check availability</summary>
+        <form [formGroup]="query" (ngSubmit)="find()">
+          <label>Required skill<input formControlName="skill" /></label
+          ><label>Service area<input formControlName="area" /></label>
+          <label>Visit minutes<input type="number" formControlName="duration" /></label>
+          <label>From date<input type="date" formControlName="from" /></label
+          ><label>Through date<input type="date" formControlName="through" /></label>
+          <button [disabled]="query.invalid">Find windows</button>
+        </form>
+        @if (matches(); as result) {
+          @for (match of result; track match.employee) {
+            <article>
+              <b>{{ match.name }}</b> {{ match.reason }}
+              @for (w of match.windows; track w.start) {
+                <div>{{ time(w.start) }} – {{ time(w.end) }}</div>
+              }
+            </article>
+          } @empty {
+            <p>No technicians.</p>
+          }
+        }
+      </details>
+    }
+    <details [open]="personal()">
+      <summary>Attendance records</summary>
+      @for (row of records(); track row.id) {
+        <article>
+          @if (!personal()) {
+            <b>{{ name(row.employee) }}</b>
+          }
+          {{ time(row.punchedIn) }} –
+          {{
+            row.punchedOut
+              ? time(row.punchedOut)
+              : row.missingOut
+                ? 'Missing clock-out'
+                : 'On shift'
+          }}
+          @if (!personal()) {
+            <button class="secondary" (click)="correct(row)">Correct</button>
+          }
+        </article>
+      } @empty {
+        <p>No punches recorded.</p>
+      }
+      @if (review(); as audit) {
+        @for (row of audit.missing; track row.employee + row.start) {
+          <article>
+            {{ name(row.employee) }} · Missing clock-in · {{ time(row.start) }} –
+            {{ time(row.end) }}
+            <button class="secondary" (click)="correct(row)">Record times</button>
+          </article>
+        }
+        @if (correcting(); as row) {
+          <h3>Correct {{ name(row.employee) }}</h3>
+          <form [formGroup]="correction" (ngSubmit)="submit()" (input)="changed.emit(true)">
+            <label
+              >Actual arrival<input type="datetime-local" step="1" formControlName="arrived"
+            /></label>
+            <label
+              >Actual departure<input type="datetime-local" step="1" formControlName="left"
+            /></label>
+            <label>Correction reason<input formControlName="reason" /></label>
+            <button [disabled]="correction.invalid">Save correction</button>
+          </form>
+        }
+        <h3>Correction history</h3>
+        @for (e of audit.edits; track e.id) {
+          <article>
+            <b>{{ e.reason }}</b> {{ time(e.atUtc) }} · Manager {{ e.actor }}
+            <div>
+              Before · {{ e.oldIn ? time(e.oldIn) : 'Missing' }} –
+              {{ e.oldOut ? time(e.oldOut) : 'Missing' }}
+            </div>
+            <div>After · {{ time(e.newIn) }} – {{ time(e.newOut) }}</div>
+          </article>
+        } @empty {
+          <p>No corrections.</p>
+        }
+      }
+    </details>
+  </fieldset>
+</section>

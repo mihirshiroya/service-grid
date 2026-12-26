@@ -17,7 +17,7 @@ Requires: Step 5
 - [x] **S06-T3** Clock in/out once per shift; at most one open session per employee.
 - [x] **S06-T4** Missing punch flags and manager correction with reason and audit; attendance never rewrites hours silently.
 - [x] **S06-T5** GET /availability by skill, area, duration and date range, with a reason for each excluded technician.
-- [ ] **S06-T6** Angular staff profile, shift editor, leave approval and attendance screens.
+- [x] **S06-T6** Angular staff profile, shift editor, leave approval and attendance screens.
 
 ## Required tests
 

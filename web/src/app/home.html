@@ -36,6 +36,13 @@
           }
         </nav>
       </section>
+      @if (active && active.role !== 'Accountant') {
+        <app-team
+          [company]="active.companyId"
+          [personal]="active.role === 'Technician'"
+          (changed)="teamDirty.set($event)"
+        />
+      }
       @if (active && (active.role === 'Manager' || active.role === 'Administrator')) {
         <app-desk [company]="active.companyId" (changed)="deskDirty.set($event)" />
       }

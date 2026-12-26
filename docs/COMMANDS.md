@@ -87,3 +87,11 @@ Choose an active company as an administrator or manager with MFA. An administrat
 4. The queue shows up to 100 open tickets ordered by the next deadline. Search returns up to 50 customers. The API supports older ticket activity through the exclusive `before` position cursor.
 
 The desk currently stops at triage or cancellation. Waiting and post-visit transitions, attachments and external communication delivery are pending. Playwright uses synthetic responses for the signed-in desk. The separate integration tests use the API and a disposable database with runtime credentials.
+
+## Technician capacity and attendance
+
+Invite and activate a technician, then open Profiles, shifts and leave as a manager or administrator. Save a name, comma-separated areas, skill grants and weekly shifts before recording approved leave. Breaks use local 24-hour times, for example `12:00-12:30, 15:00-15:15`. An earlier end rolls into the following day. Save the profile before approving leave.
+
+Use Check availability for an inclusive range of up to 31 calendar days. The API returns dated UTC intervals and the screen shows company-local times. Skill validity includes the entire expiry date. These are capacity windows before booking constraints. Reviewing attendance is a separate step.
+
+Technicians see their own punches. Clock in during a shift outside breaks, holidays and approved leave. Clock out once, even if the shift has ended. Managers can review open sessions, missed shifts and timestamp corrections under Attendance records. Corrections require actual times and a reason. The review lists missing starts from the previous seven days through today, up to 200 session records with open sessions first, and the 200 most recent edits. Scheduled hours are never copied into attendance automatically.

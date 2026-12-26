@@ -1,3 +1,4 @@
+import { Team } from './team';
 import { Desk } from './desk';
 import { Branding } from './branding';
 import { Profile } from './api/models';
@@ -10,7 +11,7 @@ import { getStatus, getWorkspace } from './api/functions';
 import { Employee, Workspace, Receipt, CreatedCompany } from './api/models';
 
 @Component({
-  imports: [ReactiveFormsModule, Branding, Desk],
+  imports: [ReactiveFormsModule, Branding, Desk, Team],
   templateUrl: './home.html',
 })
 export class Home {
@@ -29,6 +30,7 @@ export class Home {
   readonly loggedOut = signal(false);
   readonly editing = signal(false);
   readonly deskDirty = signal(false);
+  readonly teamDirty = signal(false);
   readonly roles = ['Technician', 'Manager', 'Accountant', 'Administrator'];
   readonly setup = this.fb.group({
     displayName: ['', Validators.required],
@@ -127,6 +129,7 @@ export class Home {
     this.workspace.set(null);
     this.keys.clear();
     this.deskDirty.set(false);
+    this.teamDirty.set(false);
     this.editing.set(false);
     this.forms.forEach((f) => f.reset());
     try {
@@ -137,7 +140,7 @@ export class Home {
   }
   switchTo(id: string) {
     if (
-      (this.deskDirty() || this.editing() || this.forms.some((f) => f.dirty)) &&
+      (this.teamDirty() || this.deskDirty() || this.editing() || this.forms.some((f) => f.dirty)) &&
       !confirm('Discard unsaved company and invitation details?')
     )
       return;

@@ -18,6 +18,8 @@ with sync_playwright() as playwright:
     ]
     selected = ["a"]
 
+    punches = []
+    technicians = [{"employee":"tech-id","version":0,"schedule":None,"leave":[]}]
     tickets = []
     entries = []
 
@@ -25,6 +27,27 @@ with sync_playwright() as playwright:
         path = route.request.url.split("/api/v1/")[1]
         if path == "workspace":
             route.fulfill(json={"companies": companies, "selected": selected[0]})
+        elif path in ("attendance", "attendance/me"):
+            route.fulfill(json={"timezone":"Asia/Kolkata","records":punches})
+        elif path == "attendance/review":
+            route.fulfill(json={"missing":[],"edits":[]})
+        elif path == "attendance/punches":
+            assert selected[0] == "b"
+            if route.request.post_data_json["action"] == "In":
+                punches.append({"id":"p","employee":"t","punchedIn":"2026-01-02T20:30:00Z","punchedOut":None})
+            else:
+                punches[0]["punchedOut"]="2026-01-02T21:00:00Z"
+            route.fulfill(json={"id":"p"})
+        elif path == "technicians":
+            assert selected[0] == "a"
+            route.fulfill(json={"timezone":"Asia/Kolkata","staff":technicians})
+        elif path == "technicians/tech-id":
+            plan = route.request.post_data_json["schedule"]
+            assert plan["shifts"][0]["start"] == "09:00:00"
+            technicians[0].update(schedule=plan,version=1)
+            route.fulfill(json={"id":"tech-id"})
+        elif path.startswith("availability?"):
+            route.fulfill(json=[{"employee":"tech-id","name":"Asha","windows":[],"reason":"Approved leave"}])
         elif path.startswith("customers?"):
             route.fulfill(json=[{"customer":{"id":"c","name":"Lotus","contact":"Maya"},
                                  "sites":[{"id":"s","name":"South","address":"South Road"}]}])
@@ -67,6 +90,23 @@ with sync_playwright() as playwright:
     page.route("**/api/v1/**", workspace)
     page.reload()
     expect(page.get_by_text("orchid-only", exact=False)).to_be_visible()
+    team = page.locator("app-team")
+    team.get_by_text("Profiles, shifts and leave").click()
+    team.get_by_role("button", name="tech-id").click()
+    team.get_by_label("Technician name").fill("Asha")
+    team.get_by_label("Service areas, comma separated").fill("North")
+    team.get_by_role("button",name="Add skill").click()
+    team.get_by_label("Skill name").fill("HVAC")
+    team.get_by_role("button",name="Add weekly shift").click()
+    team.get_by_role("button",name="Save profile").click()
+    expect(team.get_by_role("button",name="Asha")).to_be_visible()
+    team.get_by_text("Check availability").click()
+    team.get_by_label("Required skill").fill("HVAC")
+    team.get_by_label("Service area",exact=True).fill("North")
+    team.get_by_label("From date").fill("2026-01-02")
+    team.get_by_label("Through date").fill("2026-01-03")
+    team.get_by_role("button",name="Find windows").click()
+    expect(team.get_by_text("Approved leave")).to_be_visible()
     page.get_by_text("Company settings and branding").click()
     expect(page.get_by_role("heading", name="Email preview")).to_be_visible()
     expect(page.get_by_text("Orchid Ltd · Sample invoice", exact=False)).to_be_visible()
@@ -97,6 +137,11 @@ with sync_playwright() as playwright:
     expect(page.get_by_role("heading", name="Maple")).to_be_visible()
     expect(page.get_by_text("orchid-only", exact=False)).to_have_count(0)
     expect(subject).to_have_count(0)
+    expect(team.get_by_text("Check availability")).to_have_count(0)
+    team.get_by_role("button",name="Clock in").click()
+    expect(team).to_contain_text("On shift since 2026-01-03 02:00:00")
+    team.get_by_role("button",name="Clock out").click()
+    expect(team.get_by_text("Clocked out")).to_be_visible()
     page.get_by_role("button", name="Orchid").click()
     expect(subject).to_have_value("")
     browser.close()

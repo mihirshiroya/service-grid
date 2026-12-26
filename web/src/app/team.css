@@ -1,0 +1,26 @@
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+form > div,
+article > div {
+  width: 100%;
+}
+button {
+  margin: 4px 4px 4px 0;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+small {
+  display: block;
+  margin: 10px 0;
+}
+article {
+  align-items: center;
+}
+article label {
+  flex-basis: 135px;
+}

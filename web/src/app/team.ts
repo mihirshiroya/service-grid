@@ -1,0 +1,274 @@
+import { Component, inject, input, output, signal, OnInit } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+import {
+  Attendance,
+  AttendanceView,
+  AttendanceReview,
+  Availability,
+  Technician,
+  DirectoryView,
+  MissedShift,
+  Shift,
+  Skill,
+} from './api/models';
+
+export function localTime(value: string, zone: string) {
+  const stamp = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: zone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).format(new Date(value));
+  return stamp.replace(' ', 'T');
+}
+
+export function instant(value: string, zone: string) {
+  const local = value.length === 16 ? value + ':00' : value;
+  const wall = Date.parse(local + 'Z');
+  let guess = wall;
+  for (let i = 0; i < 3; i++) {
+    const actual = localTime(new Date(guess).toISOString(), zone);
+    if (actual === local) return new Date(guess).toISOString();
+    guess += wall - Date.parse(actual + 'Z');
+  }
+  throw new Error('Check the local date and time.');
+}
+
+@Component({
+  selector: 'app-team',
+  imports: [ReactiveFormsModule],
+  templateUrl: './team.html',
+  styleUrl: './team.css',
+})
+export class Team implements OnInit {
+  readonly company = input.required<string>();
+  readonly personal = input.required<boolean>();
+  readonly changed = output<boolean>();
+  private fb = inject(FormBuilder).nonNullable;
+  private http = inject(HttpClient);
+  private keys = new Map<string, string>();
+  readonly busy = signal(false);
+  readonly message = signal('');
+  readonly zone = signal('');
+  readonly directory = signal<Technician[]>([]);
+  readonly records = signal<Attendance[]>([]);
+  readonly review = signal<AttendanceReview | null>(null);
+  readonly editing = signal<Technician | null>(null);
+  readonly correcting = signal<Attendance | MissedShift | null>(null);
+  readonly matches = signal<Availability[] | null>(null);
+  readonly days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  readonly profile = this.fb.group({
+    name: ['', Validators.required],
+    areas: '',
+    skills: this.fb.array<ReturnType<Team['skill']>>([]),
+    shifts: this.fb.array<ReturnType<Team['shift']>>([]),
+  });
+  readonly leave = this.fb.group({
+    start: ['', Validators.required],
+    end: ['', Validators.required],
+  });
+  readonly correction = this.fb.group({
+    arrived: ['', Validators.required],
+    left: ['', Validators.required],
+    reason: ['', Validators.required],
+  });
+  readonly query = this.fb.group({
+    skill: ['', Validators.required],
+    area: ['', Validators.required],
+    duration: [60, [Validators.required, Validators.min(1)]],
+    from: ['', Validators.required],
+    through: ['', Validators.required],
+  });
+  get skills() {
+    return this.profile.controls.skills;
+  }
+  get shifts() {
+    return this.profile.controls.shifts;
+  }
+  get open() {
+    return this.records().find((r) => !r.punchedOut);
+  }
+  skill(s?: Skill) {
+    return this.fb.group({ name: [s?.name ?? '', Validators.required], through: s?.through ?? '' });
+  }
+  shift(s?: Shift) {
+    return this.fb.group({
+      day: s?.day ?? 1,
+      start: [s?.start.slice(0, 5) ?? '09:00', Validators.required],
+      end: [s?.end.slice(0, 5) ?? '17:00', Validators.required],
+      rests: s?.breaks.map((b) => b.start.slice(0, 5) + '-' + b.end.slice(0, 5)).join(', ') ?? '',
+    });
+  }
+  get label() {
+    return this.personal() ? 'My attendance' : 'Technician capacity';
+  }
+  name(id: string) {
+    return this.directory().find((t) => t.employee === id)?.schedule?.name ?? id;
+  }
+  time(date: string) {
+    return localTime(date, this.zone()).replace('T', ' ');
+  }
+  ngOnInit() {
+    this.refresh();
+  }
+  refresh() {
+    this.run(() => this.load());
+  }
+  private get<T>(path: string) {
+    return firstValueFrom(
+      this.http.get<T>('/api/v1/' + path, { headers: { 'X-Company-ID': this.company() } }),
+    );
+  }
+  private async load() {
+    const attendance = await this.get<AttendanceView>(
+      this.personal() ? 'attendance/me' : 'attendance',
+    );
+    this.records.set(attendance.records);
+    this.zone.set(attendance.timezone);
+    if (!this.personal()) {
+      this.directory.set((await this.get<DirectoryView>('technicians')).staff);
+      this.review.set(await this.get<AttendanceReview>('attendance/review'));
+    }
+  }
+  private async run(job: () => Promise<void>) {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.message.set('');
+    try {
+      await job();
+    } catch (e) {
+      if (e instanceof HttpErrorResponse) {
+        if ([401, 403].includes(e.status)) {
+          this.directory.set([]);
+          this.records.set([]);
+          this.review.set(null);
+          this.editing.set(null);
+          this.correcting.set(null);
+          this.matches.set(null);
+        }
+        this.message.set(
+          (
+            {
+              400: 'Review the dates, times and required fields.',
+              403: 'Access denied.',
+              409: 'Check the selected company, shift, leave or existing punches.',
+              412: 'This record changed. Refresh before editing.',
+            } as Record<number, string>
+          )[e.status] ?? 'Request failed. Refresh and try again.',
+        );
+      } else this.message.set('Check time ranges and use HH:mm-HH:mm for breaks.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+  private async write(path: string, body: unknown, method = 'POST') {
+    const fingerprint = JSON.stringify([path, body]);
+    const key = this.keys.get(fingerprint) ?? crypto.randomUUID();
+    this.keys.set(fingerprint, key);
+    const csrf = await this.get<{ token: string }>('session/csrf');
+    await firstValueFrom(
+      this.http.request(method, '/api/v1/' + path, {
+        body,
+        headers: {
+          'X-Company-ID': this.company(),
+          'X-CSRF-TOKEN': csrf.token,
+          'Idempotency-Key': key,
+        },
+      }),
+    );
+    this.keys.delete(fingerprint);
+    this.matches.set(null);
+    this.editing.set(null);
+    this.correcting.set(null);
+    this.changed.emit(false);
+    await this.load();
+    this.message.set('Saved.');
+  }
+  edit(t: Technician) {
+    this.editing.set(t);
+    this.skills.clear();
+    this.shifts.clear();
+    this.leave.reset();
+    this.profile.reset({ name: t.schedule?.name ?? '', areas: t.schedule?.areas.join(', ') ?? '' });
+    t.schedule?.skills.forEach((s) => this.skills.push(this.skill(s)));
+    t.schedule?.shifts.forEach((s) => this.shifts.push(this.shift(s)));
+  }
+  save() {
+    this.run(async () => {
+      const t = this.editing()!;
+      const v = this.profile.getRawValue();
+      const schedule = {
+        name: v.name,
+        areas: v.areas
+          .split(',')
+          .map((a) => a.trim())
+          .filter(Boolean),
+        skills: v.skills.map((s) => ({ ...s, through: s.through || null })),
+        shifts: v.shifts.map((s) => ({
+          day: s.day,
+          start: s.start + ':00',
+          end: s.end + ':00',
+          breaks: s.rests
+            .split(',')
+            .filter((r) => r.trim())
+            .map((range) => {
+              const pair = range.trim().match(/^(\d\d:\d\d)-(\d\d:\d\d)$/);
+              if (!pair) throw new Error();
+              return { start: pair[1] + ':00', end: pair[2] + ':00' };
+            }),
+        })),
+      };
+      await this.write('technicians/' + t.employee, { schedule, version: t.version }, 'PUT');
+    });
+  }
+  approve() {
+    this.run(async () => {
+      const v = this.leave.getRawValue();
+      await this.write('technicians/' + this.editing()!.employee + '/leave', {
+        start: instant(v.start, this.zone()),
+        end: instant(v.end, this.zone()),
+      });
+    });
+  }
+  find() {
+    this.run(async () => {
+      const v = this.query.getRawValue();
+      this.matches.set(null);
+      this.matches.set(
+        await this.get<Availability[]>(
+          'availability?' + new URLSearchParams({ ...v, duration: String(v.duration) }),
+        ),
+      );
+    });
+  }
+  punch() {
+    this.run(() => this.write('attendance/punches', { action: this.open ? 'Out' : 'In' }));
+  }
+  correct(r: Attendance | MissedShift) {
+    this.correcting.set(r);
+    this.correction.reset({
+      arrived: 'punchedIn' in r ? localTime(r.punchedIn, this.zone()) : '',
+      left: 'punchedOut' in r && r.punchedOut ? localTime(r.punchedOut, this.zone()) : '',
+    });
+  }
+  submit() {
+    this.run(async () => {
+      const r = this.correcting()!;
+      const v = this.correction.getRawValue();
+      await this.write('attendance/corrections', {
+        employee: r.employee,
+        shiftStart: 'shiftStart' in r ? r.shiftStart : r.start,
+        in: instant(v.arrived, this.zone()),
+        out: instant(v.left, this.zone()),
+        reason: v.reason,
+        version: 'version' in r ? r.version : 0,
+      });
+    });
+  }
+}
