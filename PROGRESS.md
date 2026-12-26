@@ -18,7 +18,7 @@ Run `python scripts/progress.py` to refresh.
 | [ ] | [Step 11: GST invoicing, payments and refunds](docs/steps/11-finance.md) | 6/14 | IN PROGRESS |
 | [ ] | [Step 12: WhatsApp, SLA alerts and recurring work](docs/steps/12-messaging-and-automation.md) | 5/12 | IN PROGRESS |
 | [ ] | [Step 13: Dashboard and exports](docs/steps/13-reports.md) | 6/9 | IN PROGRESS |
-| [ ] | [Step 14: Security, performance and recovery](docs/steps/14-production-readiness.md) | 0/10 | TODO |
+| [ ] | [Step 14: Security, performance and recovery](docs/steps/14-production-readiness.md) | 1/10 | IN PROGRESS |
 | [ ] | [Step 15: Rollout and support](docs/steps/15-rollout.md) | 0/8 | TODO |
 <!-- status:end -->
 
@@ -89,3 +89,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-26 S11 · 9 unit, 29 integration and 3 Angular tests plus browser and restore passed. Synthetic two-visit billing, competing issue, payment replay, credit and refund verified. External finance gates pending.
 - 2026-12-26 S12 · Build, 9 unit, 30 integration, duplicate threshold SQL drill, Angular tests, browser and restore passed. Dispatcher runs catch-up manually. Auto-booking and WhatsApp remain off.
 - 2026-12-26 S13 · Build, unit, 30 integration, Angular and browser checks passed. Verified reopened flag, first visit, INR 900 taxable and 1062 cash, CSV cutoff and cross-company isolation. Full combined fixture and sign-off pending.
+- 2026-12-26 S14 · verify.sh and isolation.sh passed. 100 concurrent sessions, 100k synthetic tickets, 467.3 ms list p95. Restore took 3 seconds. Tooling advisories and staging gates remain open.

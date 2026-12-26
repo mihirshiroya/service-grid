@@ -80,7 +80,7 @@ public static partial class Desk
             "waiting" => rows.Where(t => t.State == "Waiting"),
             _ => rows
         };
-        return rows.OrderBy(t => t.Responded == null ? t.ResponseDue : t.ResolutionDue).ThenBy(t => t.Id).Take(100).ToArrayAsync(ct);
+        return rows.AsNoTracking().OrderBy(t => t.Responded == null ? t.ResponseDue : t.ResolutionDue).ThenBy(t => t.Id).Take(100).ToArrayAsync(ct);
     }
 
     private static Task<IResult> Change(Guid id, TicketChange input, DeskDb db, CancellationToken ct)

@@ -4,6 +4,7 @@ set -eu
 case "$1" in sg-isolation-[0-9]*) ;; *) exit 2;; esac
 docker exec -i "$1" sh -eu <<'SCRIPT'
 umask 077
+started=$(date +%s)
 pg_dump -U postgres -Fc servicegrid -f /tmp/pilot.dump
 createdb -U postgres -T template0 pilot_recovery
 pg_restore -U postgres -e -1 -d pilot_recovery /tmp/pilot.dump
@@ -29,4 +30,5 @@ grep -qx 'SG-1042' /tmp/after
 grep -qx '2|t' /tmp/after
 test "$(psql -XAtq -U sg_runtime -d pilot_recovery -c 'SELECT count(*) FROM ticket_samples')" = 0
 echo "PostgreSQL recovery verified including scoped reads and unscoped access denial"
+echo "Backup, restore and checks took $(($(date +%s)-started)) seconds"
 SCRIPT

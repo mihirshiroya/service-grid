@@ -1,8 +1,26 @@
+using System.Threading.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders().AddJsonConsole();
 builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 builder.Services.AddHealthChecks();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+    {
+        if (!context.Request.Path.StartsWithSegments("/api") && !context.Request.Path.StartsWithSegments("/auth"))
+            return RateLimitPartition.GetNoLimiter("other");
+        var subject = context.User.FindFirst("sub")?.Value;
+        var key = subject == null ? "ip:" + context.Connection.RemoteIpAddress : "user:" + context.User.FindFirst("iss")?.Value + "/" + subject;
+        return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = subject == null ? 120 : 600,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        });
+    });
+});
 builder.Services.AddSignalR();
 builder.AddSessions();
 builder.Services.AddDbContext<DeskDb>(o => o.UseNpgsql(builder.Configuration.GetConnectionString("ServiceGrid")));
@@ -49,6 +67,7 @@ if (app.Environment.IsDevelopment()) app.MapOpenApi();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 app.MapSessions();
 app.MapCompanies();

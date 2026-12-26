@@ -12,9 +12,13 @@ for attempt in $(seq 1 30); do
     if docker exec "$name" pg_isready -h 127.0.0.1 -U postgres -d servicegrid >/dev/null; then break; fi
     sleep 1
 done
-for file in db/[0-9]*.sql tests/Isolation/fixtures.sql; do
-    docker exec -i "$name" sh -ec 'PGPASSWORD="$MIGRATION_PASSWORD" psql -Xq -1 -v ON_ERROR_STOP=1 -h 127.0.0.1 -U sg_migrate servicegrid' <"$file"
-done
+(
+    for file in db/[0-9]*.sql tests/Isolation/fixtures.sql; do
+        echo 'BEGIN;'
+        cat "$file"
+        printf '\nCOMMIT;\n'
+    done
+) | docker exec -i "$name" sh -ec 'PGPASSWORD="$MIGRATION_PASSWORD" psql -Xq -v ON_ERROR_STOP=1 -h 127.0.0.1 -U sg_migrate servicegrid'
 DB_PORT=$(docker port "$name" 5432/tcp | cut -d: -f2)
 export DB_PORT
 . scripts/local-env.sh

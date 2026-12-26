@@ -23,7 +23,7 @@ Requires: Step 13; D16, D19
 ## Required tests
 
 - [ ] **S14-V1** All critical suites pass.
-- [ ] **S14-V2** Restore rehearsal timed and recorded.
+- [x] **S14-V2** Restore rehearsal timed and recorded.
 
 ## Exit gate
 
