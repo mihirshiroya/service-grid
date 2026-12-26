@@ -20,6 +20,7 @@ public sealed partial class DeskDb(DbContextOptions<DeskDb> options) : DbContext
         Map<Site>(model, "sites");
         Map<DeskRequest>(model, "desk_requests");
         MapTickets(model);
+        MapCapacity(model);
     }
 
     partial void MapTickets(ModelBuilder model);
@@ -42,6 +43,7 @@ public static partial class Desk
         api.MapPost("/customers", CreateCustomer).WithName("CreateCustomer").Produces<Receipt>();
         api.MapGet("/customers", Search).WithName("FindCustomers");
         MapTicketRoutes(api);
+        MapCapacityRoutes(api);
         api.MapPatch("/sites/{id:guid}", EditSite).WithName("EditSite").Produces<Receipt>();
         api.MapPost("/customers/{id:guid}/archive", Archive).WithName("ArchiveCustomer").Produces<Receipt>();
     }

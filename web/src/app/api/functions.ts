@@ -45,6 +45,14 @@ export type { TransitionTicket$Params as TransitionTicket$Params } from './fn/de
 export { transitionTicket as transitionTicket } from './fn/desk/transition-ticket';
 export type { AddTicketEntry$Params as AddTicketEntry$Params } from './fn/desk/add-ticket-entry';
 export { addTicketEntry as addTicketEntry } from './fn/desk/add-ticket-entry';
+export type { TechnicianDirectory$Params as TechnicianDirectory$Params } from './fn/desk/technician-directory';
+export { technicianDirectory as technicianDirectory } from './fn/desk/technician-directory';
+export type { SaveTechnician$Params as SaveTechnician$Params } from './fn/desk/save-technician';
+export { saveTechnician as saveTechnician } from './fn/desk/save-technician';
+export type { ApproveLeave$Params as ApproveLeave$Params } from './fn/desk/approve-leave';
+export { approveLeave as approveLeave } from './fn/desk/approve-leave';
+export type { Availability$Params as Availability$Params } from './fn/desk/availability';
+export { availability as availability } from './fn/desk/availability';
 export type { EditSite$Params as EditSite$Params } from './fn/desk/edit-site';
 export { editSite as editSite } from './fn/desk/edit-site';
 export type { ArchiveCustomer$Params as ArchiveCustomer$Params } from './fn/desk/archive-customer';

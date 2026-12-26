@@ -10,7 +10,7 @@ Run `python scripts/progress.py` to refresh.
 | [ ] | [Step 03: Sign-in and company isolation](docs/steps/03-tenancy-and-isolation.md) | 8/15 | IN PROGRESS |
 | [ ] | [Step 04: Company setup, staff and branding](docs/steps/04-company-admin.md) | 11/13 | IN PROGRESS |
 | [ ] | [Step 05: Customers, sites and ticket intake](docs/steps/05-customers-and-intake.md) | 9/18 | IN PROGRESS |
-| [ ] | [Step 06: Technician capacity and attendance](docs/steps/06-technician-capacity.md) | 0/8 | TODO |
+| [ ] | [Step 06: Technician capacity and attendance](docs/steps/06-technician-capacity.md) | 3/8 | IN PROGRESS |
 | [ ] | [Step 07: Dispatch board and protected booking](docs/steps/07-protected-booking.md) | 0/14 | TODO |
 | [ ] | [Step 08: Mobile field workflow and pilot notifications](docs/steps/08-field-workflow.md) | 0/15 | TODO |
 | [ ] | [Step 09: Operations pilot](docs/steps/09-pilot.md) | 0/9 | TODO |
@@ -57,3 +57,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-26 Intake · dotnet build, isolation tests, API checks and Angular build and tests passed
 - 2026-12-26 S05-T10 · sh scripts/verify.sh passed with 5 unit, 13 integration, 2 Angular tests and Playwright fixture journey
 - 2026-12-26 Workforce · dotnet build and 8 unit tests passed
+- 2026-12-26 S06-T5 · dotnet build, isolation tests, API checks and Angular build and tests passed

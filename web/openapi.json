@@ -626,6 +626,180 @@
         }
       }
     },
+    "/api/v1/technicians": {
+      "get": {
+        "tags": [
+          "Desk"
+        ],
+        "operationId": "TechnicianDirectory",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectoryView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/technicians/{id}": {
+      "put": {
+        "tags": [
+          "Desk"
+        ],
+        "operationId": "SaveTechnician",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/technicians/{id}/leave": {
+      "post": {
+        "tags": [
+          "Desk"
+        ],
+        "operationId": "ApproveLeave",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Window"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/availability": {
+      "get": {
+        "tags": [
+          "Desk"
+        ],
+        "operationId": "Availability",
+        "parameters": [
+          {
+            "name": "skill",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "area",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "duration",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "through",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Availability"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sites/{id}": {
       "patch": {
         "tags": [
@@ -755,6 +929,36 @@
               "string"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "Availability": {
+        "required": [
+          "employee",
+          "name",
+          "windows",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "employee": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "windows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Window"
+            }
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -896,6 +1100,9 @@
           }
         }
       },
+      "DayOfWeek": {
+        "type": "integer"
+      },
       "DirectoryEntry": {
         "required": [
           "companyId",
@@ -913,6 +1120,24 @@
           },
           "role": {
             "type": "string"
+          }
+        }
+      },
+      "DirectoryView": {
+        "required": [
+          "timezone",
+          "staff"
+        ],
+        "type": "object",
+        "properties": {
+          "timezone": {
+            "type": "string"
+          },
+          "staff": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Technician"
+            }
           }
         }
       },
@@ -1075,6 +1300,26 @@
           }
         }
       },
+      "PlanInput": {
+        "required": [
+          "schedule",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "schedule": {
+            "$ref": "#/components/schemas/Roster"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "Profile": {
         "required": [
           "displayName",
@@ -1146,6 +1391,55 @@
           }
         }
       },
+      "Rest": {
+        "required": [
+          "start",
+          "end"
+        ],
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "time"
+          },
+          "end": {
+            "type": "string",
+            "format": "time"
+          }
+        }
+      },
+      "Roster": {
+        "required": [
+          "name",
+          "skills",
+          "areas",
+          "shifts"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Skill"
+            }
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "shifts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Shift"
+            }
+          }
+        }
+      },
       "ServiceStatus": {
         "required": [
           "service",
@@ -1173,6 +1467,34 @@
           },
           "legalName": {
             "type": "string"
+          }
+        }
+      },
+      "Shift": {
+        "required": [
+          "day",
+          "start",
+          "end",
+          "breaks"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/DayOfWeek"
+          },
+          "start": {
+            "type": "string",
+            "format": "time"
+          },
+          "end": {
+            "type": "string",
+            "format": "time"
+          },
+          "breaks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Rest"
+            }
           }
         }
       },
@@ -1250,6 +1572,25 @@
           }
         }
       },
+      "Skill": {
+        "required": [
+          "name",
+          "through"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "through": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
       "StaffEdit": {
         "required": [
           "role",
@@ -1300,6 +1641,45 @@
           },
           "details": {
             "type": "string"
+          }
+        }
+      },
+      "Technician": {
+        "required": [
+          "employee",
+          "schedule",
+          "version",
+          "leave"
+        ],
+        "type": "object",
+        "properties": {
+          "employee": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "schedule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Roster"
+              }
+            ]
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "leave": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Window"
+            }
           }
         }
       },
@@ -1455,6 +1835,23 @@
           },
           "text": {
             "type": "string"
+          }
+        }
+      },
+      "Window": {
+        "required": [
+          "start",
+          "end"
+        ],
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

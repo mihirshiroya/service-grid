@@ -12,11 +12,11 @@ Requires: Step 5
 
 ## Tasks
 
-- [ ] **S06-T1** Skills with optional expiry; service areas.
-- [ ] **S06-T2** Weekly shifts, breaks and approved leave, expanded into dated windows.
+- [x] **S06-T1** Skills with optional expiry; service areas.
+- [x] **S06-T2** Weekly shifts, breaks and approved leave, expanded into dated windows.
 - [ ] **S06-T3** Clock in/out once per shift; at most one open session per employee.
 - [ ] **S06-T4** Missing punch flags and manager correction with reason and audit; attendance never rewrites hours silently.
-- [ ] **S06-T5** GET /availability by skill, area, duration and date range, with a reason for each excluded technician.
+- [x] **S06-T5** GET /availability by skill, area, duration and date range, with a reason for each excluded technician.
 - [ ] **S06-T6** Angular staff profile, shift editor, leave approval and attendance screens.
 
 ## Required tests
