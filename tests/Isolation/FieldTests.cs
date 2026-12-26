@@ -148,6 +148,22 @@ public partial class SessionsTest
                     Assert.Equal(HttpStatusCode.Forbidden, (await other.GetAsync(link)).StatusCode);
                     using var outside = Client(true, "elsewhere", await Create("elsewhere"));
                     Assert.Equal(HttpStatusCode.NotFound, (await outside.GetAsync(link)).StatusCode);
+                    NextKey(desk);
+                    var grantResponse = await desk.PostAsJsonAsync(path + "/grants", new { });
+                    var grant = (await grantResponse.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<Receipt>())!.Id;
+                    var upload = path + "/grants/" + grant;
+                    NextKey(desk);
+                    var image = new Photo("image/png", png);
+                    await Prepare(outside);
+                    Assert.Equal(HttpStatusCode.NotFound, (await outside.PostAsJsonAsync(upload, image)).StatusCode);
+                    Assert.Equal(HttpStatusCode.BadRequest, (await desk.PostAsJsonAsync(upload, image with { Media = "text/html" })).StatusCode);
+                    var intakeScan = Scan(true);
+                    (await desk.PostAsJsonAsync(upload, image)).EnsureSuccessStatusCode();
+                    await intakeScan;
+                    (await desk.PostAsJsonAsync(upload, image)).EnsureSuccessStatusCode();
+                    NextKey(desk);
+                    Assert.Equal(HttpStatusCode.Conflict, (await desk.PostAsJsonAsync(upload, image)).StatusCode);
+                    Assert.Equal(2, (await desk.GetFromJsonAsync<Guid[]>(path + "/evidence"))!.Length);
                 }
                 finally { config["Evidence:Root"] = null; config["Evidence:Socket"] = null; }
             }
@@ -170,7 +186,7 @@ public partial class SessionsTest
         var proposal = Assert.Single(entries, e => e.Kind == "Resolution proposed");
         Assert.Contains("Valve x1", proposal.Body);
         NextKey(desk);
-        (await desk.PostAsJsonAsync(path + "/transitions", new TicketChange(proposal.Position, "Resolve", "Verified"))).EnsureSuccessStatusCode();
+        (await desk.PostAsJsonAsync(path + "/transitions", new TicketChange(entries.First().Position, "Resolve", "Verified"))).EnsureSuccessStatusCode();
         Assert.Equal("Resolved", (await desk.GetFromJsonAsync<Ticket>(path))!.State);
     }
 }

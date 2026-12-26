@@ -1,3 +1,4 @@
+import { readPhoto } from './photo';
 import { Component, inject, input, output, signal, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
@@ -118,6 +119,39 @@ export class Desk implements OnInit {
     });
   }
   readonly evidence = signal<string[]>([]);
+  private pending?: { ticket: string; file: File; grant: string };
+  attach(input: HTMLInputElement) {
+    const file = input.files?.[0],
+      ticket = this.detail()?.id;
+    if (
+      !ticket ||
+      !file ||
+      file.size > 3145728 ||
+      !['image/png', 'image/jpeg'].includes(file.type)
+    ) {
+      this.error.set('Choose a JPEG or PNG of up to 3 MiB.');
+      return;
+    }
+    if (this.note.dirty) {
+      this.error.set('Save the ticket note first.');
+      return;
+    }
+    this.run(async () => {
+      const base = 'tickets/' + ticket + '/grants';
+      if (this.pending?.ticket !== ticket || this.pending.file !== file)
+        this.pending = { ticket, file, grant: await this.post(base, {}) };
+      try {
+        await this.post(base + '/' + this.pending.grant, await readPhoto(file));
+      } catch (e) {
+        if (e instanceof HttpErrorResponse && e.status === 409) this.pending = undefined;
+        throw e;
+      }
+      this.pending = undefined;
+      input.value = '';
+      await this.show(ticket);
+      this.updated.emit();
+    });
+  }
   download(id: string) {
     this.run(async () => {
       const blob = await firstValueFrom(

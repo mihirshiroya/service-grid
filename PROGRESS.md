@@ -9,7 +9,7 @@ Run `python scripts/progress.py` to refresh.
 | [ ] | [Step 02: Solution skeleton and delivery pipeline](docs/steps/02-delivery-pipeline.md) | 11/13 | IN PROGRESS |
 | [ ] | [Step 03: Sign-in and company isolation](docs/steps/03-tenancy-and-isolation.md) | 9/15 | IN PROGRESS |
 | [ ] | [Step 04: Company setup, staff and branding](docs/steps/04-company-admin.md) | 11/13 | IN PROGRESS |
-| [ ] | [Step 05: Customers, sites and ticket intake](docs/steps/05-customers-and-intake.md) | 9/18 | IN PROGRESS |
+| [ ] | [Step 05: Customers, sites and ticket intake](docs/steps/05-customers-and-intake.md) | 13/18 | IN PROGRESS |
 | [x] | [Step 06: Technician capacity and attendance](docs/steps/06-technician-capacity.md) | 8/8 | DONE |
 | [x] | [Step 07: Dispatch board and protected booking](docs/steps/07-protected-booking.md) | 14/14 | DONE |
 | [x] | [Step 08: Mobile field workflow and pilot notifications](docs/steps/08-field-workflow.md) | 15/15 | DONE |
@@ -78,3 +78,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-26 S09-T1 · S09-V1 · 9 unit, 25 database integration and 3 Angular tests passed, including synthetic imports for two companies. Browser preview and worker restart passed.
 - 2026-12-26 S09-T2 · S09-V2 · Release build, 9 unit, 25 isolation, booking races, worker restart and restore passed. Local backup checksum and monitor passed. Production backup schedules, linked volume rehearsal and alerting pending.
 - 2026-12-26 S09-T5 · dotnet build, 9 unit, 25 PostgreSQL integration, 3 Angular tests, browser and recovery passed including empty sample, return visit and future completion rejection.
+- 2026-12-26 S05-T11 · S05-T4/T5/G1 · 9 unit, 25 integration and 3 Angular tests, browser intake and worker smoke passed. Verified scoped grant, invalid type, retry and cross-company denial.

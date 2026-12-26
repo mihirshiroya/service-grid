@@ -201,10 +201,14 @@
           </p>
         }
       }
+      <label
+        >Ticket photo · JPEG or PNG, up to 3 MiB<input
+          #photoFile
+          type="file"
+          accept="image/jpeg,image/png" /></label
+      ><button (click)="attach(photoFile)">Attach photo</button>
       @for (photo of evidence(); track photo) {
-        <button class="secondary" (click)="download(photo)">
-          Download visit photo {{ $index + 1 }}
-        </button>
+        <button class="secondary" (click)="download(photo)">Download photo {{ $index + 1 }}</button>
       }
       @for (entry of history(); track entry.id) {
         <article>

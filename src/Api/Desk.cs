@@ -25,6 +25,7 @@ public sealed partial class DeskDb(DbContextOptions<DeskDb> options) : DbContext
         MapTickets(model);
         Map<Visit>(model, "visits");
         Map<Evidence>(model, "evidence");
+        Map<UploadGrant>(model, "upload_grants");
         model.Entity<Visit>().Property(v => v.Version).IsConcurrencyToken();
         Map<BookingRequest>(model, "booking_requests");
         model.Entity<BookingRequest>().HasKey(r => new { r.TenantId, r.Actor, r.Operation, r.Id });
@@ -119,7 +120,7 @@ public static partial class Desk
                 return previous.Actor == db.Actor && previous.Fingerprint == fingerprint
                     ? Results.Ok(new Receipt(previous.ResultId)) : Results.Conflict();
         }
-        if (ctx.GetEndpoint()!.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName == "FieldChange")
+        if (ctx.GetEndpoint()!.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName is "FieldChange" or "AttachPhoto")
             ctx.Response.OnCompleted(() => { foreach (var path in db.PendingFiles) File.Delete(path); return Task.CompletedTask; });
         var result = await next(invocation);
         if (write && result is not IValueHttpResult { Value: Receipt }) return result;

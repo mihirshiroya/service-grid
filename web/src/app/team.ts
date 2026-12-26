@@ -1,3 +1,4 @@
+import { readPhoto } from './photo';
 import { Inbox } from './inbox';
 import { Component, inject, input, output, signal, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -59,15 +60,6 @@ export class Team implements OnInit {
   readonly working = signal<FieldVisit | null>(null);
   readonly unsent = signal(false);
   photos: File[] = [];
-  private async photo(file: File) {
-    const data = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result).split(',')[1]);
-      reader.onerror = () => reject(reader.error);
-      reader.readAsDataURL(file);
-    });
-    return { media: file.type, data };
-  }
   selectPhotos(input: HTMLInputElement) {
     this.photos = Array.from(input.files ?? []);
     if (
@@ -118,7 +110,7 @@ export class Team implements OnInit {
         return;
       }
       const body: Work = {
-        photos: await Promise.all(this.photos.map((p) => this.photo(p))),
+        photos: await Promise.all(this.photos.map((p) => readPhoto(p))),
         version: v.version,
         status,
         ...(finishing

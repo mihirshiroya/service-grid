@@ -2,18 +2,43 @@ using System.Buffers.Binary;
 using System.Net.Sockets;
 using Microsoft.EntityFrameworkCore;
 
-public record Evidence(Guid TenantId, Guid Id, Guid VisitId, string Media);
+public record Evidence(Guid TenantId, Guid Id, Guid? VisitId, string Media, Guid? TicketId = null, Guid? GrantId = null);
+public record UploadGrant(Guid TenantId, Guid Id, Guid TicketId, Guid Actor, DateTimeOffset Expires, bool Used);
 public record Photo(string Media, byte[] Data);
 
 public static partial class Desk
 {
+    private static async Task<IResult> GrantPhoto(Guid id, DeskDb db, CancellationToken ct)
+    {
+        if (!await db.Tickets.AnyAsync(t => t.Id == id, ct)) return Results.NotFound();
+        var grant = new UploadGrant(db.Tenant!.Value, Guid.NewGuid(), id, db.Actor, DateTimeOffset.UtcNow.AddMinutes(10), false);
+        db.Add(grant);
+        return Results.Ok(new Receipt(grant.Id));
+    }
+
+    private static async Task<IResult> AttachPhoto(Guid id, Guid grant, Photo photo, DeskDb db, HttpContext context, CancellationToken ct)
+    {
+        var row = await db.Set<UploadGrant>().SingleOrDefaultAsync(g => g.Id == grant && g.Actor == db.Actor && g.TicketId == id, ct);
+        if (row == null) return Results.NotFound();
+        if (row.Used || row.Expires <= DateTimeOffset.UtcNow) return Results.Conflict();
+        if (!EvidenceStore.Valid(photo)) return Results.BadRequest();
+        var result = await EvidenceStore.Save(context, db, null, [photo], ct, row);
+        if (result != 200) return Results.Problem(statusCode: result, title: "Photo scan failed.");
+        await db.SaveChangesAsync(ct);
+        db.Entry(row).CurrentValues.SetValues(row with { Used = true });
+        var ticket = await db.Tickets.SingleAsync(t => t.Id == id, ct);
+        var updated = ticket with { Version = ticket.Version + 1 };
+        db.Entry(ticket).CurrentValues.SetValues(updated);
+        return Record(db, updated, "Photo", "Ticket photo added");
+    }
+
     private static void MapEvidence(RouteGroupBuilder api)
     {
+        api.MapPost("/tickets/{id:guid}/grants", GrantPhoto).WithName("GrantPhoto").Produces<Receipt>();
+        api.MapPost("/tickets/{id:guid}/grants/{grant:guid}", AttachPhoto).WithName("AttachPhoto").Produces<Receipt>();
         api.MapGet("/tickets/{id:guid}/evidence", async (Guid id, DeskDb db, CancellationToken ct) =>
-            await (from item in db.Set<Evidence>()
-                   join v in db.Set<Scheduling.Visit>() on item.VisitId equals v.Id
-                   where v.TicketId == id
-                   select item.Id).ToArrayAsync(ct))
+            await db.Set<Evidence>().Where(item => item.TicketId == id || db.Set<Scheduling.Visit>().Any(v => v.TicketId == id && v.Id == item.VisitId))
+                .OrderBy(item => item.Id).Select(item => item.Id).ToArrayAsync(ct))
             .WithName("ListEvidence").Produces<Guid[]>();
         api.MapGet("/evidence/{id:guid}", async (Guid id, DeskDb db, HttpContext context, CancellationToken ct) =>
         {
@@ -70,7 +95,7 @@ public static class EvidenceStore
         return response.AsSpan().SequenceEqual("stream: OK\0"u8);
     }
 
-    public static async Task<int> Save(HttpContext context, DeskDb db, Guid visit, Photo[] photos, CancellationToken ct)
+    public static async Task<int> Save(HttpContext context, DeskDb db, Guid? visit, Photo[] photos, CancellationToken ct, UploadGrant? grant = null)
     {
         var socket = context.RequestServices.GetRequiredService<IConfiguration>()["Evidence:Socket"];
         if (string.IsNullOrWhiteSpace(socket)) return 503;
@@ -78,7 +103,7 @@ public static class EvidenceStore
         {
             foreach (var photo in photos)
             {
-                var item = new Evidence(db.Tenant!.Value, Guid.NewGuid(), visit, photo.Media);
+                var item = new Evidence(db.Tenant!.Value, Guid.NewGuid(), visit, photo.Media, grant?.TicketId, grant?.Id);
                 var path = PathFor(context, item);
                 if (path == null) return 503;
                 if (!await Clean(socket, photo.Data, ct)) return 422;
