@@ -16,7 +16,7 @@ Requires: Nothing
 - [ ] **S01-T2** [HUMAN] Answer D01–D13 in docs/DECISIONS.md; start provider registrations.
 - [x] **S01-T3** Write docs/role-matrix.md: every action against every role.
 - [x] **S01-T4** Write docs/state-transitions.md: from, to, who, preconditions and side effects for tickets and visits.
-- [ ] **S01-T5** Build a clickable prototype in prototype/ (ticket, calendar, phone agenda) with fake data; it is throwaway code.
+- [x] **S01-T5** Build a clickable prototype in prototype/ (ticket, calendar, phone agenda) with fake data; it is throwaway code.
 
 ## Required tests
 
