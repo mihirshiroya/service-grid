@@ -1,0 +1,110 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using Scheduling;
+using Workforce;
+
+public record BookingOperation(string Name, bool Move);
+public static partial class Desk
+{
+    private static void MapDispatch(RouteGroupBuilder api)
+    {
+        api.MapPost("/tickets/{id:guid}/visits", Book).WithName("BookVisit")
+            .WithMetadata(new BookingOperation("BookVisit", false)).Produces<Confirmation>(201).ProducesProblem(409).Produces(412);
+        api.MapPatch("/visits/{id:guid}", Move).WithName("MoveVisit")
+            .WithMetadata(new BookingOperation("MoveVisit", true)).Produces<Confirmation>().ProducesProblem(409).Produces(412);
+        api.MapGet("/me/visits", async (DeskDb db, CancellationToken ct) =>
+            await db.Set<Visit>().Where(v => v.TechnicianId == db.Actor && v.ReassignReason == null && v.Status == "Booked")
+            .OrderBy(v => v.StartsAt).ToArrayAsync(ct)).WithName("AssignedVisits").WithMetadata(new PersonalAttendance());
+    }
+
+    private static Task LockTechnician(DeskDb db, Guid employee, CancellationToken ct) =>
+        db.Database.ExecuteSqlInterpolatedAsync($"SELECT id FROM workforce_profiles WHERE tenant_id={db.Tenant!.Value} AND id={employee} FOR UPDATE", ct);
+
+    private static IResult Confirm(Confirmation result, bool move) => move
+        ? Results.Ok(result) : Results.Created($"/api/v1/visits/{result.Visit.Id}", result);
+
+    private static async Task<object?> ProtectedBooking(EndpointFilterInvocationContext invocation,
+        EndpointFilterDelegate next, DeskDb db, BookingOperation operation, CancellationToken ct)
+    {
+        var request = invocation.HttpContext.Request;
+        if (!Guid.TryParse(request.Headers["Idempotency-Key"], out var key) || key == Guid.Empty) return Results.BadRequest();
+        var input = invocation.Arguments.OfType<Booking>().Single();
+        var hash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(
+            new { Target = invocation.Arguments.OfType<Guid>().Single(), Input = input })));
+        var previous = await db.Set<BookingRequest>().SingleOrDefaultAsync(r =>
+            r.Id == key && r.Actor == db.Actor && r.Operation == operation.Name, ct);
+        if (previous != null) return previous.Fingerprint == hash ?
+            Confirm(JsonSerializer.Deserialize<Confirmation>(previous.Response)!, operation.Move) :
+            Results.Problem(statusCode: 409, title: "Use a new key for a changed booking.");
+        var result = await next(invocation);
+        if (result is not IValueHttpResult { Value: Confirmation confirmation }) return result;
+        db.Add(new BookingRequest(db.Tenant!.Value, db.Actor, operation.Name, key, hash, JsonSerializer.Serialize(confirmation)));
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT desk_event({operation.Name},{confirmation.Visit.Id})", ct);
+            return result;
+        }
+        catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: "23P01", ConstraintName: "visit_no_overlap" })
+        {
+            return Results.Problem(statusCode: 409, title: "Technician already booked during this window.");
+        }
+    }
+
+    private static Task<IResult> Book(Guid id, Booking input, DeskDb db, IConfiguration config, CancellationToken ct)
+        => SaveVisit(id, input, null, db, config, ct);
+
+    private static async Task<IResult> Move(Guid id, Booking input, DeskDb db, IConfiguration config, CancellationToken ct)
+    {
+        var previous = await db.Set<Visit>().SingleOrDefaultAsync(v => v.Id == id, ct);
+        if (previous == null) return Results.NotFound();
+        if (input.VisitVersion != previous.Version) return Results.StatusCode(412);
+        if (previous.Status != "Booked") return Results.Conflict();
+        return await SaveVisit(previous.TicketId, input, previous, db, config, ct);
+    }
+
+    private static int Buffer(IConfiguration config) => Math.Clamp(config.GetValue<int>("Scheduling:BufferMinutes"), 0, 240);
+
+    private static async Task<IResult> SaveVisit(Guid ticketId, Booking input, Visit? previous, DeskDb db, IConfiguration config, CancellationToken ct)
+    {
+        var ticket = await db.Tickets.SingleOrDefaultAsync(t => t.Id == ticketId, ct);
+        if (ticket == null) return Results.NotFound();
+        if (input.TicketVersion != ticket.Version) return Results.StatusCode(412);
+        if (previous is null ? ticket.State is not ("Triaged" or "Waiting") : ticket.State != "Scheduled")
+            return Results.Problem(statusCode: 409, title: "Ticket is not ready for this booking.");
+        var start = input.StartsAt.ToUniversalTime();
+        var end = input.EndsAt.ToUniversalTime();
+        if (start < DateTimeOffset.UtcNow || end.Year >= 9999 || start.Ticks % 10 != 0 ||
+            end - start != TimeSpan.FromMinutes(ticket.Duration) || string.IsNullOrWhiteSpace(input.Area) || input.Area.Length > 100)
+            return Results.BadRequest();
+
+        await LockTechnician(db, input.TechnicianId, ct);
+        var directory = await Directory(db, ct);
+        var tech = directory.Staff.SingleOrDefault(t => t.Employee == input.TechnicianId);
+        if (tech is null) return Results.NotFound();
+        if (tech.Schedule is null) return Results.Problem(statusCode: 409, title: "Technician profile missing.");
+        var calendar = await db.Calendar(ct);
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(calendar.Timezone);
+        var from = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(start, zone).DateTime);
+        var through = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(end, zone).DateTime);
+        var skills = ticket.Skills.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        if (skills.Length == 0) return Results.Problem(statusCode: 409, title: "Triage must specify skills.");
+        foreach (var skill in skills)
+        {
+            var capacity = Capacity.Find(tech.Employee, tech.Schedule, skill, input.Area, ticket.Duration, from, through,
+                zone, calendar.Holidays, tech.Leave);
+            if (!capacity.Windows.Any(w => w.Start <= start && w.End >= end))
+                return Results.Problem(statusCode: 409, title: capacity.Reason ?? "Outside eligible hours.");
+        }
+        var visit = new Visit(ticket.TenantId, previous?.Id ?? Guid.NewGuid(), ticket.Id, tech.Employee, start, end,
+            Buffer(config), input.Area.Trim(), ticket.Address, "Booked", (previous?.Version ?? 0) + 1, null);
+        if (previous is null) db.Add(visit);
+        else db.Entry(previous).CurrentValues.SetValues(visit);
+        var updated = ticket with { State = "Scheduled", Version = ticket.Version + 1 };
+        db.Entry(ticket).CurrentValues.SetValues(updated);
+        Record(db, updated, previous is null ? "Booked" : "Rescheduled", $"{tech.Schedule.Name} · {start:O} – {end:O}");
+        return Confirm(new(visit, updated.Version), previous != null);
+    }
+}

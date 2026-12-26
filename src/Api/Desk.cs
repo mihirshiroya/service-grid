@@ -51,6 +51,7 @@ public static partial class Desk
         MapTicketRoutes(api);
         MapCapacityRoutes(api);
         MapAttendance(api);
+        MapDispatch(api);
         api.MapPatch("/sites/{id:guid}", EditSite).WithName("EditSite").Produces<Receipt>();
         api.MapPost("/customers/{id:guid}/archive", Archive).WithName("ArchiveCustomer").Produces<Receipt>();
     }
@@ -88,6 +89,12 @@ public static partial class Desk
             SELECT id AS "Value" FROM memberships WHERE active AND role IN ('Administrator','Manager')
             """).SingleOrDefaultAsync(ct);
         if (db.Actor == Guid.Empty) return Results.Forbid();
+        if (ctx.GetEndpoint()!.Metadata.GetMetadata<BookingOperation>() is { } operation)
+        {
+            var response = await ProtectedBooking(invocation, next, db, operation, ct);
+            if (response is IValueHttpResult { Value: Confirmation }) await tx.CommitAsync(ct);
+            return response;
+        }
 
         Guid key = default;
         var fingerprint = "";

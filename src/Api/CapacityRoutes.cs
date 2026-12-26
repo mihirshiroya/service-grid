@@ -71,6 +71,7 @@ public static partial class Desk
     private static async Task<IResult> ApproveLeave(Guid id, Window input, DeskDb db, CancellationToken ct)
     {
         if (input.Start >= input.End) return Results.BadRequest();
+        await LockTechnician(db, id, ct);
         if (!(await db.Technicians(ct)).Contains(id) || !await db.Set<StaffPlan>().AnyAsync(p => p.Id == id, ct))
             return Results.NotFound();
         var start = input.Start.ToUniversalTime();

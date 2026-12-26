@@ -1,0 +1,98 @@
+using System.Net;
+using System.Net.Http.Json;
+using CRM;
+using Service;
+using Scheduling;
+using Workforce;
+
+public partial class SessionsTest
+{
+    private const string Jobs = "/api/v1/tickets/";
+    private const string Agenda = "/api/v1/me/visits";
+
+    private async Task<Guid> RosterTech(HttpClient client, string subject)
+    {
+        var id = await AddTech(client, subject);
+        NextKey(client);
+        var roster = new Roster(subject, [new("HVAC", null)], ["North"],
+            Enum.GetValues<DayOfWeek>().Select(day => new Shift(day, new(8, 0), new(18, 0), [])).ToArray());
+        (await client.PutAsJsonAsync("/api/v1/technicians/" + id, new PlanInput(roster, 0))).EnsureSuccessStatusCode();
+        return id;
+    }
+
+    private static async Task<Guid> Triage(HttpClient client, CustomerView customer)
+    {
+        NextKey(client);
+        var input = new Intake(customer.Customer.Id, customer.Sites[0].Id, "Phone", "Leak", "AC", "High", "HVAC", 60, false);
+        var response = await client.PostAsJsonAsync(Jobs, input);
+        var id = (await response.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<Receipt>())!.Id;
+        NextKey(client);
+        (await client.PostAsJsonAsync(Jobs + id + "/transitions", new TicketChange(1, "Triage", "HVAC"))).EnsureSuccessStatusCode();
+        return id;
+    }
+
+    [Fact]
+    public async Task ParallelBookingsAndAtomicReassignment()
+    {
+        var tenant = await Create("dispatcher");
+        using var manager = Client(true, "dispatcher", tenant);
+        using var rival = Client(true, "dispatcher", tenant);
+        await Prepare(manager);
+        await Prepare(rival);
+        var first = await RosterTech(manager, "first-tech");
+        var second = await RosterTech(manager, "second-tech");
+        using var original = Client(false, "first-tech", tenant);
+        using var replacement = Client(false, "second-tech", tenant);
+        const string settings = "/api/v1/settings";
+        var profile = await manager.GetFromJsonAsync<Profile>(settings);
+        (await manager.PutAsJsonAsync(settings, profile! with
+        {
+            Support = "dispatch@example.invalid",
+            Hours = new() { ["Monday"] = "08:00-18:00" }
+        })).EnsureSuccessStatusCode();
+        NextKey(manager);
+        (await manager.PostAsJsonAsync("/api/v1/customers", Sample)).EnsureSuccessStatusCode();
+        var customer = Assert.Single((await manager.GetFromJsonAsync<CustomerView[]>("/api/v1/customers"))!);
+        var start = new DateTimeOffset(DateTime.UtcNow.Date.AddDays(2).AddHours(4), TimeSpan.Zero);
+        var book = new Booking(first, start, start.AddHours(1), 2, "North");
+        var confirmed = new List<Confirmation>();
+        for (var i = 0; i < 20; i++)
+        {
+            var a = await Triage(manager, customer);
+            var b = await Triage(manager, customer);
+            NextKey(manager);
+            NextKey(rival);
+            var slot = book with { StartsAt = start.AddDays(i), EndsAt = start.AddDays(i).AddHours(1) };
+            var urls = new[] { Jobs + a + "/visits", Jobs + b + "/visits" };
+            var clients = new[] { manager, rival };
+            var results = await Task.WhenAll(clients.Select((c, n) => c.PostAsJsonAsync(urls[n], slot)));
+            var success = Assert.Single(results, r => r.StatusCode == HttpStatusCode.Created);
+            Assert.Single(results, r => r.StatusCode == HttpStatusCode.Conflict);
+            var winner = Array.IndexOf(results, success);
+            var retry = await clients[winner].PostAsJsonAsync(urls[winner], slot);
+            Assert.Equal(HttpStatusCode.Created, retry.StatusCode);
+            Assert.Equal(await success.Content.ReadAsStringAsync(), await retry.Content.ReadAsStringAsync());
+            confirmed.Add((await success.Content.ReadFromJsonAsync<Confirmation>())!);
+            Assert.Equal(HttpStatusCode.Conflict, (await clients[winner].PostAsJsonAsync(urls[winner], slot with { TechnicianId = second })).StatusCode);
+            var loser = await manager.GetFromJsonAsync<Ticket>(Jobs + (winner == 0 ? b : a));
+            Assert.Equal("Triaged", loser!.State);
+            Assert.Equal(2, loser.Version);
+        }
+        var visit = confirmed[0].Visit;
+        var path = "/api/v1/visits/" + visit.Id;
+        NextKey(manager);
+        var patch = book with { VisitVersion = 1, TicketVersion = 3 };
+        Assert.Equal(HttpStatusCode.PreconditionFailed, (await manager.PatchAsJsonAsync(path, patch with { VisitVersion = 9 })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await manager.PatchAsJsonAsync(path, patch with
+        {
+            StartsAt = start.AddDays(1),
+            EndsAt = start.AddDays(1).AddHours(1)
+        })).StatusCode);
+        var saved = await original.GetFromJsonAsync<Visit[]>(Agenda);
+        Assert.Equal(20, saved!.Length);
+        Assert.Equal(visit, saved[0]);
+        (await manager.PatchAsJsonAsync(path, patch with { TechnicianId = second })).EnsureSuccessStatusCode();
+        Assert.DoesNotContain((await original.GetFromJsonAsync<Visit[]>(Agenda))!, v => v.Id == visit.Id);
+        Assert.Equal(visit.Id, Assert.Single((await replacement.GetFromJsonAsync<Visit[]>(Agenda))!).Id);
+    }
+}
