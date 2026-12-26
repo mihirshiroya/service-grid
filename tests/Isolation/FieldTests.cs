@@ -219,6 +219,7 @@ public partial class SessionsTest
         Assert.Equal((3, 0), (stockBook.Items.Single().OnHand, stockBook.Items.Single().Reserved));
         Assert.Single(stockBook.Ledger, m => m.Kind == "Consume");
         var resolved = (await desk.GetFromJsonAsync<Ticket>(path))!;
+        await VerifyMoney(desk, tenant, ticket);
         NextKey(desk);
         var change = new TicketChange(resolved.Version, "Reopen", "Still leaking");
         for (var n = 0; n < 2; n++)

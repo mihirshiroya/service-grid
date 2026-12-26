@@ -82,3 +82,7 @@ Before resolution, manager cancellation releases active visits and queues a vers
 ## Steps 10–15 local engineering
 
 The owner explicitly directed work through Step 15 after reviewing the pending pilot gate. This permits local implementation and synthetic testing before the preceding human gates. All human approvals remain open. Do not activate live stock consumption, tax rules, payments, provider messages, automatic booking or rollout under this sequencing exception. Use company-specific opt-in settings. Keep the existing pilot processes unchanged.
+
+## Finance rehearsal
+
+Use only synthetic draft and manual settlement records until D18 review. No default tax rate. Finance__<company UUID>__Rules__0 requires Start, End, Code, Rate and Approval. Refuse overlapping or missing rules and calculations requiring fractional paise. Only ordinary local or interstate treatment is implemented. The finance operator supplies the year, series, classification, place and documented taxable amount for the job. Source records are snapshotted. Manual payment and refund confirmations require finance access and supporting references. External settlement, statutory document generation and adviser sign-off remain open.

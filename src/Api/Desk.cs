@@ -18,6 +18,7 @@ public sealed partial class DeskDb(DbContextOptions<DeskDb> options) : DbContext
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        Map<Finance.Bill>(model, "bills"); Map<Finance.Settlement>(model, "settlements");
         Map<Inventory.Stock>(model, "stock"); Map<Inventory.Movement>(model, "stock_moves");
         Map<Customer>(model, "customers");
         Map<ImportSource>(model, "import_sources");
@@ -59,6 +60,7 @@ public static partial class Desk
         MapAttendance(api);
         MapDispatch(api);
         MapStock(api);
+        MapFinance(api);
         MapEvidence(api);
         api.MapGet("/pilot/metrics", Pilot).WithName("PilotMetrics").Produces<PilotMetrics>();
         api.MapPost("/imports/customers/preview", (ImportRequest input, DeskDb db, CancellationToken ct) => ImportCustomers(input, db, ct, false)).WithName("PreviewCustomers").Produces<ImportReport>();
@@ -76,6 +78,7 @@ public static partial class Desk
         var ct = ctx.RequestAborted;
         ctx.Response.Headers.CacheControl = "no-store";
         var personal = ctx.GetEndpoint()!.Metadata.GetMetadata<PersonalAttendance>() != null;
+        var finance = ctx.GetEndpoint()!.Metadata.GetMetadata<FinanceAccess>() != null;
         if (!Guid.TryParse(ctx.User.FindFirstValue("company"), out var tenant) ||
             (!personal && !ctx.User.HasClaim("amr", "mfa"))) return Results.Forbid();
         if (ctx.Request.Headers.TryGetValue("X-Company-ID", out var expected) && expected.ToString() != tenant.ToString())
@@ -95,7 +98,7 @@ public static partial class Desk
             """, ct);
         if (write)
             await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({tenant.ToString()},0))", ct);
-        db.Actor = personal
+        db.Actor = finance ? await db.Database.SqlQueryRaw<Guid>("""SELECT id AS "Value" FROM memberships WHERE active AND role IN ('Administrator','Accountant')""").SingleOrDefaultAsync(ct) : personal
             ? await db.Database.SqlQueryRaw<Guid>("""SELECT id AS "Value" FROM memberships WHERE active AND role='Technician'""").SingleOrDefaultAsync(ct)
             : await db.Database.SqlQueryRaw<Guid>("""
             SELECT id AS "Value" FROM memberships WHERE active AND role IN ('Administrator','Manager')
@@ -138,7 +141,8 @@ public static partial class Desk
             }
             db.Add(new DeskRequest(tenant, key, db.Actor, fingerprint, receipt.Id, transition == null ? null : JsonSerializer.Serialize(transition)));
             await db.SaveChangesAsync(ct);
-            if (!personal) await db.Database.ExecuteSqlInterpolatedAsync($"SELECT desk_event({action},{receipt.Id})", ct);
+            if (finance) await db.Database.ExecuteSqlInterpolatedAsync($"SELECT finance_event({action},{receipt.Id})", ct);
+            else if (!personal) await db.Database.ExecuteSqlInterpolatedAsync($"SELECT desk_event({action},{receipt.Id})", ct);
             else if (action is not ("FieldChange" or "ResumeFollowUp" or "ConsumeStock")) // field_change records its own event.
                 await db.Database.ExecuteSqlInterpolatedAsync($"SELECT punch_event({receipt.Id})", ct);
         }

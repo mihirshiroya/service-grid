@@ -1,3 +1,4 @@
+import { BillingView } from './api/models';
 import { Dispatch } from './dispatch';
 import { Team } from './team';
 import { Desk } from './desk';
@@ -22,6 +23,50 @@ export class Home {
   private base = '/api/v1';
   private generation = 0;
   private keys = new Map<string, string>();
+  readonly billing = signal<BillingView | null>(null);
+  pay() {
+    this.finance('/payments', {
+      ...this.payment.getRawValue(),
+      parent: this.payment.value.parent || null,
+    });
+  }
+  readonly draft = this.fb.group({
+    ticketId: '',
+    series: '',
+    year: '',
+    supply: 'Local',
+    code: '',
+    taxable: 0,
+    due: '',
+    reason: '',
+    supplierGstin: '',
+    recipientGstin: '',
+    place: '',
+  });
+  readonly payment = this.fb.group({
+    billId: '',
+    kind: 'Payment',
+    amount: 0,
+    reason: '',
+    reference: '',
+    parent: '',
+  });
+  finance(path = '', body: unknown = null) {
+    this.run(async () => {
+      if (path) {
+        await this.write(path, body);
+        if (path === '/payments') this.payment.reset();
+        if (path === '/invoices') this.draft.reset();
+      }
+      this.billing.set(
+        await firstValueFrom(
+          this.http.get<BillingView>(this.base + '/billing', {
+            headers: { 'X-Company-ID': this.active!.companyId },
+          }),
+        ),
+      );
+    });
+  }
   readonly state = signal('connecting');
   readonly busy = signal(false);
   readonly message = signal('');
@@ -43,7 +88,7 @@ export class Home {
     companyId: ['', Validators.required],
     invitationId: ['', Validators.required],
   });
-  readonly forms = [this.setup, this.invite, this.accept];
+  readonly forms = [this.setup, this.invite, this.accept, this.payment, this.draft];
   get active() {
     return this.workspace()?.companies.find((c) => c.companyId === this.workspace()?.selected);
   }
@@ -58,6 +103,7 @@ export class Home {
     const generation = ++this.generation;
     this.staff.set([]);
     this.profile.set(null);
+    this.billing.set(null);
     this.workspace.set(null);
     const data = await this.api.invoke(getWorkspace);
     if (generation !== this.generation) return;
@@ -85,11 +131,13 @@ export class Home {
       await operation();
     } catch (e) {
       const status = e instanceof HttpErrorResponse ? e.status : 0;
+      if (status === 403) this.billing.set(null);
       if (status === 401) {
         this.loggedOut.set(true);
         this.workspace.set(null);
         this.staff.set([]);
         this.profile.set(null);
+        this.billing.set(null);
       } else
         this.message.set(
           (
@@ -128,6 +176,7 @@ export class Home {
   private async select(companyId: string) {
     this.staff.set([]);
     this.profile.set(null);
+    this.billing.set(null);
     this.workspace.set(null);
     this.keys.clear();
     this.deskDirty.set(false);
