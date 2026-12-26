@@ -20,7 +20,7 @@ Requires: Step 1 decisions
 - [x] **S02-T6** Set up OpenAPI and generated Angular client.
 - [x] **S02-T7** CI on each pull request: locked restore, build, lint, test, OpenAPI diff, migrations on a fresh database.
 - [x] **S02-T8** Minimal outbox table and worker loop handling a synthetic event.
-- [ ] **S02-T9** Record exact build, test, run and migrate commands in docs/COMMANDS.md.
+- [x] **S02-T9** Record exact build, test, run and migrate commands in docs/COMMANDS.md.
 - [ ] **S02-T10** Deploy to staging (needs owner approval and D16).
 
 ## Required tests

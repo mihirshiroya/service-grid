@@ -1,0 +1,64 @@
+# Development commands
+
+Run from the repository root on Linux with Docker Compose v2, OpenSSL, .NET SDK 10.0.405, Node 24.22.3, npm 11.19.1 and Python 3.12. Use a Python virtual environment with Playwright 1.62.0 and Chromium.
+
+```sh
+python -m pip install playwright==1.62.0
+python -m playwright install chromium
+sh scripts/verify.sh
+```
+
+The verification script creates local credentials only when absent. It uses ports 55432 and 5082, leaves PostgreSQL running and stops the temporary API and workers. Use a fresh Compose project name and an unused DB_PORT to test an empty database. Keep the matching .env for an existing volume. Never use production credentials.
+
+## Individual steps
+
+```sh
+test -f .env || sh scripts/init-env.sh
+chmod 644 db/init.sql
+docker compose up -d --wait
+sh scripts/check-db.sh
+sh scripts/migrate.sh
+dotnet restore --locked-mode
+dotnet build --no-restore -m:3
+dotnet format whitespace --verify-no-changes --no-restore
+dotnet test tests/Unit --no-build
+(cd web && npm ci && npm run build && npm test -- --watch=false)
+sh scripts/smoke.sh
+```
+
+To serve the built Angular app and API together, run the following in one terminal.
+
+```sh
+. scripts/local-env.sh
+dotnet src/Api/bin/Debug/net10.0/Api.dll --urls http://127.0.0.1:5082 --webroot "$PWD/web/dist/web/browser"
+```
+
+In another terminal verify liveness and start the worker.
+
+```sh
+curl -fsS http://127.0.0.1:5082/health/live
+python tests/api.py
+python tests/browser.py
+. scripts/local-env.sh
+dotnet src/Worker/bin/Debug/net10.0/Worker.dll
+```
+
+With the development API running, regenerate the contract and Angular client using `sh scripts/client.sh`. Review the diff and rebuild the frontend. Stop foreground processes with Ctrl+C and stop PostgreSQL with `docker compose stop`.
+
+The current outbox accepts system probes only. The SQL bootstrap runs on first initialization. The migration runs under sg_migrate. The worker only receives sg_runtime through the connection string. Staging is pending approval and infrastructure decisions.
+
+## Current cloud workspace
+
+The locally installed SDK lives outside Git. For sandboxed shells with read-only home directories, use the following before running the commands above on this machine.
+
+```sh
+export PATH="/workspace/sdk:$PATH"
+export HOME=/workspace/cache DOTNET_CLI_HOME=/workspace/cache
+export NUGET_PACKAGES=/workspace/cache/packages npm_config_cache=/workspace/cache/npm
+export XDG_DATA_HOME=/workspace/cache/data TMPDIR=/workspace/cache/tmp
+mkdir -p "$TMPDIR"
+```
+
+## Estimate review
+
+The original 18-week plan still assumes parallel engineering and shared QA and infrastructure support. Local scaffolding verifies the toolchain. It provides no estimate for provider approval or field validation. Reassess delivery dates after staging smoke tests and pilot lead review. Keep inventory and finance behind the pilot gate.

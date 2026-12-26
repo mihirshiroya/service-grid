@@ -1,5 +1,11 @@
 # ServiceGrid
 
+## Development workspace
+
+Follow the [build, migration and run commands](docs/COMMANDS.md) for the .NET API, Angular client, PostgreSQL and worker. Run `sh scripts/verify.sh` for the local pull-request checks.
+
+## Pilot prototype
+
 [Progress](PROGRESS.md) · [Decisions](docs/DECISIONS.md) · [Role review](docs/role-matrix.md) · [Transitions](docs/state-transitions.md)
 
 Step 1 is a scripted rehearsal for pilot leads. Start the local demo from the repository root.
