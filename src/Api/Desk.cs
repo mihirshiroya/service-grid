@@ -22,6 +22,7 @@ public sealed partial class DeskDb(DbContextOptions<DeskDb> options) : DbContext
         Map<DeskRequest>(model, "desk_requests");
         MapTickets(model);
         Map<Visit>(model, "visits");
+        model.Entity<Visit>().Property(v => v.Version).IsConcurrencyToken();
         Map<BookingRequest>(model, "booking_requests");
         model.Entity<BookingRequest>().HasKey(r => new { r.TenantId, r.Actor, r.Operation, r.Id });
         MapCapacity(model);

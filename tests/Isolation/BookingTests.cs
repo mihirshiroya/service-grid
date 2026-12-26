@@ -99,6 +99,16 @@ public partial class SessionsTest
             StartsAt = start.AddDays(1),
             EndsAt = start.AddDays(1).AddHours(1)
         })).StatusCode);
+        for (var i = 0; i < confirmed.Count; i++)
+        {
+            var source = confirmed[i].Visit;
+            var occupied = confirmed[(i + 1) % confirmed.Count].Visit;
+            NextKey(manager);
+            var url = "/api/v1/visits/" + source.Id;
+            var move = patch with { StartsAt = occupied.StartsAt, EndsAt = occupied.EndsAt };
+            Assert.Equal(HttpStatusCode.Conflict, (await manager.PatchAsJsonAsync(url, move)).StatusCode);
+            Assert.Equal(source, await manager.GetFromJsonAsync<Visit>(url));
+        }
         var saved = await original.GetFromJsonAsync<Visit[]>(Agenda);
         Assert.Equal(20, saved!.Length);
         Assert.Equal(visit, saved[0]);
@@ -125,5 +135,76 @@ public partial class SessionsTest
         (await manager.PatchAsJsonAsync($"/api/v1/employees/{first}", new StaffEdit("Technician", false, 1))).EnsureSuccessStatusCode();
         Assert.Equal(20, (await manager.GetFromJsonAsync<DispatchBoard>(boardUrl))!.Jobs.Count(j => j.Visit?.ReassignReason == "Technician access revoked"));
         Assert.Equal(HttpStatusCode.Forbidden, (await original.GetAsync(Agenda)).StatusCode);
+
+        // Leave either wins first or flags a committed visit. Never expose a conflicting job.
+        for (var i = 0; i < 20; i++)
+        {
+            var job = await Triage(manager, customer);
+            var date = start.AddDays(30 + i);
+            var slot = book with { TechnicianId = second, StartsAt = date, EndsAt = date.AddHours(1) };
+            NextKey(manager);
+            NextKey(rival);
+            var responses = await Task.WhenAll(manager.PostAsJsonAsync(Jobs + job + "/visits", slot),
+                rival.PostAsJsonAsync($"/api/v1/technicians/{second}/leave", new Window(date, slot.EndsAt)));
+            responses[1].EnsureSuccessStatusCode();
+            if (responses[0].StatusCode == HttpStatusCode.Created)
+            {
+                var created = await responses[0].Content.ReadFromJsonAsync<Confirmation>();
+                var current = await manager.GetFromJsonAsync<Visit>("/api/v1/visits/" + created!.Visit.Id);
+                Assert.Equal("Approved leave", current!.ReassignReason);
+            }
+            else Assert.Equal(HttpStatusCode.Conflict, responses[0].StatusCode);
+            Assert.Empty((await replacement.GetFromJsonAsync<Visit[]>(Agenda))!);
+        }
+        await RaceDatabaseInserts(tenant, second, visit.TicketId, start.AddDays(60));
+    }
+
+    // Two real PostgreSQL sessions bypass the API advisory lock. Each pair starts
+    // from open transactions, and each winner commits before awaiting its peer.
+    private static async Task RaceDatabaseInserts(Guid tenant, Guid tech, Guid ticket, DateTimeOffset first)
+    {
+        var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__ServiceGrid");
+        await using var a = new Npgsql.NpgsqlConnection(connectionString);
+        await using var b = new Npgsql.NpgsqlConnection(connectionString);
+        await Task.WhenAll(a.OpenAsync(), b.OpenAsync());
+        Assert.NotEqual(a.ProcessID, b.ProcessID);
+        for (var i = 0; i < 20; i++)
+        {
+            var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var ready = 0;
+            async Task<bool> Attempt(Npgsql.NpgsqlConnection conn)
+            {
+                await using var tx = await conn.BeginTransactionAsync();
+                await using var scope = new Npgsql.NpgsqlCommand("""
+                    SELECT set_config('app.issuer','https://example.invalid',true),
+                        set_config('app.subject','dispatcher',true),set_config('app.tenant_id',$1,true)
+                    """, conn, tx);
+                scope.Parameters.AddWithValue(tenant.ToString());
+                await scope.ExecuteNonQueryAsync();
+                await using var cmd = new Npgsql.NpgsqlCommand("""
+                    INSERT INTO visits(tenant_id,id,ticket_id,technician_id,starts_at,ends_at,buffer_minutes,area,address,status,version)
+                    VALUES($1,gen_random_uuid(),$2,$3,$4,$5,0,'North','Test','Booked',1)
+                    """, conn, tx);
+                cmd.Parameters.AddWithValue(tenant);
+                cmd.Parameters.AddWithValue(ticket);
+                cmd.Parameters.AddWithValue(tech);
+                cmd.Parameters.AddWithValue(first.AddDays(i));
+                cmd.Parameters.AddWithValue(first.AddDays(i).AddHours(1));
+                if (Interlocked.Increment(ref ready) == 2) gate.SetResult();
+                await gate.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                try
+                {
+                    await cmd.ExecuteNonQueryAsync();
+                    await tx.CommitAsync();
+                    return true;
+                }
+                catch (Npgsql.PostgresException ex) when (ex.SqlState == "23P01" && ex.ConstraintName == "visit_no_overlap")
+                {
+                    return false;
+                }
+            }
+            var wins = await Task.WhenAll(Attempt(a), Attempt(b));
+            Assert.NotEqual(wins[0], wins[1]);
+        }
     }
 }

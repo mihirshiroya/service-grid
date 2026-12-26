@@ -95,3 +95,15 @@ Invite and activate a technician, then open Profiles, shifts and leave as a mana
 Use Check availability for an inclusive range of up to 31 calendar days. The API returns dated UTC intervals and the screen shows company-local times. Skill validity includes the entire expiry date. These are capacity windows before booking constraints. Reviewing attendance is a separate step.
 
 Technicians see their own punches. Clock in during a shift outside breaks, holidays and approved leave. Clock out once, even if the shift has ended. Managers can review open sessions, missed shifts and timestamp corrections under Attendance records. Corrections require actual times and a reason. The review lists missing starts from the previous seven days through today, up to 200 session records with open sessions first, and the 200 most recent edits. Scheduled hours are never copied into attendance automatically.
+
+## Dispatch board
+
+With a manager or administrator membership and MFA, triage a ticket and enter required skills separated by commas. Configure the technician's profile, service areas, shifts and skill expiry before booking. The board lists work awaiting dispatch separately from the ticket owner queue.
+
+Choose a date and Day or Week. Select an unassigned request with Enter or drag it onto a technician's day. Enter the service area and choose Find alternatives. Each option starts at the first available minute of a window. The ranking uses the earliest opening, then booked minutes that local day, then employee ID. Adjust the local start time if needed and confirm. Select an existing visit to move or reassign it. Dragging alone never commits a booking.
+
+A 409 leaves the form intact and requests fresh openings. A 412 requires selecting the refreshed record. Save uses the ticket version, the visit version for moves, and an idempotency key. An identical retry returns the original confirmation. Configure the trailing travel allowance with `Scheduling__BufferMinutes` (0–240, default 0). Existing visits keep their stored buffer until moved.
+
+Approved leave and revoked technician access mark affected bookings for reassignment. Manager alerts include visits outside the current day or week. The board refreshes every minute while visible and idle. Use Refresh board for immediate review. Resolve an alert by moving the visit. The previous slot stays reserved until a successful move.
+
+PostgreSQL needs the btree_gist extension. Local Docker setup installs it before migrations. On managed databases ask the database administrator to enable it before applying migration 014. Use `sh scripts/verify.sh` for the full suite. The isolation test runner creates a disposable PostgreSQL instance. Calendar interaction tests use Playwright fixtures, while booking races use real transactions.

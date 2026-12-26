@@ -31,7 +31,7 @@ Requires: Step 6; D09
 
 ## Exit gate
 
-- [ ] **S07-G1** All concurrency tests pass repeatedly (run at least 20 times).
+- [x] **S07-G1** All concurrency tests pass repeatedly (run at least 20 times).
 
 ## Do not
 

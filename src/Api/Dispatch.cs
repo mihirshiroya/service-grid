@@ -51,6 +51,10 @@ public static partial class Desk
             await db.Database.ExecuteSqlInterpolatedAsync($"SELECT desk_event({operation.Name},{confirmation.Visit.Id})", ct);
             return result;
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Results.StatusCode(412);
+        }
         catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: "23P01", ConstraintName: "visit_no_overlap" })
         {
             return Results.Problem(statusCode: 409, title: "Technician already booked during this window.");

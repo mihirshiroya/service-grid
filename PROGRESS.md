@@ -11,7 +11,7 @@ Run `python scripts/progress.py` to refresh.
 | [ ] | [Step 04: Company setup, staff and branding](docs/steps/04-company-admin.md) | 11/13 | IN PROGRESS |
 | [ ] | [Step 05: Customers, sites and ticket intake](docs/steps/05-customers-and-intake.md) | 9/18 | IN PROGRESS |
 | [x] | [Step 06: Technician capacity and attendance](docs/steps/06-technician-capacity.md) | 8/8 | DONE |
-| [ ] | [Step 07: Dispatch board and protected booking](docs/steps/07-protected-booking.md) | 13/14 | IN PROGRESS |
+| [x] | [Step 07: Dispatch board and protected booking](docs/steps/07-protected-booking.md) | 14/14 | DONE |
 | [ ] | [Step 08: Mobile field workflow and pilot notifications](docs/steps/08-field-workflow.md) | 0/15 | TODO |
 | [ ] | [Step 09: Operations pilot](docs/steps/09-pilot.md) | 0/9 | TODO |
 | [ ] | [Step 10: Warehouses and spare parts](docs/steps/10-inventory.md) | 0/13 | TODO |
@@ -67,3 +67,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-26 S07-T9 · Dispatch API and leave/revocation triggers passed all 21 isolation tests. Manager alert UI pending.
 - 2026-12-26 S07-T7 · dotnet build, 8 unit and 21 isolation tests passed for multi-skill availability, buffers, ranking and move alternatives.
 - 2026-12-26 S07-T8 · npm run build, Angular tests and sh scripts/smoke.sh passed including Playwright keyboard booking, drag move and retained conflict input
+- 2026-12-26 S07-G1 · sh scripts/verify.sh passed with 20 API races, 20 failed moves, 20 leave races and 20 direct database races. 8 unit, 21 integration and 3 Angular tests plus browser and worker smoke checks passed.
