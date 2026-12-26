@@ -13,7 +13,7 @@ Requires: Step 1 decisions
 ## Tasks
 
 - [x] **S02-T1** Create the .NET solution with src/Api, src/Modules/*, src/Worker and tests/; pin the SDK in global.json and use central package versions.
-- [ ] **S02-T2** Create the Angular workspace in web/ (strict mode, Angular Material, lazy routes); pin Node and lock dependencies.
+- [x] **S02-T2** Create the Angular workspace in web/ (strict mode, Angular Material, lazy routes); pin Node and lock dependencies.
 - [x] **S02-T3** Add docker-compose for PostgreSQL; separate migration role and non-owner runtime role.
 - [ ] **S02-T4** Enable nullable reference types, environment settings and secret storage (no secrets in git).
 - [ ] **S02-T5** Add health checks, structured logging, request IDs and ProblemDetails handling.

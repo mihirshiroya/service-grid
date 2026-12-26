@@ -1,0 +1,11 @@
+@import '@angular/material/prebuilt-themes/azure-blue.css';
+body {
+  background: #f4f6f8;
+  color: #102e38;
+  font: 16px system-ui;
+}
+main {
+  max-width: 56rem;
+  margin: 8vh auto;
+  padding: 1rem;
+}
