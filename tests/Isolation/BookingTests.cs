@@ -94,5 +94,25 @@ public partial class SessionsTest
         (await manager.PatchAsJsonAsync(path, patch with { TechnicianId = second })).EnsureSuccessStatusCode();
         Assert.DoesNotContain((await original.GetFromJsonAsync<Visit[]>(Agenda))!, v => v.Id == visit.Id);
         Assert.Equal(visit.Id, Assert.Single((await replacement.GetFromJsonAsync<Visit[]>(Agenda))!).Id);
+        var boardUrl = $"/api/v1/dispatch?from={start:yyyy-MM-dd}&days=7";
+        var board = await manager.GetFromJsonAsync<DispatchBoard>(boardUrl);
+        Assert.Equal(7, board!.Jobs.Count(j => j.Visit != null));
+        Assert.Equal(20, board.Jobs.Count(j => j.Visit == null));
+        Assert.Equal(HttpStatusCode.Forbidden, (await original.GetAsync(boardUrl)).StatusCode);
+        using var other = Client(true, "elsewhere", await Create("elsewhere"));
+        Assert.Empty((await other.GetFromJsonAsync<DispatchBoard>(boardUrl))!.Jobs);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(path)).StatusCode);
+        NextKey(manager);
+        (await manager.PostAsJsonAsync($"/api/v1/technicians/{second}/leave", new Window(start, start.AddHours(1)))).EnsureSuccessStatusCode();
+        Assert.Empty((await replacement.GetFromJsonAsync<Visit[]>(Agenda))!);
+        var flag = Assert.Single((await manager.GetFromJsonAsync<DispatchBoard>(boardUrl))!.Jobs, j => j.Visit?.ReassignReason != null);
+        Assert.Equal("Approved leave", flag.Visit!.ReassignReason);
+        NextKey(manager);
+        (await manager.PatchAsJsonAsync(path, patch with { VisitVersion = flag.Visit.Version, TicketVersion = flag.TicketVersion })).EnsureSuccessStatusCode();
+        Assert.DoesNotContain((await manager.GetFromJsonAsync<DispatchBoard>(boardUrl))!.Jobs, j => j.Visit?.ReassignReason != null);
+        NextKey(manager);
+        (await manager.PatchAsJsonAsync($"/api/v1/employees/{first}", new StaffEdit("Technician", false, 1))).EnsureSuccessStatusCode();
+        Assert.Equal(20, (await manager.GetFromJsonAsync<DispatchBoard>(boardUrl))!.Jobs.Count(j => j.Visit?.ReassignReason == "Technician access revoked"));
+        Assert.Equal(HttpStatusCode.Forbidden, (await original.GetAsync(Agenda)).StatusCode);
     }
 }

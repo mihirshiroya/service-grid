@@ -4,6 +4,7 @@
 export type { Accept } from './models/accept';
 export type { AnonymousTypeOfstring } from './models/anonymous-type-ofstring';
 export type { ArchiveRequest } from './models/archive-request';
+export type { Assignment } from './models/assignment';
 export type { Attendance } from './models/attendance';
 export type { AttendanceEdit } from './models/attendance-edit';
 export type { AttendanceReview } from './models/attendance-review';
@@ -20,6 +21,8 @@ export type { CustomerView } from './models/customer-view';
 export type { DayOfWeek } from './models/day-of-week';
 export type { DirectoryEntry } from './models/directory-entry';
 export type { DirectoryView } from './models/directory-view';
+export type { DispatchBoard } from './models/dispatch-board';
+export type { DispatchStaff } from './models/dispatch-staff';
 export type { Employee } from './models/employee';
 export type { Entry } from './models/entry';
 export type { Intake } from './models/intake';

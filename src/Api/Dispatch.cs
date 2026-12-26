@@ -10,6 +10,10 @@ public static partial class Desk
 {
     private static void MapDispatch(RouteGroupBuilder api)
     {
+        api.MapGet("/dispatch", Board).WithName("DispatchBoard").Produces<DispatchBoard>();
+        api.MapGet("/visits/{id:guid}", async (Guid id, DeskDb db, CancellationToken ct) =>
+            await db.Set<Visit>().SingleOrDefaultAsync(v => v.Id == id, ct) is Visit v ? Results.Ok(v) : Results.NotFound())
+            .WithName("GetVisit").Produces<Visit>();
         api.MapPost("/tickets/{id:guid}/visits", Book).WithName("BookVisit")
             .WithMetadata(new BookingOperation("BookVisit", false)).Produces<Confirmation>(201).ProducesProblem(409).Produces(412);
         api.MapPatch("/visits/{id:guid}", Move).WithName("MoveVisit")
