@@ -57,6 +57,52 @@
           }
         }
       }
+    },
+    "/api/v1/me/memberships": {
+      "get": {
+        "tags": [
+          "Api"
+        ],
+        "operationId": "ListMemberships",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MembershipView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/session/company": {
+      "post": {
+        "tags": [
+          "Api"
+        ],
+        "operationId": "SelectCompany",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompanyChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -72,6 +118,34 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "CompanyChoice": {
+        "required": [
+          "companyId"
+        ],
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "MembershipView": {
+        "required": [
+          "companyId",
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string"
           }
         }
       },

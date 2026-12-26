@@ -77,5 +77,39 @@ public static class Sessions
             await ctx.SignOutAsync(Cookie);
             return Results.NoContent();
         }).WithName("Logout");
+        api.MapGet("/me/memberships", async (HttpContext ctx, TenancyDb db, CancellationToken ct) =>
+        {
+            var rows = await Read(ctx, db, null, ct);
+            return rows.Select(m => new MembershipView(m.TenantId, m.Role.ToString())).ToArray();
+        }).WithName("ListMemberships");
+
+        api.MapPost("/session/company", async (CompanyChoice choice, HttpContext ctx,
+            IAntiforgery csrf, TenancyDb db, ILogger<Program> log, CancellationToken ct) =>
+        {
+            if (!await csrf.IsRequestValidAsync(ctx)) return Results.BadRequest();
+            var membership = (await Read(ctx, db, choice.CompanyId, ct)).SingleOrDefault();
+            if (membership is null)
+            {
+                log.LogWarning("Company selection denied {RequestId}", ctx.TraceIdentifier);
+                return Results.NotFound();
+            }
+            if (membership.Role != Role.Technician && !ctx.User.HasClaim("amr", "mfa"))
+            {
+                log.LogWarning("MFA required {RequestId}", ctx.TraceIdentifier);
+                return Results.Forbid();
+            }
+            var auth = await ctx.AuthenticateAsync(Cookie);
+            var identity = new ClaimsIdentity(ctx.User.Identity);
+            foreach (var previous in identity.FindAll("company").ToArray()) identity.RemoveClaim(previous);
+            identity.AddClaim(new Claim("company", membership.TenantId.ToString()));
+            await ctx.SignInAsync(Cookie, new ClaimsPrincipal(identity), auth.Properties);
+            return Results.NoContent();
+        }).WithName("SelectCompany");
     }
+
+    private static Task<Membership[]> Read(HttpContext ctx, TenancyDb db, Guid? tenant, CancellationToken ct)
+        => db.ReadAsync(ctx.User.FindFirstValue("iss")!, ctx.User.FindFirstValue("sub")!, tenant, ct);
 }
+
+public record CompanyChoice(Guid CompanyId);
+public record MembershipView(Guid CompanyId, string Role);

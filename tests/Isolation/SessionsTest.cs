@@ -35,4 +35,30 @@ public class SessionsTest : IClassFixture<WebApplicationFactory<Program>>
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync("/api/v1/session/logout", null)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/v1/session/csrf")).StatusCode);
     }
+
+    [Theory]
+    [InlineData(true, "7fc56270-e7a7-0fa8-1a59-35b72eacbe29", 204)]
+    [InlineData(false, "7fc56270-e7a7-0fa8-1a59-35b72eacbe29", 403)]
+    [InlineData(false, "9d5ed678-fe57-bcca-6101-40957afab571", 204)]
+    [InlineData(true, "11111111-1111-1111-1111-111111111111", 404)]
+    public async Task SelectionRequiresMembershipAndAssurance(bool mfa, string company, int status)
+    {
+        using var client = Client(mfa);
+        var rows = await client.GetFromJsonAsync<MembershipView[]>("/api/v1/me/memberships");
+        Assert.Equal(2, rows!.Length);
+        var choice = new CompanyChoice(Guid.Parse(company));
+        const string path = "/api/v1/session/company";
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(path, choice)).StatusCode);
+        var csrf = await client.GetFromJsonAsync<Dictionary<string, string>>("/api/v1/session/csrf");
+        client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", csrf!["token"]);
+        var response = await client.PostAsJsonAsync(path, choice);
+        Assert.Equal(status, (int)response.StatusCode);
+        if (status == 204)
+        {
+            var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
+            Assert.Contains("__Host-ServiceGrid=", cookie);
+            Assert.Contains("secure", cookie);
+            Assert.Contains("httponly", cookie);
+        }
+    }
 }
