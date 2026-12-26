@@ -61,7 +61,13 @@
               <b>Low stock</b>
             }
             @if (i.frozen) {
+              @let diff = discrepancy(i);
               <b>Frozen · reconcile ledger</b>
+              <p>Ledger shows {{ diff.units }} on hand and {{ diff.holds }} reserved.</p>
+              <p>
+                Recorded balance minus ledger · {{ diff.unitDelta }} on hand ·
+                {{ diff.holdDelta }} reserved
+              </p>
             }
             @if (overdue(i.id)) {
               <b>Review overdue hold</b>

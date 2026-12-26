@@ -47,7 +47,7 @@ with sync_playwright() as playwright:
         elif path=="billing":
             route.fulfill(json={"jobs":[],"accounts":[]})
         elif path=="stock":
-            route.fulfill(json={"items":[dict(id="a",sku="Valve",warehouse="North",available=2,onHand=5,reserved=3)],"ledger":[]})
+            route.fulfill(json={"items":[dict(id="a",sku="Valve",warehouse="North",available=2,onHand=5,reserved=3,frozen=True)],"ledger":[dict(stockId="a",units=4,held=2),dict(stockId="other",units=30,held=4)]})
         elif path == "me/followups":
             route.fulfill(json=[])
         elif path == "me/visits":
@@ -256,6 +256,7 @@ with sync_playwright() as playwright:
     page.get_by_text("Warehouse and spare parts").click()
     page.get_by_text("Refresh inventory").click()
     expect(page.get_by_text("North · Valve")).to_be_visible()
+    expect(page.get_by_text("Recorded balance minus ledger · 1 on hand · 1 reserved")).to_be_visible()
     page.get_by_text("Pilot metrics").click()
     page.get_by_text("Review week").click()
     expect(page.get_by_text("Same-day documentation",exact=False)).to_contain_text("50%")

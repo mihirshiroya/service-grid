@@ -181,6 +181,21 @@ export class Desk implements OnInit {
       this.stock.set(await this.get<StockBook>('stock'));
     });
   }
+  discrepancy(item: import('./api/models').Stock) {
+    let units = 0,
+      holds = 0;
+    for (const move of this.stock()?.ledger ?? []) {
+      if (move.stockId !== item.id) continue;
+      units += Number(move.units);
+      holds += Number(move.held);
+    }
+    return {
+      units,
+      holds,
+      unitDelta: Number(item.onHand) - units,
+      holdDelta: Number(item.reserved) - holds,
+    };
+  }
   overdue(id: string) {
     const held = new Map<string, number>();
     const ledger = this.stock()?.ledger.filter((m) => m.stockId === id) ?? [];

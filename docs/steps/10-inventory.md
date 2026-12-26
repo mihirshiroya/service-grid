@@ -19,7 +19,7 @@ Requires: Step 9 gate
 - [x] **S10-T5** Consumption by assigned technician against a visit (POST /visits/{id}/consumptions).
 - [x] **S10-T6** Returns, adjustments with reason, linked reversals, atomic transfers locking rows in stable order.
 - [x] **S10-T7** Low-stock alert once until recovery.
-- [ ] **S10-T8** Nightly reconciliation; freeze mismatched SKU/warehouse and show the discrepancy.
+- [x] **S10-T8** Nightly reconciliation; freeze mismatched SKU/warehouse and show the discrepancy.
 - [x] **S10-T9** Company feature setting for the module; warehouse and technician UI.
 
 ## Required tests
