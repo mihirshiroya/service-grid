@@ -114,4 +114,35 @@ public class SessionsTest : IClassFixture<WebApplicationFactory<Program>>
         Assert.Equal(HttpStatusCode.OK, (await joiner.PostAsJsonAsync(path, invitation)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await joiner.PostAsJsonAsync(path, invitation)).StatusCode);
     }
+
+    [Fact]
+    public async Task ConcurrentRevocationLeavesOneAdministrator()
+    {
+        var tenant = await Create("lead");
+        using var lead = Client(true, "lead", tenant);
+        using var peer = Client(true, "peer", tenant);
+        await Prepare(lead);
+        await Prepare(peer);
+        const string path = "/api/v1/employees";
+        var original = Assert.Single((await lead.GetFromJsonAsync<Employee[]>(path))!);
+        var invite = await lead.PostAsJsonAsync("/api/v1/invitations", new Invite("peer", "Administrator"));
+        var accepted = await peer.PostAsJsonAsync("/api/v1/invitations/accept",
+            new Accept(tenant, (await invite.Content.ReadFromJsonAsync<Receipt>())!.Id));
+        var second = (await accepted.Content.ReadFromJsonAsync<Receipt>())!.Id;
+        var edit = new StaffEdit("Administrator", false, 1);
+        var responses = await Task.WhenAll(lead.PatchAsJsonAsync($"{path}/{original.Id}", edit),
+            peer.PatchAsJsonAsync($"{path}/{second}", edit));
+        Assert.Single(responses, r => r.StatusCode == HttpStatusCode.OK);
+        Assert.Single(responses, r => r.StatusCode == HttpStatusCode.Conflict);
+        var revoked = responses[0].IsSuccessStatusCode ? lead : peer;
+        var remaining = revoked == lead ? peer : lead;
+        Assert.Equal(HttpStatusCode.Forbidden, (await revoked.GetAsync(path)).StatusCode);
+        var rows = (await remaining.GetFromJsonAsync<Employee[]>(path))!;
+        Assert.Single(rows, m => m.Active);
+        var inactive = Assert.Single(rows, m => !m.Active);
+        Assert.Equal(HttpStatusCode.PreconditionFailed,
+            (await remaining.PatchAsJsonAsync($"{path}/{inactive.Id}", edit)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await remaining.PatchAsJsonAsync($"{path}/{Guid.NewGuid()}", edit)).StatusCode);
+    }
 }

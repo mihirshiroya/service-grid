@@ -13,6 +13,34 @@ public static partial class Companies
     private static void MapStaff(WebApplication app)
     {
         var api = app.MapGroup("/api/v1").RequireAuthorization();
+        api.MapGet("/employees", async (HttpContext ctx, TenancyDb db, CancellationToken ct) =>
+        {
+            if (!ctx.User.HasClaim("amr", "mfa") || !Guid.TryParse(ctx.User.FindFirstValue("company"), out var tenant))
+                return Results.Forbid();
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            await SetContext(ctx, db, tenant, ct);
+            try
+            {
+                var rows = await db.Database.SqlQueryRaw<Employee>("""
+                    SELECT member_id AS "Id",member_role AS "Role",enabled AS "Active",revision AS "Version"
+                    FROM staff_list()
+                    """).ToArrayAsync(ct);
+                await tx.CommitAsync(ct);
+                return Results.Ok(rows);
+            }
+            catch (PostgresException e) when (e.SqlState == "SG403")
+            {
+                return Results.Forbid();
+            }
+        }).WithName("ListEmployees").Produces<Employee[]>();
+        api.MapPatch("/employees/{id:guid}", (Guid id, StaffEdit input, HttpContext ctx, TenancyDb db, CancellationToken ct) =>
+        {
+            if (!Enum.GetNames<Role>().Contains(input.Role) || input.Version < 1 || input.Active is null)
+                return Task.FromResult(Results.BadRequest());
+            return Execute(ctx, db, null, $"""
+                SELECT change_staff({id},{input.Role},{input.Active.Value},{input.Version}) AS "Value"
+                """, ct);
+        }).WithName("ChangeEmployee").Produces<Receipt>();
         api.MapPost("/invitations", (Invite input, HttpContext ctx, TenancyDb db, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(input.Subject) || input.Subject.Length > 255 ||
@@ -45,7 +73,7 @@ public static partial class Companies
             await tx.CommitAsync(ct);
             return Results.Ok(new Receipt(id));
         }
-        catch (PostgresException e) when (e.SqlState is "SG403" or "SG404" or "SG409" or "23505")
+        catch (PostgresException e) when (e.SqlState is "SG403" or "SG404" or "SG409" or "SG412" or "23505")
         {
             ctx.RequestServices.GetRequiredService<ILogger<Program>>()
                 .LogWarning("Staff operation rejected {Code} {Trace}", e.SqlState, ctx.TraceIdentifier);
@@ -53,8 +81,12 @@ public static partial class Companies
             {
                 "SG403" => Results.Forbid(),
                 "SG404" => Results.NotFound(),
+                "SG412" => Results.StatusCode(412),
                 _ => Results.Conflict()
             };
         }
     }
 }
+
+public record Employee(Guid Id, string Role, bool Active, long Version);
+public record StaffEdit(string Role, bool? Active, long Version);
