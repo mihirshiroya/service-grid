@@ -17,4 +17,8 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Tenancy\Tenancy.csproj" />
+  </ItemGroup>
+
 </Project>

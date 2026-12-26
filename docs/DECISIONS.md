@@ -22,7 +22,6 @@ The owner approved all thirteen defaults in writing during the prototype review.
 
 | ID | Decision | Needed by |
 |---|---|---|
-| D14 | OpenID Connect provider | Step 3 |
 | D15 | Email provider | Step 8 |
 | D16 | Azure region, budget and backup retention | Before provisioning |
 | D17 | WhatsApp Business and payment providers | Steps 11 and 12 |
@@ -34,3 +33,9 @@ The owner approved all thirteen defaults in writing during the prototype review.
 Proceed with Step 02 local engineering and CI while the human Step 01 items remain open. This exception ends before staging. Keep the draft role matrix for review, with no production grants. Verify field observations, samples and registrations before pilot use.
 
 Recommended shortlist for evaluation only: Microsoft Entra External ID for OIDC, Azure Communication Services for email, Meta WhatsApp Cloud API and Razorpay for INR collections. Verify MFA, sender registration, Indian data handling, settlement reconciliation and costs before account creation. Prefer Azure Central India for staging subject to budget, regional availability and retention approval.
+
+## Step 03 local development
+
+The owner directed development to proceed while staging remains pending. Extend the sequencing exception to local Step 03 only. No staging, paid registrations or pilot sign-off implied.
+
+D14 — Use Microsoft Entra External ID via tenant-specific OIDC discovery. Require explicit MFA evidence before privileged access. Fail closed where assurance cannot be verified. Configure and verify the issuer and claims with the registered tenant before rollout.

@@ -12,7 +12,7 @@ Requires: Step 2; D05, D14
 
 ## Tasks
 
-- [ ] **S03-T1** Model Identity, Membership (unique per identity and company), Company, Role.
+- [x] **S03-T1** Model Identity, Membership (unique per identity and company), Company, Role.
 - [ ] **S03-T2** OpenID Connect sign-in with server-managed cookies, anti-forgery and MFA for privileged roles.
 - [ ] **S03-T3** GET /api/v1/me/memberships and POST /api/v1/session/company.
 - [ ] **S03-T4** Set tenant context inside each transaction: set_config('app.tenant_id', <id>, true). Never session-wide.
