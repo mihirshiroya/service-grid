@@ -36,6 +36,57 @@
           }
         </nav>
       </section>
+      @if (active && ['Manager', 'Accountant', 'Administrator'].includes(active.role)) {
+        <section>
+          <details>
+            <summary>Company reports</summary>
+            <p>Leave both dates empty for this month through today.</p>
+            <label>From date<input #from type="date" /></label
+            ><label>Through date<input #through type="date" /></label>
+            <label
+              >Report<select #metric>
+                @if (active.role !== 'Accountant') {
+                  <option value="completion">Completion (%)</option>
+                  <option value="sla">SLA compliance (%)</option>
+                  <option value="first-visit">First-visit resolution (%)</option>
+                  <option value="visits">Completed visits</option>
+                }
+                @if (active.role !== 'Manager') {
+                  <option value="net-billed">Net billed (INR excluding GST)</option>
+                  <option value="cash">Cash collected (INR)</option>
+                }
+              </select></label
+            >
+            <button (click)="showReport(metric.value, from.value, through.value)">
+              Refresh report
+            </button>
+            @if (report(); as r) {
+              <h3>{{ r.metric }} · {{ r.total ?? 'Unavailable' }}</h3>
+              <p>{{ r.from }} – {{ r.through }} · {{ r.zone }} · refreshed {{ r.cutoff }}</p>
+              @if (r.metric === 'completion') {
+                <p>{{ r.open }} open · {{ r.canceled }} canceled</p>
+              }
+              @if (r.metric === 'visits') {
+                <p>Median minutes on site {{ r.medianMinutes ?? 'Unavailable' }}</p>
+              }
+              <button (click)="showReport(r.metric, r.from, r.through, r.cutoff)">
+                Download CSV
+              </button>
+              <details>
+                <summary>Source records ({{ r.rows.length }})</summary>
+                @for (row of r.rows; track $index) {
+                  <p>
+                    {{ row.label }} · {{ row.value }} · {{ row.id }}
+                    @if (row.technician) {
+                      · Technician {{ row.technician }}
+                    }
+                  </p>
+                }
+              </details>
+            }
+          </details>
+        </section>
+      }
       @if (active?.role === 'Administrator' || active?.role === 'Accountant') {
         <section>
           <details>

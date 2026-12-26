@@ -113,6 +113,8 @@ export type { AddPlan$Params as AddPlan$Params } from './fn/desk/add-plan';
 export { addPlan as addPlan } from './fn/desk/add-plan';
 export type { ChangePlan$Params as ChangePlan$Params } from './fn/desk/change-plan';
 export { changePlan as changePlan } from './fn/desk/change-plan';
+export type { ReadReport$Params as ReadReport$Params } from './fn/desk/read-report';
+export { readReport as readReport } from './fn/desk/read-report';
 export type { GrantPhoto$Params as GrantPhoto$Params } from './fn/desk/grant-photo';
 export { grantPhoto as grantPhoto } from './fn/desk/grant-photo';
 export type { AttachPhoto$Params as AttachPhoto$Params } from './fn/desk/attach-photo';

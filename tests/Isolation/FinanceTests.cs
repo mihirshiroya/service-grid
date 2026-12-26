@@ -46,5 +46,17 @@ public partial class SessionsTest
         Assert.Equal(1062, account.Net); Assert.Equal(0, account.Balance);
         Assert.Contains("Labour minutes", account.Invoice.Snapshot);
         Assert.Equal(1, account.Invoice.Number);
+        using var outside = Client(true, "report-other", await Create("report-other")); await Prepare(outside);
+        using var technician = Client(true, "field-tech", tenant); await Prepare(technician);
+        Assert.Equal(HttpStatusCode.Forbidden, (await technician.GetAsync("/api/v1/reports/cash?csv=true")).StatusCode);
+        Assert.StartsWith("\"'", Reporting.Report.Cell("  =SUM(1)"));
+        foreach (var metric in new[] { "cash", "net-billed", "completion", "sla", "visits", "first-visit" })
+        {
+            var url = "/api/v1/reports/" + metric; var report = (await desk.GetFromJsonAsync<Reporting.Report>(url))!;
+            Assert.Empty((await outside.GetFromJsonAsync<Reporting.Report>(url))!.Rows);
+            Assert.Single((await outside.GetStringAsync(url + "?csv=true")).Split("\r\n", StringSplitOptions.RemoveEmptyEntries));
+            if (metric == "first-visit") Assert.Equal(0m, report.Total);
+            if (metric is "cash" or "net-billed") { Assert.Equal(metric == "cash" ? 1062m : 900m, report.Total); var csv = await desk.GetStringAsync(url + "?csv=true&cutoff=" + Uri.EscapeDataString(report.Cutoff.ToString("O"))); Assert.Equal(report.Csv(), csv); }
+        }
     }
 }

@@ -17,6 +17,35 @@ import { Employee, Workspace, Receipt, CreatedCompany } from './api/models';
   templateUrl: './home.html',
 })
 export class Home {
+  readonly report = signal<import('./api/models').Report | null>(null);
+  showReport(metric: string, from: string, through: string, cutoff?: string) {
+    this.run(async () => {
+      const headers = { 'X-Company-ID': this.active!.companyId };
+      const params = new URLSearchParams();
+      if (from) params.set('from', from);
+      if (through) params.set('through', through);
+      const path = this.base + '/reports/' + metric + '?';
+      if (cutoff) {
+        params.set('cutoff', cutoff);
+        params.set('csv', 'true');
+        const blob = await firstValueFrom(
+          this.http.get(path + params, { headers, responseType: 'blob' }),
+        );
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = metric + '.csv';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      } else {
+        this.report.set(null);
+        this.report.set(
+          await firstValueFrom(
+            this.http.get<import('./api/models').Report>(path + params, { headers }),
+          ),
+        );
+      }
+    });
+  }
   private api = inject(Api);
   private http = inject(HttpClient);
   private fb = inject(FormBuilder).nonNullable;
@@ -104,6 +133,7 @@ export class Home {
     this.staff.set([]);
     this.profile.set(null);
     this.billing.set(null);
+    this.report.set(null);
     this.workspace.set(null);
     const data = await this.api.invoke(getWorkspace);
     if (generation !== this.generation) return;
@@ -132,12 +162,14 @@ export class Home {
     } catch (e) {
       const status = e instanceof HttpErrorResponse ? e.status : 0;
       if (status === 403) this.billing.set(null);
+      this.report.set(null);
       if (status === 401) {
         this.loggedOut.set(true);
         this.workspace.set(null);
         this.staff.set([]);
         this.profile.set(null);
         this.billing.set(null);
+        this.report.set(null);
       } else
         this.message.set(
           (
@@ -177,6 +209,7 @@ export class Home {
     this.staff.set([]);
     this.profile.set(null);
     this.billing.set(null);
+    this.report.set(null);
     this.workspace.set(null);
     this.keys.clear();
     this.deskDirty.set(false);

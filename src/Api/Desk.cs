@@ -63,6 +63,7 @@ public static partial class Desk
         MapStock(api);
         MapFinance(api);
         MapAutomation(api);
+        api.MapGet("/reports/{metric}", ReadReport).WithName("ReadReport").Produces<Reporting.Report>();
         MapEvidence(api);
         api.MapGet("/pilot/metrics", Pilot).WithName("PilotMetrics").Produces<PilotMetrics>();
         api.MapPost("/imports/customers/preview", (ImportRequest input, DeskDb db, CancellationToken ct) => ImportCustomers(input, db, ct, false)).WithName("PreviewCustomers").Produces<ImportReport>();
@@ -80,7 +81,7 @@ public static partial class Desk
         var ct = ctx.RequestAborted;
         ctx.Response.Headers.CacheControl = "no-store";
         var personal = ctx.GetEndpoint()!.Metadata.GetMetadata<PersonalAttendance>() != null;
-        var finance = ctx.GetEndpoint()!.Metadata.GetMetadata<FinanceAccess>() != null;
+        var finance = ctx.GetEndpoint()!.Metadata.GetMetadata<FinanceAccess>() != null || ctx.Request.RouteValues["metric"] is "cash" or "net-billed";
         if (!Guid.TryParse(ctx.User.FindFirstValue("company"), out var tenant) ||
             (!personal && !ctx.User.HasClaim("amr", "mfa"))) return Results.Forbid();
         if (ctx.Request.Headers.TryGetValue("X-Company-ID", out var expected) && expected.ToString() != tenant.ToString())

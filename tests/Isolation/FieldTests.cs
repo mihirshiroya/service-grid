@@ -231,6 +231,8 @@ public partial class SessionsTest
         }
         var reopened = (await desk.GetFromJsonAsync<Ticket>(path))!;
         Assert.Equal("Triaged", reopened.State);
+        Assert.Equal("Reopened", Assert.Single((await desk.GetFromJsonAsync<Reporting.Report>("/api/v1/reports/first-visit"))!.Rows).Label);
+        Assert.Equal(1, (await desk.GetFromJsonAsync<Reporting.Report>("/api/v1/reports/completion"))!.Open);
         Assert.Equal(resolved.ResolutionDue, reopened.ResolutionDue);
         Assert.Equal(resolved.ResponseDue, reopened.ResponseDue);
         Assert.Contains((await desk.GetFromJsonAsync<Entry[]>(path + "/entries"))!, e => e.Id == proposal.Id);
