@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    environment:
+      POSTGRES_DB: servicegrid
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set bootstrap password}
+      MIGRATION_PASSWORD: ${MIGRATION_PASSWORD:?Set migration password}
+      RUNTIME_PASSWORD: ${RUNTIME_PASSWORD:?Set runtime password}
+    ports:
+      - "127.0.0.1:${DB_PORT:-55432}:5432"
+    volumes:
+      - pgdata17:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "servicegrid"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  pgdata17:
