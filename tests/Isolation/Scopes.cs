@@ -7,6 +7,42 @@ public class Scopes
     private const string Issuer = "https://example.invalid";
     private static readonly Guid A = Guid.Parse("7fc56270-e7a7-0fa8-1a59-35b72eacbe29");
     private static readonly Guid B = Guid.Parse("9d5ed678-fe57-bcca-6101-40957afab571");
+    [Fact]
+    public async Task TenantKeysAndForeignKeysRemainScopedAfterMigrations()
+    {
+        await using var connection = new NpgsqlConnection(Environment.GetEnvironmentVariable("ConnectionStrings__ServiceGrid"));
+        await connection.OpenAsync();
+        await using var check = new NpgsqlCommand("""
+            WITH scoped AS (
+                SELECT c.oid,c.relname,a.attnum AS tenant,c.relrowsecurity AND c.relforcerowsecurity AS secured
+                FROM pg_class c JOIN pg_attribute a ON a.attrelid=c.oid
+                WHERE c.relnamespace='public'::regnamespace AND c.relkind IN ('r','p')
+                    AND a.attname='tenant_id' AND NOT a.attisdropped
+            )
+            SELECT s.relname, s.secured,
+                   EXISTS(SELECT FROM pg_constraint k WHERE k.conrelid=s.oid AND k.contype='p'
+                          AND k.conkey[1]=s.tenant AND NOT EXISTS(
+                              SELECT FROM pg_attribute a WHERE a.attrelid=s.oid AND a.attname='id'
+                              AND NOT a.attnum=ANY(k.conkey))) AS scoped_key,
+                   NOT EXISTS(SELECT FROM pg_constraint k JOIN scoped parent ON parent.oid=k.confrelid
+                              WHERE k.contype='f' AND k.conrelid=s.oid AND
+                                (k.conkey[1]<>s.tenant OR k.confkey[1]<>parent.tenant OR NOT k.convalidated)) AS scoped_refs
+            FROM scoped s
+            """, connection);
+        await using var reader = await check.ExecuteReaderAsync();
+        var tables = new HashSet<string>();
+        while (await reader.ReadAsync())
+        {
+            var table = reader.GetString(0);
+            tables.Add(table);
+            Assert.True(reader.GetBoolean(1), $"Missing forced row security on {table}");
+            Assert.True(reader.GetBoolean(2), $"Missing tenant primary key on {table}");
+            Assert.True(reader.GetBoolean(3), $"Unscoped foreign key on {table}");
+        }
+        foreach (var expected in new[] { "memberships", "customers", "tickets", "visits", "inbox", "evidence", "deliveries" })
+            Assert.Contains(expected, tables);
+    }
+
 
     [Fact]
     public async Task MembershipLookupAndReusedConnectionFailClosed()

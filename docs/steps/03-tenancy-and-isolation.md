@@ -18,7 +18,7 @@ Requires: Step 2; D05, D14
 - [x] **S03-T4** Set tenant context inside each transaction: set_config('app.tenant_id', <id>, true). Never session-wide.
 - [x] **S03-T5** EF query filters plus row security (ENABLE and FORCE) on every tenant table; missing context returns nothing and rejects writes.
 - [x] **S03-T6** Allow the membership lookup before a company is chosen through a narrow identity-scoped policy.
-- [ ] **S03-T7** Composite unique (tenant_id, id) and composite foreign keys.
+- [x] **S03-T7** Composite unique (tenant_id, id) and composite foreign keys.
 - [ ] **S03-T8** Authorization policy per action; 403 vs 404 behaviour; log denied attempts without record contents.
 - [ ] **S03-T9** Namespace cache keys and object paths by tenant; authorize before issuing short-lived file links.
 - [x] **S03-T10** Worker claims minimal job metadata, then opens a new company scope for the work.
