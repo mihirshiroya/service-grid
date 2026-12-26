@@ -20,7 +20,7 @@ Requires: Nothing
 
 ## Required tests
 
-- [ ] **S01-V1** Walk the two-visit scenario through the prototype and list every exception with its owner.
+- [x] **S01-V1** Walk the two-visit scenario through the prototype and list every exception with its owner.
 
 ## Exit gate
 

@@ -19,3 +19,5 @@ python scripts/progress.py --check
 ```
 
 All role changes, customer updates, parts and money are simulated. This demo has no authentication, storage or external integrations.
+
+See the [walkthrough and exception owners](docs/walkthrough.md).

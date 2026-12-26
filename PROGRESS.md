@@ -5,7 +5,7 @@ Run `python scripts/progress.py` to refresh.
 <!-- status:start -->
 | Done | Step | Items | Status |
 |---|---|---|---|
-| [ ] | [Step 01: Confirm rules and prototype](docs/steps/01-rules-and-prototype.md) | 3/7 | IN PROGRESS |
+| [ ] | [Step 01: Confirm rules and prototype](docs/steps/01-rules-and-prototype.md) | 4/7 | IN PROGRESS |
 | [ ] | [Step 02: Solution skeleton and delivery pipeline](docs/steps/02-delivery-pipeline.md) | 0/13 | TODO |
 | [ ] | [Step 03: Sign-in and company isolation](docs/steps/03-tenancy-and-isolation.md) | 0/15 | TODO |
 | [ ] | [Step 04: Company setup, staff and branding](docs/steps/04-company-admin.md) | 0/13 | TODO |
@@ -26,3 +26,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-26 S01-T3 · awk matrix column check and PRD review passed
 - 2026-12-26 S01-T4 · awk transition table check and lifecycle review passed
 - 2026-12-26 S01-T5 · node --check prototype/demo.js and python tests/prototype.py passed
+- 2026-12-26 S01-V1 · python tests/prototype.py at 360 and 1280 px passed
