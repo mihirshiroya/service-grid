@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Api/Api.csproj" />
+    <Project Path="src/Worker/Worker.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/Automation/Automation.csproj" />
+    <Project Path="src/Modules/CRM/CRM.csproj" />
+    <Project Path="src/Modules/Finance/Finance.csproj" />
+    <Project Path="src/Modules/Inventory/Inventory.csproj" />
+    <Project Path="src/Modules/Messaging/Messaging.csproj" />
+    <Project Path="src/Modules/Reporting/Reporting.csproj" />
+    <Project Path="src/Modules/Scheduling/Scheduling.csproj" />
+    <Project Path="src/Modules/Service/Service.csproj" />
+    <Project Path="src/Modules/Tenancy/Tenancy.csproj" />
+    <Project Path="src/Modules/Workforce/Workforce.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Unit/Unit.csproj" />
+  </Folder>
+</Solution>
