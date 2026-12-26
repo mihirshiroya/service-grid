@@ -31,6 +31,15 @@ with sync_playwright() as playwright:
         path = route.request.url.split("/api/v1/")[1]
         if path == "workspace":
             route.fulfill(json={"companies": companies, "selected": selected[0]})
+        elif path == "automation":
+            route.fulfill(json={"plans":[dict(id="p",description="Filter service",preview=["2027-02-28","2027-03-31"],paused=False)],"alerts":[dict(id="a",ticketId="SG-42",stage="Warning",target="Resolution")]})
+        elif path.startswith("reports/cash"):
+            assert route.request.headers["x-company-id"]=="a"
+            if "csv=true" in path:
+                assert "cutoff=" in path and "from=2026-01-01" in path
+                route.fulfill(body="Value\r\n1062\r\n",content_type="text/csv")
+            else:
+                route.fulfill(json={"metric":"cash","total":1062,"zone":"Asia/Kolkata","from":"2026-01-01","through":"2026-01-07","cutoff":"2026-01-07T12:00:00Z","rows":[dict(id="sample",label="Payment",value=1062)]})
         elif path == "pilot/metrics":
             route.fulfill(json=dict(booked=3,completed=2,backlog=4,sameDay=1,percent=50,medianMinutes=23,timezone="Asia/Kolkata",**{"from":"2026-01-01","through":"2026-01-07"}))
         elif path == "imports/customers/preview":
@@ -229,6 +238,18 @@ with sync_playwright() as playwright:
     assert len(field_attempts)==2 and field_attempts[0]==field_attempts[1]
     page.get_by_role("button", name="Orchid").click()
     expect(subject).to_have_value("")
+    page.get_by_text("Maintenance plans and SLA alerts").click()
+    page.get_by_text("Refresh plans and alerts").click()
+    expect(page.get_by_text("2027-02-28, 2027-03-31",exact=False)).to_be_visible()
+    expect(page.get_by_text("Warning · Resolution",exact=False)).to_be_visible()
+    page.get_by_text("Company reports").click()
+    page.get_by_role("combobox",name="Report",exact=True).select_option("cash")
+    page.get_by_text("Refresh report",exact=True).click()
+    expect(page.get_by_text("cash · 1062")).to_be_visible()
+    with page.expect_download() as export:
+        page.get_by_text("Download CSV",exact=True).click()
+    assert export.value.suggested_filename=="cash.csv"
+    assert "1062" in export.value.path().read_text()
     page.get_by_text("Invoices and payments").click()
     page.get_by_text("Refresh billing").click()
     expect(page.get_by_text("No jobs awaiting billing.")).to_be_visible()

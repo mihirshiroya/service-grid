@@ -18,3 +18,7 @@ Run `sh scripts/verify.sh` from the repository root using docs/COMMANDS.md. Set 
 ## Local run on 2026-12-26
 
 After tuning, the list burst measured **467.3 ms p95** against the 500 ms target. The pool was capped at 16 connections. This single result has limited headroom. All 32 integration tests passed. The synthetic stale-event and inventory discrepancy drills passed. Logical dump, restore into pilot_recovery and scoped runtime comparisons took **3 seconds** including the 100,000 synthetic tickets. This does not measure WAL recovery or production RPO. The standard verification also passed nine unit tests, three Angular tests and browser smoke.
+
+## Step 15 release rehearsal
+
+The Release build passed nine unit tests, 32 PostgreSQL integration tests and three Angular tests. A manager opened the AC leak at site two, booked both visits and verified the repair. The technician installed one reserved valve. One issued invoice included labour from both visits. The first ₹500 payment left ₹680 due. The list burst measured 476.5 ms p95. The logical backup, restore and checks took three seconds. The browser test initially timed out on a label locator. After switching to the accessible combobox role, the Release smoke suite passed including maintenance preview, report CSV download, OpenAPI comparison and worker replay. Formatting checks passed. No staging rollback or live rollout was attempted.

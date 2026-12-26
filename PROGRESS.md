@@ -19,7 +19,7 @@ Run `python scripts/progress.py` to refresh.
 | [ ] | [Step 12: WhatsApp, SLA alerts and recurring work](docs/steps/12-messaging-and-automation.md) | 5/12 | IN PROGRESS |
 | [ ] | [Step 13: Dashboard and exports](docs/steps/13-reports.md) | 6/9 | IN PROGRESS |
 | [ ] | [Step 14: Security, performance and recovery](docs/steps/14-production-readiness.md) | 1/10 | IN PROGRESS |
-| [ ] | [Step 15: Rollout and support](docs/steps/15-rollout.md) | 0/8 | TODO |
+| [ ] | [Step 15: Rollout and support](docs/steps/15-rollout.md) | 5/8 | IN PROGRESS |
 <!-- status:end -->
 
 ## Work log
@@ -90,3 +90,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-26 S12 · Build, 9 unit, 30 integration, duplicate threshold SQL drill, Angular tests, browser and restore passed. Dispatcher runs catch-up manually. Auto-booking and WhatsApp remain off.
 - 2026-12-26 S13 · Build, unit, 30 integration, Angular and browser checks passed. Verified reopened flag, first visit, INR 900 taxable and 1062 cash, CSV cutoff and cross-company isolation. Full combined fixture and sign-off pending.
 - 2026-12-26 S14 · verify.sh and isolation.sh passed. 100 concurrent sessions, 100k synthetic tickets, 467.3 ms list p95. Restore took 3 seconds. Tooling advisories and staging gates remain open.
+- 2026-12-26 S15 · release-test.sh build, 9 unit, 32 integration, 3 Angular passed. Release smoke.sh passed after correcting the browser locator. Staging rollback and owner approval remain open.

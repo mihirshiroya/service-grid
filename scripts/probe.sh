@@ -8,7 +8,7 @@ id=$(cat /proc/sys/kernel/random/uuid)
 enqueue() {
     echo "INSERT INTO system_outbox(id,kind) VALUES ('$id','probe') ON CONFLICT DO NOTHING;" | query
 }
-worker=src/Worker/bin/Debug/net10.0/Worker.dll
+worker=src/Worker/bin/${CONFIGURATION:-Debug}/net10.0/Worker.dll
 dotnet "$worker" &
 first=$!
 dotnet "$worker" &

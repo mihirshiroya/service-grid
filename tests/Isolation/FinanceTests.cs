@@ -37,7 +37,14 @@ public partial class SessionsTest
             (await desk.PostAsJsonAsync("/api/v1/payments", p)).EnsureSuccessStatusCode();
             return (await result.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<Receipt>())!.Id;
         }
-        var payment = await Post("Payment", 500, "A"); await Post("Payment", 680, "B");
+        var payment = await Post("Payment", 500, "A");
+        var partialBill = Assert.Single((await desk.GetFromJsonAsync<BillingView>("/api/v1/billing"))!.Accounts);
+        Assert.Equal(ticket, partialBill.Invoice.TicketId);
+        Assert.Equal(2, partialBill.Invoice.Snapshot.Split("Labour minutes").Length - 1);
+        Assert.Equal(680m, partialBill.Balance);
+        Assert.Equal("Partial", partialBill.Status);
+        Assert.Single((await desk.GetFromJsonAsync<Service.Ticket[]>("/api/v1/tickets?queue=history"))!);
+        await Post("Payment", 680, "B");
         await Post("Credit", 118, "C"); var hold = await Post("Reserve", 118, "D", payment);
         NextKey(desk);
         Assert.Equal(HttpStatusCode.Conflict, (await desk.PostAsJsonAsync("/api/v1/payments", new Posting(bill, "Reserve", 400, "X", "excess", payment))).StatusCode);

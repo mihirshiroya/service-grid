@@ -20,10 +20,10 @@ public partial class SessionsTest
         return id;
     }
 
-    private static async Task<Guid> Triage(HttpClient client, CustomerView customer)
+    private static async Task<Guid> Triage(HttpClient client, CustomerView customer, int site = 0)
     {
         NextKey(client);
-        var input = new Intake(customer.Customer.Id, customer.Sites[0].Id, "Phone", "Leak", "AC", "High", "HVAC", 60, false);
+        var input = new Intake(customer.Customer.Id, customer.Sites[site].Id, "Phone", "Leak", "AC", "High", "HVAC", 60, false);
         var response = await client.PostAsJsonAsync(Jobs, input);
         var id = (await response.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<Receipt>())!.Id;
         NextKey(client);

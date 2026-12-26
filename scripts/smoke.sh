@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 export DOTNET_ENVIRONMENT=Development
-dotnet src/Api/bin/Debug/net10.0/Api.dll --urls http://127.0.0.1:5082 --webroot "$PWD/web/dist/web/browser" &
+dotnet src/Api/bin/${CONFIGURATION:-Debug}/net10.0/Api.dll --urls http://127.0.0.1:5082 --webroot "$PWD/web/dist/web/browser" &
 pid=$!
 trap 'kill "$pid"' EXIT
 curl -fsS --retry 6 --retry-connrefused http://127.0.0.1:5082/health/live

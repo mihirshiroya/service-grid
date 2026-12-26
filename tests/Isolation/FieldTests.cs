@@ -81,7 +81,17 @@ public partial class SessionsTest
         (await desk.PutAsJsonAsync(settings, profile! with { Support = "field@example.invalid", Hours = new() { ["Monday"] = "08:00-18:00" } })).EnsureSuccessStatusCode();
         NextKey(desk);
         (await desk.PostAsJsonAsync("/api/v1/customers", Sample)).EnsureSuccessStatusCode();
-        var ticket = await Triage(desk, Assert.Single((await desk.GetFromJsonAsync<CustomerView[]>("/api/v1/customers"))!));
+        NextKey(desk);
+        var invited = await desk.PostAsJsonAsync("/api/v1/invitations", new Invite("dispatch-lead", "Manager"));
+        using var join = Client(true, "dispatch-lead");
+        await Prepare(join);
+        (await join.PostAsJsonAsync("/api/v1/invitations/accept", new Accept(tenant, (await invited.Content.ReadFromJsonAsync<Receipt>())!.Id))).EnsureSuccessStatusCode();
+        using var dispatch = Client(true, "dispatch-lead", tenant);
+        await Prepare(dispatch);
+        var customer = Assert.Single((await dispatch.GetFromJsonAsync<CustomerView[]>("/api/v1/customers"))!);
+        var ticket = await Triage(dispatch, customer, 1);
+        Assert.Equal(customer.Sites[1].Id, (await dispatch.GetFromJsonAsync<Ticket>(Jobs + ticket))!.SiteId);
+        Assert.Equal(HttpStatusCode.Forbidden, (await dispatch.GetAsync("/api/v1/reports/cash?csv=true")).StatusCode);
         var path = Jobs + ticket;
         EnableStock(tenant);
         var valve = await StockPost(desk, Valve("Main"));
@@ -90,8 +100,8 @@ public partial class SessionsTest
         {
             var current = (await desk.GetFromJsonAsync<Ticket>(path))!;
             var start = new DateTimeOffset(DateTime.UtcNow.Date.AddDays(i + 2).AddHours(4), TimeSpan.Zero);
-            NextKey(desk);
-            (await desk.PostAsJsonAsync(path + "/visits", new Booking(employee, start, start.AddHours(1), current.Version, "North"))).EnsureSuccessStatusCode();
+            NextKey(dispatch);
+            (await dispatch.PostAsJsonAsync(path + "/visits", new Booking(employee, start, start.AddHours(1), current.Version, "North"))).EnsureSuccessStatusCode();
             await Drain(tenant);
             const string inbox = "/api/v1/notifications";
             var updates = (await tech.GetFromJsonAsync<Notice[]>(inbox))!;
@@ -117,12 +127,11 @@ public partial class SessionsTest
             Assert.Equal(HttpStatusCode.BadRequest, (await tech.PostAsJsonAsync(url, invalid)).StatusCode);
             var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
             Assert.Equal(HttpStatusCode.ServiceUnavailable, (await tech.PostAsJsonAsync(url, invalid with { Photos = [new Photo("image/png", png)] })).StatusCode);
-            if (i == 0) { var reserve = new StockCommand("Reserve", valve, 3, "repair", ticket, ReviewAt: start); await StockPost(desk, reserve); await StockPost(desk, reserve, HttpStatusCode.Conflict); }
-            else
+            if (i == 1)
             {
-                Assert.Equal(3, Assert.Single((await tech.GetFromJsonAsync<Allocation[]>(Agenda + "/" + visit.Id + "/parts"))!).Quantity);
+                Assert.Equal(1, Assert.Single((await tech.GetFromJsonAsync<Allocation[]>(Agenda + "/" + visit.Id + "/parts"))!).Quantity);
                 Assert.Empty((await other.GetFromJsonAsync<Allocation[]>(Agenda + "/" + visit.Id + "/parts"))!);
-                NextKey(tech); for (var n = 0; n < 2; n++) (await tech.PostAsJsonAsync("/api/v1/visits/" + visit.Id + "/consumptions", new StockCommand("Consume", valve, 2, "installed"))).EnsureSuccessStatusCode(); NextKey(tech);
+                NextKey(tech); for (var n = 0; n < 2; n++) (await tech.PostAsJsonAsync("/api/v1/visits/" + visit.Id + "/consumptions", new StockCommand("Consume", valve, 1, "installed"))).EnsureSuccessStatusCode(); NextKey(tech);
             }
             var work = i == 0 ? new Work(3, "Follow-up needed", "Leak", 15, "", false, "Need valve", start) :
                 new Work(3, "Completed", "Installed", 20, "Valve x1", true);
@@ -200,6 +209,11 @@ public partial class SessionsTest
             Assert.Equal(i == 1, result.Proposed);
             Assert.Equal(i == 0, result.ReviewAt != null);
             Assert.Empty((await tech.GetFromJsonAsync<FieldVisit[]>(Agenda))!);
+            if (i == 0)
+            {
+                await StockPost(desk, new StockCommand("Reserve", valve, 1, "faulty valve", ticket, ReviewAt: start));
+                await StockPost(desk, new StockCommand("Reserve", valve, 5, "insufficient", ticket, ReviewAt: start), HttpStatusCode.Conflict);
+            }
         }
         const string metrics = "/api/v1/pilot/metrics";
         var stats = (await desk.GetFromJsonAsync<PilotMetrics>(metrics))!;
@@ -212,11 +226,11 @@ public partial class SessionsTest
         var entries = (await desk.GetFromJsonAsync<Entry[]>(path + "/entries"))!;
         var proposal = Assert.Single(entries, e => e.Kind == "Resolution proposed");
         Assert.Contains("Valve x1", proposal.Body);
-        NextKey(desk);
-        (await desk.PostAsJsonAsync(path + "/transitions", new TicketChange(entries.First().Position, "Resolve", "Verified"))).EnsureSuccessStatusCode();
+        NextKey(dispatch);
+        (await dispatch.PostAsJsonAsync(path + "/transitions", new TicketChange(entries.First().Position, "Resolve", "Verified"))).EnsureSuccessStatusCode();
         Assert.Equal("Resolved", (await desk.GetFromJsonAsync<Ticket>(path))!.State);
         var stockBook = (await desk.GetFromJsonAsync<StockBook>("/api/v1/stock"))!;
-        Assert.Equal((3, 0), (stockBook.Items.Single().OnHand, stockBook.Items.Single().Reserved));
+        Assert.Equal((4, 0), (stockBook.Items.Single().OnHand, stockBook.Items.Single().Reserved));
         Assert.Single(stockBook.Ledger, m => m.Kind == "Consume");
         var resolved = (await desk.GetFromJsonAsync<Ticket>(path))!;
         await VerifyMoney(desk, tenant, ticket);

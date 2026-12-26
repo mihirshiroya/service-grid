@@ -131,3 +131,13 @@ For a desk photo, the authenticated client first requests `GET /api/v1/evidence/
 ## Warehouse rehearsal
 
 Inventory is off by default. Set Inventory__<company UUID>__Enabled in the API and worker for a synthetic rehearsal. Enroll the same UUID in the worker tenant list. The company sweep checks ledger totals on startup and every twelve hours. Investigate frozen bins against physical counts. Never edit balances. The separate CountVerified flag under the company key gates technician installations. Only set it for real users after signed count reconciliation. Use the warehouse panel to create a SKU in each warehouse, receive opening quantities, reserve against the queue and review movements. A technician on site can load allocated parts. The pilot free-text field has no stock effect.
+
+## Maintenance and reports
+
+Enroll companies through Worker__Tenants__0 and subsequent indices for the minute-by-minute deadline scan. Managers can refresh the maintenance panel, select a customer and intake site, enter an anchored monthly plan and inspect the next three outstanding dates. Run each active plan daily and after downtime. Repeat for backlogs over 30 dates. Jobs start unassigned with normal priority, blank skills and a 60-minute estimate. Verify the actual skill and duration requirements before dispatch. Pause suppresses creation until resumed. There is no scheduled generator or automatic booking.
+
+Use Company reports for completion, first-visit outcomes, completed visits, SLA deadlines and authorized finance metrics. Dates are inclusive in the company time zone. Drill down through Source records. Download rechecks membership and reuses the displayed cutoff. The visits and first-visit endpoints also accept a technician UUID in the technician query parameter. The CSV contains numeric contributions per record. Exclude canceled rows from the completion denominator.
+
+## Release rehearsal
+
+Run `sh scripts/release-test.sh` from a disposable checkout with local credentials. This uses Release binaries and a production Angular build. The local API uses the Development environment for OpenAPI comparison. See [release evidence](release-evidence.md) and the [rollout runbook](rollout.md). No command in this rehearsal promotes a build.
