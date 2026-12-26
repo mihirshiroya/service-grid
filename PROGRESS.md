@@ -42,3 +42,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-26 S02-V1 · local sh scripts/verify.sh passed on fresh GitHub clone 35ab2ae with empty DB and clean working tree. Hosted Actions run unverified
 - 2026-12-26 S03-T1 · migration, build and 2 unit tests passed
 - 2026-12-26 S03-T4 · T5 T6 V3 V4 sh scripts/isolation.sh passed on disposable PostgreSQL
+- 2026-12-26 Auth · S03-T2 partial, API and Angular tests passed. Live Entra verification pending

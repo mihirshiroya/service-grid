@@ -62,3 +62,9 @@ mkdir -p "$TMPDIR"
 ## Estimate review
 
 The original 18-week plan still assumes parallel engineering and shared QA and infrastructure support. Local scaffolding verifies the toolchain. It provides no estimate for provider approval or field validation. Reassess delivery dates after staging smoke tests and pilot lead review. Keep inventory and finance behind the pilot gate.
+
+## Identity and membership checks
+
+Run `sh scripts/isolation.sh` after the build and database setup. A separate PostgreSQL container receives synthetic data during migration. All application checks connect as sg_runtime. The test host generates authenticated cookies internally. No test authentication endpoint is installed.
+
+For real sign-in register the HTTPS callback /signin-oidc with Entra External ID. Supply Oidc__Authority (tenant-specific HTTPS issuer), Oidc__ClientId and Oidc__ClientSecret through protected runtime settings. Use HTTPS for /auth/login. Without registration login returns 503. Provision matching issuer and subject memberships separately. Confirm the provider emits validated MFA evidence before enabling privileged access.
