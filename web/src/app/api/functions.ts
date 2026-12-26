@@ -11,3 +11,5 @@ export type { ListMemberships$Params as ListMemberships$Params } from './fn/api/
 export { listMemberships as listMemberships } from './fn/api/list-memberships';
 export type { SelectCompany$Params as SelectCompany$Params } from './fn/api/select-company';
 export { selectCompany as selectCompany } from './fn/api/select-company';
+export type { CreateCompany$Params as CreateCompany$Params } from './fn/api/create-company';
+export { createCompany as createCompany } from './fn/api/create-company';

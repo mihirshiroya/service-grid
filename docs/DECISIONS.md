@@ -39,3 +39,7 @@ Recommended shortlist for evaluation only: Microsoft Entra External ID for OIDC,
 The owner directed development to proceed while staging remains pending. Extend the sequencing exception to local Step 03 only. No staging, paid registrations or pilot sign-off implied.
 
 D14 — Use Microsoft Entra External ID via tenant-specific OIDC discovery. Require explicit MFA evidence before privileged access. Fail closed where assurance cannot be verified. Configure and verify the issuer and claims with the registered tenant before rollout.
+
+## Step 04 local implementation
+
+Proceed locally under the owner's direction while prior external verification remains open. Require MFA to create companies and manage staff. Use Asia/Kolkata and empty hours and holiday calendars until the administrator configures them. Bind invitations to the OIDC issuer and exact subject. No provider registrations, deployments or messages are authorized by this exception.

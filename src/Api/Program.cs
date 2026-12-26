@@ -39,6 +39,7 @@ app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapSessions();
+app.MapCompanies();
 app.MapHealthChecks("/health/live");
 app.MapGet("/api/status", () => new ServiceStatus("ServiceGrid", "online"))
     .WithName("GetStatus");

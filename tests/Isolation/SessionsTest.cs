@@ -12,14 +12,14 @@ public class SessionsTest : IClassFixture<WebApplicationFactory<Program>>
     private readonly WebApplicationFactory<Program> factory;
     public SessionsTest(WebApplicationFactory<Program> factory) => this.factory = factory;
 
-    private HttpClient Client(bool? mfa = null)
+    private HttpClient Client(bool? mfa = null, string subject = "shared")
     {
         var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
         if (mfa is null) return client;
         var options = factory.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get("Cookies");
         var identity = new ClaimsIdentity("Cookies");
         identity.AddClaim(new("iss", "https://example.invalid"));
-        identity.AddClaim(new("sub", "shared"));
+        identity.AddClaim(new("sub", subject));
         if (mfa.Value) identity.AddClaim(new("amr", "mfa"));
         var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), "Cookies");
         client.DefaultRequestHeaders.Add("Cookie", options.Cookie.Name + "=" + options.TicketDataFormat.Protect(ticket));
@@ -60,5 +60,29 @@ public class SessionsTest : IClassFixture<WebApplicationFactory<Program>>
             Assert.Contains("secure", cookie);
             Assert.Contains("httponly", cookie);
         }
+    }
+
+    private static async Task Prepare(HttpClient client)
+    {
+        var csrf = await client.GetFromJsonAsync<Dictionary<string, string>>("/api/v1/session/csrf");
+        client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", csrf!["token"]);
+        client.DefaultRequestHeaders.Add("Idempotency-Key", Guid.NewGuid().ToString());
+    }
+
+    [Fact]
+    public async Task CompanyCreationRequiresMfaAndIsIdempotent()
+    {
+        var input = new SetupCompany("Lotus", "Lotus Ltd");
+        const string path = "/api/v1/companies/";
+        using var denied = Client(false, "founder");
+        await Prepare(denied);
+        Assert.Equal(HttpStatusCode.Forbidden, (await denied.PostAsJsonAsync(path, input)).StatusCode);
+        using var client = Client(true, "founder");
+        await Prepare(client);
+        for (var i = 0; i < 2; i++)
+            Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(path, input)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync(path, input with { LegalName = "Other" })).StatusCode);
+        var rows = await client.GetFromJsonAsync<MembershipView[]>("/api/v1/me/memberships");
+        Assert.Equal("Administrator", Assert.Single(rows!).Role);
     }
 }

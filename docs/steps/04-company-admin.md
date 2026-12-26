@@ -12,7 +12,7 @@ Requires: Step 3
 
 ## Tasks
 
-- [ ] **S04-T1** Create company, first administrator and default settings in one transaction.
+- [x] **S04-T1** Create company, first administrator and default settings in one transaction.
 - [ ] **S04-T2** Settings: legal and display names, timezone, business hours, holidays, logo, accent colour, support address.
 - [ ] **S04-T3** Branded email and invoice preview with accessible fallbacks for missing assets or poor contrast.
 - [ ] **S04-T4** POST /invitations: single use, 48-hour expiry, bound to the invited identity.

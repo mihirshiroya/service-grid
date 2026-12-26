@@ -3,5 +3,7 @@
 
 export type { AnonymousTypeOfstring } from './models/anonymous-type-ofstring';
 export type { CompanyChoice } from './models/company-choice';
+export type { CreatedCompany } from './models/created-company';
 export type { MembershipView } from './models/membership-view';
 export type { ServiceStatus } from './models/service-status';
+export type { SetupCompany } from './models/setup-company';
