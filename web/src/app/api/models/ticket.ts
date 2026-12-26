@@ -14,11 +14,13 @@ export interface Ticket {
   owner: string | null;
   policy: string;
   priority: string;
+  proposed?: boolean;
   reference: string;
   resolutionDue: string;
   resolutionWarn: string;
   responded: string | null;
   responseDue: string;
+  reviewAt?: string | null;
   siteId: string;
   skills: string;
   state: string;

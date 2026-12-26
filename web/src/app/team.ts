@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import {
   Attendance,
   FieldVisit,
+  Work,
   AttendanceView,
   AttendanceReview,
   Availability,
@@ -54,6 +55,54 @@ export class Team implements OnInit {
   private fb = inject(FormBuilder).nonNullable;
   private http = inject(HttpClient);
   private keys = new Map<string, string>();
+  readonly working = signal<FieldVisit | null>(null);
+  readonly unsent = signal(false);
+  readonly work = this.fb.group({
+    summary: '',
+    minutes: 0,
+    parts: '',
+    signed: false,
+    reason: '',
+    review: '',
+  });
+  begin(v: FieldVisit) {
+    this.work.reset();
+    this.working.set(v);
+    this.changed.emit(true);
+  }
+  discard() {
+    this.working.set(null);
+    this.unsent.set(false);
+    this.changed.emit(false);
+  }
+  advance(v: FieldVisit, status: string) {
+    this.run(async () => {
+      const data = this.work.getRawValue();
+      const finishing = this.working() !== null;
+      const waiting = status === 'Follow-up needed' || status === 'No access';
+      if (
+        finishing &&
+        ((status !== 'No access' && !data.summary.trim()) ||
+          ((waiting || !data.signed) && !data.reason.trim()) ||
+          (waiting && !data.review) ||
+          data.minutes == null ||
+          data.minutes < 0 ||
+          !Number.isInteger(data.minutes))
+      ) {
+        this.message.set('Check the summary, whole labour minutes, reason and review date.');
+        return;
+      }
+      const body: Work = {
+        version: v.version,
+        status,
+        ...(finishing
+          ? { ...data, review: waiting ? instant(data.review, this.zone()) : null }
+          : {}),
+      };
+      this.unsent.set(true);
+      await this.write('me/visits/' + v.id + '/transitions', body);
+    });
+  }
   readonly busy = signal(false);
   readonly message = signal('');
   readonly zone = signal('');
@@ -152,6 +201,9 @@ export class Team implements OnInit {
       if (e instanceof HttpErrorResponse) {
         if ([401, 403].includes(e.status)) {
           this.directory.set([]);
+          this.discard();
+          this.work.reset();
+          this.keys.clear();
           this.records.set([]);
           this.agenda.set([]);
           this.review.set(null);
@@ -190,6 +242,7 @@ export class Team implements OnInit {
       }),
     );
     this.keys.delete(fingerprint);
+    if (path.startsWith('me/visits/')) this.discard();
     this.matches.set(null);
     this.editing.set(null);
     this.correcting.set(null);

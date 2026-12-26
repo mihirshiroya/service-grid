@@ -117,8 +117,9 @@ public static partial class Desk
             db.Add(new DeskRequest(tenant, key, db.Actor, fingerprint, receipt.Id));
             await db.SaveChangesAsync(ct);
             var action = ctx.GetEndpoint()!.Metadata.GetMetadata<IEndpointNameMetadata>()!.EndpointName;
-            if (personal) await db.Database.ExecuteSqlInterpolatedAsync($"SELECT punch_event({receipt.Id})", ct);
-            else await db.Database.ExecuteSqlInterpolatedAsync($"SELECT desk_event({action},{receipt.Id})", ct);
+            if (!personal) await db.Database.ExecuteSqlInterpolatedAsync($"SELECT desk_event({action},{receipt.Id})", ct);
+            else if (action != "FieldChange") // field_change records its own event.
+                await db.Database.ExecuteSqlInterpolatedAsync($"SELECT punch_event({receipt.Id})", ct);
         }
         await tx.CommitAsync(ct);
         return result;

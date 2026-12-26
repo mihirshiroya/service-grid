@@ -173,7 +173,9 @@ export class Desk implements OnInit {
   async record() {
     const t = this.detail()!;
     const data = this.note.getRawValue();
-    const path = ['Triage', 'Cancel'].includes(data.action) ? 'transitions' : 'entries';
+    const path = ['Triage', 'Cancel', 'Resolve', 'Close', 'Reopen', 'Resume'].includes(data.action)
+      ? 'transitions'
+      : 'entries';
     await this.post('tickets/' + t.id + '/' + path, { ...data, version: t.version });
     this.note.reset();
     await this.refresh();

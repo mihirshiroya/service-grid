@@ -73,6 +73,8 @@ export type { MoveVisit$Params as MoveVisit$Params } from './fn/desk/move-visit'
 export { moveVisit as moveVisit } from './fn/desk/move-visit';
 export type { BookVisit$Params as BookVisit$Params } from './fn/desk/book-visit';
 export { bookVisit as bookVisit } from './fn/desk/book-visit';
+export type { FieldChange$Params as FieldChange$Params } from './fn/desk/field-change';
+export { fieldChange as fieldChange } from './fn/desk/field-change';
 export type { EditSite$Params as EditSite$Params } from './fn/desk/edit-site';
 export { editSite as editSite } from './fn/desk/edit-site';
 export type { ArchiveCustomer$Params as ArchiveCustomer$Params } from './fn/desk/archive-customer';

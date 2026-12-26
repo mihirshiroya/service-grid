@@ -96,6 +96,10 @@ public static partial class Desk
         var updated = input.Action switch
         {
             "Triage" => old with { State = "Triaged", Skills = input.Text },
+            "Resolve" => old with { State = "Resolved", Proposed = false },
+            "Close" => old with { State = "Closed" },
+            "Reopen" => old with { State = "Triaged" },
+            "Resume" => old with { State = "In progress", ReviewAt = null },
             "Cancel" => old with { State = "Canceled" },
             "Reply" or "Connected" => old with { Responded = old.Responded ?? DateTimeOffset.UtcNow },
             _ => old

@@ -61,3 +61,5 @@ The dispatcher supplies the service area at booking because existing site record
 ## Step 08 field work
 
 D15 — Select Azure Communication Services Email for the pilot, pending sender registration and live verification. Local tests use synthetic addresses only. Keep dispatch instructions and parts separate from private ticket notes. Expose customer contact only during active assignments.
+
+For follow-up or no access require a reason and future review instant. Keep the ticket owner if assigned, otherwise use the visiting technician. Start work on arrival. Record the technician's sign-off declaration or a reason for missing sign-off. Keep the resolution proposal in In progress until reviewed. Preserve the draft in memory during interrupted requests.

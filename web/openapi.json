@@ -1114,6 +1114,47 @@
         }
       }
     },
+    "/api/v1/me/visits/{id}/transitions": {
+      "post": {
+        "tags": [
+          "Desk"
+        ],
+        "operationId": "FieldChange",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Work"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/visits": {
       "get": {
         "tags": [
@@ -2700,6 +2741,17 @@
             ],
             "format": "int64"
           },
+          "reviewAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "proposed": {
+            "type": "boolean",
+            "default": false
+          },
           "actions": {
             "type": [
               "null",
@@ -2834,6 +2886,58 @@
           },
           "end": {
             "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Work": {
+        "required": [
+          "version",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "status": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string",
+            "default": ""
+          },
+          "minutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
+          },
+          "parts": {
+            "type": "string",
+            "default": ""
+          },
+          "signed": {
+            "type": "boolean",
+            "default": false
+          },
+          "reason": {
+            "type": "string",
+            "default": ""
+          },
+          "review": {
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           }
         }

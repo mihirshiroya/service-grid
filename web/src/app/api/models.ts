@@ -52,4 +52,5 @@ export type { Ticket } from './models/ticket';
 export type { TicketChange } from './models/ticket-change';
 export type { Visit } from './models/visit';
 export type { Window } from './models/window';
+export type { Work } from './models/work';
 export type { Workspace } from './models/workspace';

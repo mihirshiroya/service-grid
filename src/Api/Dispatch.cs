@@ -18,6 +18,7 @@ public static partial class Desk
             .WithMetadata(new BookingOperation("BookVisit", false)).Produces<Confirmation>(201).ProducesProblem(409).Produces(412);
         api.MapPatch("/visits/{id:guid}", Move).WithName("MoveVisit")
             .WithMetadata(new BookingOperation("MoveVisit", true)).Produces<Confirmation>().ProducesProblem(409).Produces(412);
+        api.MapPost("/me/visits/{id:guid}/transitions", FieldChange).WithName("FieldChange").WithMetadata(new PersonalAttendance()).Produces<Receipt>();
         api.MapGet("/me/visits", async (DeskDb db, CancellationToken ct) =>
             await (from v in db.Set<Visit>()
                    join d in db.Database.SqlQueryRaw<FieldContact>("""
@@ -116,7 +117,7 @@ public static partial class Desk
             Buffer(config), input.Area.Trim(), ticket.Address, "Booked", (previous?.Version ?? 0) + 1, null, input.Parts ?? previous?.Parts ?? "", input.Instructions ?? previous?.Instructions ?? "");
         if (previous is null) db.Add(visit);
         else db.Entry(previous).CurrentValues.SetValues(visit);
-        var updated = ticket with { State = "Scheduled", Version = ticket.Version + 1 };
+        var updated = ticket with { State = "Scheduled", ReviewAt = null, Version = ticket.Version + 1 };
         db.Entry(ticket).CurrentValues.SetValues(updated);
         Record(db, updated, previous is null ? "Booked" : "Rescheduled", $"{tech.Schedule.Name} · {start:O} – {end:O}");
         return Confirm(new(visit, updated.Version), previous != null);

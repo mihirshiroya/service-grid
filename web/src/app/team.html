@@ -2,7 +2,7 @@
   <fieldset [disabled]="busy()">
     <div class="row">
       <h2>{{ label }}</h2>
-      <button class="secondary" (click)="refresh()">Refresh</button>
+      <button [disabled]="!!working()" class="secondary" (click)="refresh()">Refresh</button>
     </div>
     <small>LOCAL TIME · {{ zone() }}</small>
     @if (busy()) {
@@ -13,7 +13,12 @@
     }
     @if (personal()) {
       <p>{{ open ? 'On shift since ' + time(open.punchedIn) : 'Clocked out' }}</p>
-      <button (click)="punch()">{{ open ? 'Clock out' : 'Clock in' }}</button>
+      <button [disabled]="!!working()" (click)="punch()">
+        {{ open ? 'Clock out' : 'Clock in' }}
+      </button>
+      @if (unsent() && !busy()) {
+        <p role="alert">Update unconfirmed. Retry the same action or refresh to check.</p>
+      }
       <h2>My visits</h2>
       @for (v of agenda(); track v.id) {
         <article>
@@ -22,6 +27,51 @@
           <strong>{{ v.details.issue }}</strong>
           <p>Parts · {{ v.parts || 'None listed' }}</p>
           <p>{{ v.instructions }}</p>
+          @if (!working()) {
+            @if (v.status === 'Booked') {
+              <button (click)="advance(v, 'En route')">Start travel</button>
+            } @else {
+              @if (v.status === 'En route') {
+                <button (click)="advance(v, 'On site')">Arrive on site</button>
+              }
+              <button (click)="begin(v)">
+                {{ v.status === 'On site' ? 'Record work' : 'Report no access' }}
+              </button>
+            }
+          } @else if (working()?.id === v.id) {
+            <form [formGroup]="work" (ngSubmit)="$event.preventDefault()">
+              @if (v.status === 'On site') {
+                <label
+                  >Work summary<textarea formControlName="summary" maxlength="4000"></textarea>
+                </label>
+                <label
+                  >Labour minutes<input type="number" min="0" formControlName="minutes"
+                /></label>
+                <label
+                  >Parts and quantities<input formControlName="parts" maxlength="2000"
+                /></label>
+                <label><input type="checkbox" formControlName="signed" /> Customer signed</label>
+              }
+              <label
+                >Reason for follow-up, no access or missing signature<input
+                  formControlName="reason"
+                  maxlength="1000"
+              /></label>
+              <label
+                >Review time for follow-up or no access<input
+                  type="datetime-local"
+                  formControlName="review"
+              /></label>
+              @if (v.status === 'On site') {
+                <button type="button" (click)="advance(v, 'Completed')">Complete visit</button>
+                <button type="button" (click)="advance(v, 'Follow-up needed')">
+                  Request follow-up
+                </button>
+              }
+              <button type="button" (click)="advance(v, 'No access')">No access</button>
+              <button type="button" class="secondary" (click)="discard()">Discard draft</button>
+            </form>
+          }
         </article>
       } @empty {
         @if (!busy() && !message()) {
