@@ -1,4 +1,7 @@
 using System.Net;
+using System.Net.Sockets;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net.Http.Json;
 using CRM;
 using Service;
@@ -44,8 +47,48 @@ public partial class SessionsTest
             (await tech.PostAsJsonAsync(url, new Work(2, "On site"))).EnsureSuccessStatusCode();
             NextKey(tech);
             Assert.Equal(HttpStatusCode.BadRequest, (await tech.PostAsJsonAsync(url, new Work(3, "Completed", "Repair"))).StatusCode);
+            var invalid = new Work(3, "Completed", "Review", 5, "", true, Photos: [new Photo("image/png", [1, 2])]);
+            Assert.Equal(HttpStatusCode.BadRequest, (await tech.PostAsJsonAsync(url, invalid)).StatusCode);
+            var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, (await tech.PostAsJsonAsync(url, invalid with { Photos = [new Photo("image/png", png)] })).StatusCode);
             var work = i == 0 ? new Work(3, "Follow-up needed", "Leak", 15, "", false, "Need valve", start) :
                 new Work(3, "Completed", "Installed", 20, "Valve x1", true);
+            if (i == 1)
+            {
+                using var root = new TemporaryEvidence();
+                var config = factory.Services.GetRequiredService<IConfiguration>();
+                config["Evidence:Root"] = root.Path;
+                config["Evidence:Socket"] = root.Path + "/clam";
+                using var listener = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+                listener.Bind(new UnixDomainSocketEndPoint(config["Evidence:Socket"]!));
+                listener.Listen(2);
+                async Task Scan(bool clean)
+                {
+                    using var connection = await listener.AcceptAsync();
+                    using var stream = new NetworkStream(connection);
+                    var buffer = new byte[png.Length + 18];
+                    await stream.ReadExactlyAsync(buffer);
+                    Assert.Equal(png, buffer[14..^4]);
+                    await stream.WriteAsync(clean ? "stream: OK\0"u8.ToArray() : "stream: Malware FOUND\0"u8.ToArray());
+                }
+                try
+                {
+                    work = work with { Photos = [new Photo("image/png", png)] };
+                    var blocked = Scan(false);
+                    Assert.Equal(HttpStatusCode.UnprocessableEntity, (await tech.PostAsJsonAsync(url, work)).StatusCode);
+                    await blocked;
+                    var scanned = Scan(true);
+                    (await tech.PostAsJsonAsync(url, work)).EnsureSuccessStatusCode();
+                    await scanned;
+                    var photo = Assert.Single((await desk.GetFromJsonAsync<Guid[]>(path + "/evidence"))!);
+                    var link = "/api/v1/evidence/" + photo;
+                    Assert.Equal(png, await desk.GetByteArrayAsync(link));
+                    Assert.Equal(HttpStatusCode.Forbidden, (await other.GetAsync(link)).StatusCode);
+                    using var outside = Client(true, "elsewhere", await Create("elsewhere"));
+                    Assert.Equal(HttpStatusCode.NotFound, (await outside.GetAsync(link)).StatusCode);
+                }
+                finally { config["Evidence:Root"] = null; config["Evidence:Socket"] = null; }
+            }
             for (int n = 0; n < 2; n++) (await tech.PostAsJsonAsync(url, work)).EnsureSuccessStatusCode();
             var result = (await desk.GetFromJsonAsync<Ticket>(path))!;
             Assert.Equal(i == 0 ? "Waiting" : "In progress", result.State);
@@ -60,4 +103,10 @@ public partial class SessionsTest
         (await desk.PostAsJsonAsync(path + "/transitions", new TicketChange(proposal.Position, "Resolve", "Verified"))).EnsureSuccessStatusCode();
         Assert.Equal("Resolved", (await desk.GetFromJsonAsync<Ticket>(path))!.State);
     }
+}
+
+file sealed class TemporaryEvidence : IDisposable
+{
+    public string Path { get; } = Directory.CreateTempSubdirectory().FullName;
+    public void Dispose() => Directory.Delete(Path, true);
 }

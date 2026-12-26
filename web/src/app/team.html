@@ -40,6 +40,14 @@
             }
           } @else if (working()?.id === v.id) {
             <form [formGroup]="work" (ngSubmit)="$event.preventDefault()">
+              <label
+                >Visit photos · up to 3 JPEG or PNG files, 3 MiB each<input
+                  type="file"
+                  multiple
+                  accept="image/jpeg,image/png"
+                  #files
+                  (change)="selectPhotos(files)"
+              /></label>
               @if (v.status === 'On site') {
                 <label
                   >Work summary<textarea formControlName="summary" maxlength="4000"></textarea>

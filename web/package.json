@@ -7,7 +7,7 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "generate": "ng-openapi-gen --input openapi.json --output src/app/api"
+    "generate": "ng-openapi-gen --input openapi.json --output src/app/api --ignoreUnusedModels false"
   },
   "private": true,
   "packageManager": "npm@11.19.1",

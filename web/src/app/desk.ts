@@ -37,6 +37,19 @@ export class Desk implements OnInit {
   readonly tickets = signal<Ticket[]>([]);
   readonly detail = signal<Ticket | null>(null);
   readonly history = signal<Entry[]>([]);
+  readonly evidence = signal<string[]>([]);
+  download(id: string) {
+    this.run(async () => {
+      const blob = await firstValueFrom(
+        this.http.get('/api/v1/evidence/' + id, { headers: this.headers(), responseType: 'blob' }),
+      );
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = id + (blob.type === 'image/png' ? '.png' : '.jpg');
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    });
+  }
   readonly query = this.fb.control('');
   readonly queue = this.fb.control('all');
   readonly customer = this.fb.group({
@@ -167,6 +180,7 @@ export class Desk implements OnInit {
     this.history.set([]);
     const ticket = await this.get<Ticket>('tickets/' + id);
     const entries = await this.get<Entry[]>('tickets/' + id + '/entries');
+    this.evidence.set(await this.get<string[]>('tickets/' + id + '/evidence'));
     this.detail.set(ticket);
     this.history.set(entries);
   }

@@ -94,6 +94,8 @@ with sync_playwright() as playwright:
             assert route.request.post_data_json["action"] == "Triage"
             tickets[0].update(state="Triaged",version=2,actions=["Cancel"])
             route.fulfill(json={"id":"1"})
+        elif path == "tickets/1/evidence":
+            route.fulfill(json=[])
         elif path == "tickets/1/entries":
             if route.request.method == "GET":
                 route.fulfill(json=entries)

@@ -14,7 +14,7 @@ Requires: Step 7; D10, D12, D15
 
 - [x] **S08-T1** Mobile agenda GET /me/visits with address, contact, issue, parts, instructions.
 - [x] **S08-T2** Visit transitions with timestamps; follow-up sets ticket to Waiting; final completion proposes resolution.
-- [ ] **S08-T3** Work summary, labour minutes, parts (per D10), photos; reason for no access or missing sign-off.
+- [x] **S08-T3** Work summary, labour minutes, parts (per D10), photos; reason for no access or missing sign-off.
 - [x] **S08-T4** Attendance punches from mobile (POST /attendance/punches).
 - [ ] **S08-T5** Evidence upload: size/type limits, malware scan before release, orphan cleanup.
 - [x] **S08-T6** Flaky network: keep the form, show unsent state, retry safely; never claim success before server confirms.

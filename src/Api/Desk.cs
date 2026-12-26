@@ -12,6 +12,7 @@ public sealed partial class DeskDb(DbContextOptions<DeskDb> options) : DbContext
 {
     public Guid? Tenant { get; set; }
     public Guid Actor { get; set; }
+    public List<string> PendingFiles { get; } = [];
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<Site> Sites => Set<Site>();
 
@@ -22,6 +23,7 @@ public sealed partial class DeskDb(DbContextOptions<DeskDb> options) : DbContext
         Map<DeskRequest>(model, "desk_requests");
         MapTickets(model);
         Map<Visit>(model, "visits");
+        Map<Evidence>(model, "evidence");
         model.Entity<Visit>().Property(v => v.Version).IsConcurrencyToken();
         Map<BookingRequest>(model, "booking_requests");
         model.Entity<BookingRequest>().HasKey(r => new { r.TenantId, r.Actor, r.Operation, r.Id });
@@ -53,6 +55,7 @@ public static partial class Desk
         MapCapacityRoutes(api);
         MapAttendance(api);
         MapDispatch(api);
+        MapEvidence(api);
         api.MapPatch("/sites/{id:guid}", EditSite).WithName("EditSite").Produces<Receipt>();
         api.MapPost("/customers/{id:guid}/archive", Archive).WithName("ArchiveCustomer").Produces<Receipt>();
     }
@@ -111,7 +114,10 @@ public static partial class Desk
                 return previous.Actor == db.Actor && previous.Fingerprint == fingerprint
                     ? Results.Ok(new Receipt(previous.ResultId)) : Results.Conflict();
         }
+        if (ctx.GetEndpoint()!.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName == "FieldChange")
+            ctx.Response.OnCompleted(() => { foreach (var path in db.PendingFiles) File.Delete(path); return Task.CompletedTask; });
         var result = await next(invocation);
+        if (write && result is not IValueHttpResult { Value: Receipt }) return result;
         if (write && result is IValueHttpResult { Value: Receipt receipt })
         {
             db.Add(new DeskRequest(tenant, key, db.Actor, fingerprint, receipt.Id));
@@ -121,6 +127,7 @@ public static partial class Desk
             else if (action != "FieldChange") // field_change records its own event.
                 await db.Database.ExecuteSqlInterpolatedAsync($"SELECT punch_event({receipt.Id})", ct);
         }
+        db.PendingFiles.Clear();
         await tx.CommitAsync(ct);
         return result;
     }

@@ -143,6 +143,11 @@
         <button [disabled]="note.invalid">Save action</button>
       </form>
       <h3>Recent activity</h3>
+      @for (photo of evidence(); track photo) {
+        <button class="secondary" (click)="download(photo)">
+          Download visit photo {{ $index + 1 }}
+        </button>
+      }
       @for (entry of history(); track entry.id) {
         <article>
           <b>{{ entry.kind }}</b> {{ entry.body }}

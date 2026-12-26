@@ -1178,6 +1178,73 @@
         }
       }
     },
+    "/api/v1/tickets/{id}/evidence": {
+      "get": {
+        "tags": [
+          "Api"
+        ],
+        "operationId": "ListEvidence",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evidence/{id}": {
+      "get": {
+        "tags": [
+          "Api"
+        ],
+        "operationId": "DownloadEvidence",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sites/{id}": {
       "patch": {
         "tags": [
@@ -2189,6 +2256,22 @@
           }
         }
       },
+      "Photo": {
+        "required": [
+          "media",
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "media": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string",
+            "format": "byte"
+          }
+        }
+      },
       "PlanInput": {
         "required": [
           "schedule",
@@ -2939,6 +3022,15 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "photos": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Photo"
+            }
           }
         }
       },

@@ -57,6 +57,27 @@ export class Team implements OnInit {
   private keys = new Map<string, string>();
   readonly working = signal<FieldVisit | null>(null);
   readonly unsent = signal(false);
+  photos: File[] = [];
+  private async photo(file: File) {
+    const data = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).split(',')[1]);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(file);
+    });
+    return { media: file.type, data };
+  }
+  selectPhotos(input: HTMLInputElement) {
+    this.photos = Array.from(input.files ?? []);
+    if (
+      this.photos.length > 3 ||
+      this.photos.some((p) => p.size > 3145728 || !['image/png', 'image/jpeg'].includes(p.type))
+    ) {
+      this.message.set('Choose up to three PNG or JPEG photos of 3 MiB each.');
+      input.value = '';
+      this.photos = [];
+    }
+  }
   readonly work = this.fb.group({
     summary: '',
     minutes: 0,
@@ -71,6 +92,8 @@ export class Team implements OnInit {
     this.changed.emit(true);
   }
   discard() {
+    this.photos = [];
+    this.keys.clear();
     this.working.set(null);
     this.unsent.set(false);
     this.changed.emit(false);
@@ -93,6 +116,7 @@ export class Team implements OnInit {
         return;
       }
       const body: Work = {
+        photos: await Promise.all(this.photos.map((p) => this.photo(p))),
         version: v.version,
         status,
         ...(finishing
@@ -216,6 +240,8 @@ export class Team implements OnInit {
             {
               400: 'Review the dates, times and required fields.',
               403: 'Access denied.',
+              422: 'Photo rejected by scanner. Select a different photo.',
+              503: 'Photo scanning unavailable. Keep this form open and retry.',
               409: 'Check the selected company, shift, leave or existing punches.',
               412: 'This record changed. Refresh before editing.',
             } as Record<number, string>
