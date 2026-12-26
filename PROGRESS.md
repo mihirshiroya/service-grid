@@ -1,0 +1,25 @@
+# Progress
+
+Run `python scripts/progress.py` to refresh.
+
+<!-- status:start -->
+| Done | Step | Items | Status |
+|---|---|---|---|
+| [ ] | [Step 01: Confirm rules and prototype](docs/steps/01-rules-and-prototype.md) | 0/7 | TODO |
+| [ ] | [Step 02: Solution skeleton and delivery pipeline](docs/steps/02-delivery-pipeline.md) | 0/13 | TODO |
+| [ ] | [Step 03: Sign-in and company isolation](docs/steps/03-tenancy-and-isolation.md) | 0/15 | TODO |
+| [ ] | [Step 04: Company setup, staff and branding](docs/steps/04-company-admin.md) | 0/13 | TODO |
+| [ ] | [Step 05: Customers, sites and ticket intake](docs/steps/05-customers-and-intake.md) | 0/18 | TODO |
+| [ ] | [Step 06: Technician capacity and attendance](docs/steps/06-technician-capacity.md) | 0/8 | TODO |
+| [ ] | [Step 07: Dispatch board and protected booking](docs/steps/07-protected-booking.md) | 0/14 | TODO |
+| [ ] | [Step 08: Mobile field workflow and pilot notifications](docs/steps/08-field-workflow.md) | 0/15 | TODO |
+| [ ] | [Step 09: Operations pilot](docs/steps/09-pilot.md) | 0/9 | TODO |
+| [ ] | [Step 10: Warehouses and spare parts](docs/steps/10-inventory.md) | 0/13 | TODO |
+| [ ] | [Step 11: GST invoicing, payments and refunds](docs/steps/11-finance.md) | 0/14 | TODO |
+| [ ] | [Step 12: WhatsApp, SLA alerts and recurring work](docs/steps/12-messaging-and-automation.md) | 0/12 | TODO |
+| [ ] | [Step 13: Dashboard and exports](docs/steps/13-reports.md) | 0/9 | TODO |
+| [ ] | [Step 14: Security, performance and recovery](docs/steps/14-production-readiness.md) | 0/10 | TODO |
+| [ ] | [Step 15: Rollout and support](docs/steps/15-rollout.md) | 0/8 | TODO |
+<!-- status:end -->
+
+## Work log
