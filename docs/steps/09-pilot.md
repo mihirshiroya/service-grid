@@ -16,7 +16,7 @@ Requires: Step 8
 - [x] **S09-T2** Monitoring, backups and a tested restore before any real data.
 - [ ] **S09-T3** [HUMAN] Record four weeks of baseline data; agree retention basics.
 - [ ] **S09-T4** [HUMAN] Train users; activate company 1, review incidents daily, then company 2.
-- [ ] **S09-T5** Instrument: median intake-to-first-booking time; same-day documentation rate; sample sizes and unbooked backlog.
+- [x] **S09-T5** Instrument: median intake-to-first-booking time; same-day documentation rate; sample sizes and unbooked backlog.
 
 ## Required tests
 

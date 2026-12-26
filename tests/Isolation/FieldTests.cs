@@ -108,6 +108,7 @@ public partial class SessionsTest
             (await tech.PostAsJsonAsync(url, new Work(2, "On site"))).EnsureSuccessStatusCode();
             NextKey(tech);
             Assert.Equal(HttpStatusCode.BadRequest, (await tech.PostAsJsonAsync(url, new Work(3, "Completed", "Repair"))).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await tech.PostAsJsonAsync(url, new Work(3, "Completed", "Early", 5, "", true, FinishedAt: start))).StatusCode);
             var invalid = new Work(3, "Completed", "Review", 5, "", true, Photos: [new Photo("image/png", [1, 2])]);
             Assert.Equal(HttpStatusCode.BadRequest, (await tech.PostAsJsonAsync(url, invalid)).StatusCode);
             var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
@@ -157,6 +158,14 @@ public partial class SessionsTest
             Assert.Equal(i == 0, result.ReviewAt != null);
             Assert.Empty((await tech.GetFromJsonAsync<FieldVisit[]>(Agenda))!);
         }
+        const string metrics = "/api/v1/pilot/metrics";
+        var stats = (await desk.GetFromJsonAsync<PilotMetrics>(metrics))!;
+        Assert.Equal((1, 1, 1, 0), (stats.Booked, stats.Completed, stats.SameDay, stats.Backlog));
+        Assert.Equal(100d, stats.Percent);
+        Assert.True(stats.MedianMinutes >= 0);
+        var previous = (await desk.GetFromJsonAsync<PilotMetrics>(metrics + "?through=2020-01-01"))!;
+        Assert.Null(previous.Percent); Assert.Null(previous.MedianMinutes);
+        Assert.Equal(HttpStatusCode.Forbidden, (await tech.GetAsync(metrics)).StatusCode);
         var entries = (await desk.GetFromJsonAsync<Entry[]>(path + "/entries"))!;
         var proposal = Assert.Single(entries, e => e.Kind == "Resolution proposed");
         Assert.Contains("Valve x1", proposal.Body);

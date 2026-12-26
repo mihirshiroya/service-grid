@@ -75,3 +75,5 @@ A private volume belongs to exactly one database. Configure the worker with the 
 ## Step 09 local preparation
 
 Pilot customer CSV files contain one initial site per source ID. Use the exact header shown in the desk. Limit each batch to 500 rows and 1 MB in the browser. Never merge matching contacts automatically. Reject the whole batch on a duplicate or invalid row and revalidate on apply. Tests use synthetic companies only. Real pilot activation, retention approval and the inventory and finance gate remain pending.
+
+Weekly operations metrics use seven company-local dates through the chosen date. Measure elapsed minutes from intake to the first booking for tickets opened that week that have a booking. Count completed visits by actual finish date. Compare it with the server documentation date. Default finish to submission for live updates and earlier records, and permit a reported finish between arrival and submission. Show current New, Triaged and Waiting work as outstanding backlog independently of the selected week. Empty samples have no rate or median.

@@ -80,6 +80,7 @@ export class Team implements OnInit {
     }
   }
   readonly work = this.fb.group({
+    finishedAt: '',
     summary: '',
     minutes: 0,
     parts: '',
@@ -121,7 +122,14 @@ export class Team implements OnInit {
         version: v.version,
         status,
         ...(finishing
-          ? { ...data, review: waiting ? instant(data.review, this.zone()) : null }
+          ? {
+              ...data,
+              finishedAt:
+                status === 'Completed' && data.finishedAt
+                  ? instant(data.finishedAt, this.zone())
+                  : null,
+              review: waiting ? instant(data.review, this.zone()) : null,
+            }
           : {}),
       };
       this.unsent.set(true);

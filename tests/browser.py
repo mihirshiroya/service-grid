@@ -31,6 +31,8 @@ with sync_playwright() as playwright:
         path = route.request.url.split("/api/v1/")[1]
         if path == "workspace":
             route.fulfill(json={"companies": companies, "selected": selected[0]})
+        elif path == "pilot/metrics":
+            route.fulfill(json=dict(booked=3,completed=2,backlog=4,sameDay=1,percent=50,medianMinutes=23,timezone="Asia/Kolkata",**{"from":"2026-01-01","through":"2026-01-07"}))
         elif path == "imports/customers/preview":
             route.fulfill(json=dict(total=2,ready=1,duplicates=1,invalid=0,rows=[dict(row=3,source="B",result="Contact exists")]))
         elif path == "me/visits":
@@ -211,6 +213,9 @@ with sync_playwright() as playwright:
     assert len(field_attempts)==2 and field_attempts[0]==field_attempts[1]
     page.get_by_role("button", name="Orchid").click()
     expect(subject).to_have_value("")
+    page.get_by_text("Pilot metrics").click()
+    page.get_by_text("Review week").click()
+    expect(page.get_by_text("Same-day documentation",exact=False)).to_contain_text("50%")
     page.get_by_text("Import customers and sites").click()
     page.get_by_label("Preview CSV").set_input_files(dict(name="pilot.csv",mimeType="text/csv",buffer=b"source,name"))
     expect(page.get_by_text("Row 3 · B · Contact exists")).to_be_visible()

@@ -53,6 +53,10 @@
               /></label>
               @if (v.status === 'On site') {
                 <label
+                  >Completed at (leave empty for now)<input
+                    type="datetime-local"
+                    formControlName="finishedAt" /></label
+                ><label
                   >Work summary<textarea formControlName="summary" maxlength="4000"></textarea>
                 </label>
                 <label

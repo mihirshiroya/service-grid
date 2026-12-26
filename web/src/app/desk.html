@@ -118,6 +118,24 @@
   <section>
     <div class="line">
       <h2>Work queue</h2>
+      <details>
+        <summary>Pilot metrics</summary>
+        <label>Week ending (defaults to today)<input type="date" #through /></label>
+        <button (click)="measure(through.value)">Review week</button>
+        @if (metrics(); as m) {
+          <p>{{ m.from }} – {{ m.through }} · {{ m.timezone }}</p>
+          <p>
+            Median intake to first booking · {{ minutes(m.medianMinutes) }} ({{ m.booked }} booked
+            tickets)
+          </p>
+          <p>
+            Same-day documentation ·
+            {{ m.percent == null ? 'No completions' : m.percent + '%' }} ({{ m.sameDay }} of
+            {{ m.completed }} completed visits)
+          </p>
+          <p>Current unbooked backlog · {{ m.backlog }}</p>
+        }
+      </details>
       <select aria-label="Queue" [formControl]="queue" (change)="reload()">
         <option value="all">All open</option>
         <option value="unassigned">Unassigned</option>

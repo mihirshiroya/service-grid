@@ -2,7 +2,15 @@ import { Component, inject, input, output, signal, OnInit } from '@angular/core'
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { CustomerView, Ticket, Receipt, Entry, Delivery, ImportReport } from './api/models';
+import {
+  CustomerView,
+  Ticket,
+  Receipt,
+  Entry,
+  Delivery,
+  ImportReport,
+  PilotMetrics,
+} from './api/models';
 
 @Component({
   selector: 'app-desk',
@@ -11,6 +19,18 @@ import { CustomerView, Ticket, Receipt, Entry, Delivery, ImportReport } from './
   styleUrl: './desk.css',
 })
 export class Desk implements OnInit {
+  readonly metrics = signal<PilotMetrics | null>(null);
+  measure(end: string) {
+    this.run(async () => {
+      this.metrics.set(null);
+      this.metrics.set(
+        await this.get<PilotMetrics>('pilot/metrics' + (end ? '?through=' + end : '')),
+      );
+    });
+  }
+  minutes(value: string | number | null) {
+    return value === null ? 'No bookings' : Number(value).toFixed(1) + ' min';
+  }
   readonly report = signal<ImportReport | null>(null);
   readonly imported = signal(0);
   private csv = '';
@@ -174,6 +194,7 @@ export class Desk implements OnInit {
       const code = e instanceof HttpErrorResponse ? e.status : 0;
       if (code === 401 || code === 403) {
         this.customers.set([]);
+        this.metrics.set(null);
         this.report.set(null);
         this.csv = '';
         this.selected.set(null);

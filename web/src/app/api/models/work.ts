@@ -3,6 +3,7 @@
 
 import { Photo } from '../models/photo';
 export interface Work {
+  finishedAt?: string | null;
   minutes?: number | string;
   parts?: string;
   photos?: Array<Photo> | null;

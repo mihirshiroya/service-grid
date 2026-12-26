@@ -37,6 +37,7 @@ export type { MembershipView } from './models/membership-view';
 export type { MissedShift } from './models/missed-shift';
 export type { Notice } from './models/notice';
 export type { Photo } from './models/photo';
+export type { PilotMetrics } from './models/pilot-metrics';
 export type { PlanInput } from './models/plan-input';
 export type { ProblemDetails } from './models/problem-details';
 export type { Profile } from './models/profile';
