@@ -6,7 +6,7 @@ Run `python scripts/progress.py` to refresh.
 | Done | Step | Items | Status |
 |---|---|---|---|
 | [ ] | [Step 01: Confirm rules and prototype](docs/steps/01-rules-and-prototype.md) | 4/7 | IN PROGRESS |
-| [ ] | [Step 02: Solution skeleton and delivery pipeline](docs/steps/02-delivery-pipeline.md) | 10/13 | IN PROGRESS |
+| [ ] | [Step 02: Solution skeleton and delivery pipeline](docs/steps/02-delivery-pipeline.md) | 11/13 | IN PROGRESS |
 | [ ] | [Step 03: Sign-in and company isolation](docs/steps/03-tenancy-and-isolation.md) | 0/15 | TODO |
 | [ ] | [Step 04: Company setup, staff and branding](docs/steps/04-company-admin.md) | 0/13 | TODO |
 | [ ] | [Step 05: Customers, sites and ticket intake](docs/steps/05-customers-and-intake.md) | 0/18 | TODO |
@@ -39,3 +39,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-26 S02-V2 · sh scripts/smoke.sh passed
 - 2026-12-26 S02-T7 · sh scripts/verify.sh passed in isolated checkout
 - 2026-12-26 S02-T9 · shell syntax and local verification script passed
+- 2026-12-26 S02-V1 · local sh scripts/verify.sh passed on fresh GitHub clone 35ab2ae with empty DB and clean working tree. Hosted Actions run unverified
