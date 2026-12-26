@@ -30,7 +30,7 @@ Requires: Step 3
 
 ## Exit gate
 
-- [ ] **S04-G1** An administrator can onboard a company with no database edits.
+- [x] **S04-G1** An administrator can onboard a company with no database edits.
 
 ## Do not
 
