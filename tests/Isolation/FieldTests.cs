@@ -10,6 +10,59 @@ using Scheduling;
 public partial class SessionsTest
 {
     [Fact]
+    public async Task FailedClaimsCannotPublishOrReturnImmediately()
+    {
+        var tenant = await Create("worker-test");
+        await using var connection = new Npgsql.NpgsqlConnection(Environment.GetEnvironmentVariable("ConnectionStrings__ServiceGrid"));
+        await connection.OpenAsync();
+        await using var tx = await connection.BeginTransactionAsync();
+        await using var scope = new Npgsql.NpgsqlCommand("SELECT set_config('app.tenant_id',$1,true)", connection, tx);
+        scope.Parameters.AddWithValue(tenant.ToString());
+        await scope.ExecuteNonQueryAsync();
+        await using var claim = new Npgsql.NpgsqlCommand("SELECT * FROM claim_event()", connection, tx);
+        Guid id, token;
+        await using (var row = await claim.ExecuteReaderAsync())
+        {
+            Assert.True(await row.ReadAsync());
+            id = row.GetGuid(0);
+            token = row.GetGuid(1);
+        }
+        Assert.Null(await claim.ExecuteScalarAsync());
+        await using var fail = new Npgsql.NpgsqlCommand("SELECT fail_event($1,$2,false)", connection, tx);
+        fail.Parameters.AddWithValue(id);
+        fail.Parameters.AddWithValue(token);
+        await fail.ExecuteNonQueryAsync();
+        Assert.Null(await claim.ExecuteScalarAsync());
+        fail.CommandText = "SELECT publish_event($1,$2)";
+        Assert.False((bool)(await fail.ExecuteScalarAsync())!);
+    }
+    private static async Task Drain(Guid tenant)
+    {
+        await using var connection = new Npgsql.NpgsqlConnection(Environment.GetEnvironmentVariable("ConnectionStrings__ServiceGrid"));
+        await connection.OpenAsync();
+        await using var tx = await connection.BeginTransactionAsync();
+        await using var scope = new Npgsql.NpgsqlCommand("SELECT set_config('app.tenant_id',$1,true)", connection, tx);
+        scope.Parameters.AddWithValue(tenant.ToString());
+        await scope.ExecuteNonQueryAsync();
+        while (true)
+        {
+            await using var claim = new Npgsql.NpgsqlCommand("SELECT * FROM claim_event()", connection, tx);
+            Guid id, token;
+            await using (var row = await claim.ExecuteReaderAsync())
+            {
+                if (!await row.ReadAsync()) break;
+                id = row.GetGuid(0);
+                token = row.GetGuid(1);
+            }
+            await using var publish = new Npgsql.NpgsqlCommand("SELECT publish_event($1,$2)", connection, tx);
+            publish.Parameters.AddWithValue(id);
+            publish.Parameters.AddWithValue(token);
+            Assert.True((bool)(await publish.ExecuteScalarAsync())!);
+            Assert.False((bool)(await publish.ExecuteScalarAsync())!);
+        }
+        await tx.CommitAsync();
+    }
+    [Fact]
     public async Task TwoVisitsRequireManagerReviewAndRetryOnce()
     {
         var tenant = await Create("field-admin");
@@ -35,6 +88,7 @@ public partial class SessionsTest
             var start = new DateTimeOffset(DateTime.UtcNow.Date.AddDays(i + 2).AddHours(4), TimeSpan.Zero);
             NextKey(desk);
             (await desk.PostAsJsonAsync(path + "/visits", new Booking(employee, start, start.AddHours(1), current.Version, "North"))).EnsureSuccessStatusCode();
+            await Drain(tenant);
             var visit = Assert.Single((await tech.GetFromJsonAsync<FieldVisit[]>(Agenda))!);
             var url = Agenda + "/" + visit.Id + "/transitions";
             NextKey(other);

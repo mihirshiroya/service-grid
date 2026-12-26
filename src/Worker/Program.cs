@@ -6,4 +6,5 @@ var connection = builder.Configuration.GetConnectionString("ServiceGrid")
     ?? throw new InvalidOperationException("Missing ServiceGrid connection");
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connection));
 builder.Services.AddHostedService<Worker.ProbeWorker>();
+builder.Services.AddHostedService<Worker.CompanyWorker>();
 await builder.Build().RunAsync();

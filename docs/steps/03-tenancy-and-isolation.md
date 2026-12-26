@@ -21,7 +21,7 @@ Requires: Step 2; D05, D14
 - [ ] **S03-T7** Composite unique (tenant_id, id) and composite foreign keys.
 - [ ] **S03-T8** Authorization policy per action; 403 vs 404 behaviour; log denied attempts without record contents.
 - [ ] **S03-T9** Namespace cache keys and object paths by tenant; authorize before issuing short-lived file links.
-- [ ] **S03-T10** Worker claims minimal job metadata, then opens a new company scope for the work.
+- [x] **S03-T10** Worker claims minimal job metadata, then opens a new company scope for the work.
 
 ## Required tests
 

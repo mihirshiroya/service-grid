@@ -7,12 +7,12 @@ Run `python scripts/progress.py` to refresh.
 |---|---|---|---|
 | [ ] | [Step 01: Confirm rules and prototype](docs/steps/01-rules-and-prototype.md) | 4/7 | IN PROGRESS |
 | [ ] | [Step 02: Solution skeleton and delivery pipeline](docs/steps/02-delivery-pipeline.md) | 11/13 | IN PROGRESS |
-| [ ] | [Step 03: Sign-in and company isolation](docs/steps/03-tenancy-and-isolation.md) | 8/15 | IN PROGRESS |
+| [ ] | [Step 03: Sign-in and company isolation](docs/steps/03-tenancy-and-isolation.md) | 9/15 | IN PROGRESS |
 | [ ] | [Step 04: Company setup, staff and branding](docs/steps/04-company-admin.md) | 11/13 | IN PROGRESS |
 | [ ] | [Step 05: Customers, sites and ticket intake](docs/steps/05-customers-and-intake.md) | 9/18 | IN PROGRESS |
 | [x] | [Step 06: Technician capacity and attendance](docs/steps/06-technician-capacity.md) | 8/8 | DONE |
 | [x] | [Step 07: Dispatch board and protected booking](docs/steps/07-protected-booking.md) | 14/14 | DONE |
-| [ ] | [Step 08: Mobile field workflow and pilot notifications](docs/steps/08-field-workflow.md) | 7/15 | IN PROGRESS |
+| [ ] | [Step 08: Mobile field workflow and pilot notifications](docs/steps/08-field-workflow.md) | 8/15 | IN PROGRESS |
 | [ ] | [Step 09: Operations pilot](docs/steps/09-pilot.md) | 0/9 | TODO |
 | [ ] | [Step 10: Warehouses and spare parts](docs/steps/10-inventory.md) | 0/13 | TODO |
 | [ ] | [Step 11: GST invoicing, payments and refunds](docs/steps/11-finance.md) | 0/14 | TODO |
@@ -71,3 +71,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-26 S08-T1 · dotnet build, 8 unit, 21 isolation, 3 Angular tests and Playwright smoke passed including technician reassignment.
 - 2026-12-26 S08-T2 · S08-T4/T6/V1/V4 · dotnet build, 8 unit and 22 isolation tests, Angular build and 3 tests, scripts/smoke.sh passed with interrupted phone request and identical retry.
 - 2026-12-26 S08-T3 · sh scripts/verify.sh passed with 8 unit, 22 integration, 3 Angular and browser tests. Local scanner protocol fixture only. Crash orphan recovery pending.
+- 2026-12-26 S08-T7 · S03-T10 · dotnet build, 8 unit and 23 PostgreSQL integration tests passed including stale leases, retry delay and repeated delivery.
