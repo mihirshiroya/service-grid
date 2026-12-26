@@ -13,6 +13,7 @@ public static partial class Companies
     private static void MapStaff(WebApplication app)
     {
         var api = app.MapGroup("/api/v1").RequireAuthorization();
+        MapSettings(api);
         api.AddEndpointFilter(async (context, next) =>
         {
             var http = context.HttpContext;

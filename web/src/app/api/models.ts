@@ -9,6 +9,7 @@ export type { DirectoryEntry } from './models/directory-entry';
 export type { Employee } from './models/employee';
 export type { Invite } from './models/invite';
 export type { MembershipView } from './models/membership-view';
+export type { Profile } from './models/profile';
 export type { Receipt } from './models/receipt';
 export type { ServiceStatus } from './models/service-status';
 export type { SetupCompany } from './models/setup-company';

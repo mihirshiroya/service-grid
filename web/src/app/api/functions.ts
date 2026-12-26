@@ -11,6 +11,10 @@ export type { ListMemberships$Params as ListMemberships$Params } from './fn/api/
 export { listMemberships as listMemberships } from './fn/api/list-memberships';
 export type { SelectCompany$Params as SelectCompany$Params } from './fn/api/select-company';
 export { selectCompany as selectCompany } from './fn/api/select-company';
+export type { Profile$Params as Profile$Params } from './fn/api/profile';
+export { profile as profile } from './fn/api/profile';
+export type { UpdateProfile$Params as UpdateProfile$Params } from './fn/api/update-profile';
+export { updateProfile as updateProfile } from './fn/api/update-profile';
 export type { GetWorkspace$Params as GetWorkspace$Params } from './fn/api/get-workspace';
 export { getWorkspace as getWorkspace } from './fn/api/get-workspace';
 export type { StaffAudit$Params as StaffAudit$Params } from './fn/api/staff-audit';

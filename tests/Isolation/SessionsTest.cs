@@ -155,4 +155,31 @@ public class SessionsTest : IClassFixture<WebApplicationFactory<Program>>
         Assert.Equal(HttpStatusCode.NotFound,
             (await remaining.PatchAsJsonAsync($"{path}/{Guid.NewGuid()}", edit)).StatusCode);
     }
+
+    [Fact]
+    public async Task CompanySettingsAreVersionedAndIsolated()
+    {
+        var tenant = await Create("settings-owner");
+        using var admin = Client(true, "settings-owner", tenant);
+        using var outsider = Client(true, "outsider", tenant);
+        await Prepare(admin);
+        const string path = "/api/v1/settings";
+        Assert.Equal(HttpStatusCode.Forbidden, (await outsider.GetAsync(path)).StatusCode);
+        var profile = await admin.GetFromJsonAsync<Profile>(path);
+        Assert.Equal("Asia/Kolkata", profile!.Timezone);
+        var edit = profile with
+        {
+            Support = "help@example.invalid",
+            Accent = "#ffffff",
+            Hours = new() { ["Monday"] = "09:00-17:00" },
+            Holidays = [new DateOnly(2027, 1, 1)]
+        };
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync(path, edit with { Accent = "red" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync(path, edit)).StatusCode);
+        Assert.Equal(HttpStatusCode.PreconditionFailed, (await admin.PutAsJsonAsync(path, edit)).StatusCode);
+        var saved = await admin.GetFromJsonAsync<Profile>(path);
+        Assert.Equal("09:00-17:00", saved!.Hours["Monday"]);
+        Assert.Equal(edit.Holidays, saved.Holidays);
+        Assert.Equal(2, saved.Version);
+    }
 }
