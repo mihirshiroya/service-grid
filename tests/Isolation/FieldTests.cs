@@ -1,3 +1,4 @@
+using Inventory;
 using System.Net;
 using System.Net.Sockets;
 using Microsoft.Extensions.Configuration;
@@ -82,6 +83,9 @@ public partial class SessionsTest
         (await desk.PostAsJsonAsync("/api/v1/customers", Sample)).EnsureSuccessStatusCode();
         var ticket = await Triage(desk, Assert.Single((await desk.GetFromJsonAsync<CustomerView[]>("/api/v1/customers"))!));
         var path = Jobs + ticket;
+        EnableStock(tenant);
+        var valve = await StockPost(desk, Valve("Main"));
+        await StockPost(desk, new("Opening", valve, 5, "count"));
         for (int i = 0; i < 2; i++)
         {
             var current = (await desk.GetFromJsonAsync<Ticket>(path))!;
@@ -113,6 +117,13 @@ public partial class SessionsTest
             Assert.Equal(HttpStatusCode.BadRequest, (await tech.PostAsJsonAsync(url, invalid)).StatusCode);
             var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
             Assert.Equal(HttpStatusCode.ServiceUnavailable, (await tech.PostAsJsonAsync(url, invalid with { Photos = [new Photo("image/png", png)] })).StatusCode);
+            if (i == 0) { var reserve = new StockCommand("Reserve", valve, 3, "repair", ticket, ReviewAt: start); await StockPost(desk, reserve); await StockPost(desk, reserve, HttpStatusCode.Conflict); }
+            else
+            {
+                Assert.Equal(3, Assert.Single((await tech.GetFromJsonAsync<Allocation[]>(Agenda + "/" + visit.Id + "/parts"))!).Quantity);
+                Assert.Empty((await other.GetFromJsonAsync<Allocation[]>(Agenda + "/" + visit.Id + "/parts"))!);
+                NextKey(tech); for (var n = 0; n < 2; n++) (await tech.PostAsJsonAsync("/api/v1/visits/" + visit.Id + "/consumptions", new StockCommand("Consume", valve, 2, "installed"))).EnsureSuccessStatusCode(); NextKey(tech);
+            }
             var work = i == 0 ? new Work(3, "Follow-up needed", "Leak", 15, "", false, "Need valve", start) :
                 new Work(3, "Completed", "Installed", 20, "Valve x1", true);
             if (i == 1)
@@ -204,6 +215,9 @@ public partial class SessionsTest
         NextKey(desk);
         (await desk.PostAsJsonAsync(path + "/transitions", new TicketChange(entries.First().Position, "Resolve", "Verified"))).EnsureSuccessStatusCode();
         Assert.Equal("Resolved", (await desk.GetFromJsonAsync<Ticket>(path))!.State);
+        var stockBook = (await desk.GetFromJsonAsync<StockBook>("/api/v1/stock"))!;
+        Assert.Equal((3, 0), (stockBook.Items.Single().OnHand, stockBook.Items.Single().Reserved));
+        Assert.Single(stockBook.Ledger, m => m.Kind == "Consume");
         var resolved = (await desk.GetFromJsonAsync<Ticket>(path))!;
         NextKey(desk);
         var change = new TicketChange(resolved.Version, "Reopen", "Still leaking");

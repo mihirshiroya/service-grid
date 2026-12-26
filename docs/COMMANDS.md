@@ -127,3 +127,7 @@ Pause writes and cleanup for a consistent volume snapshot. Set Evidence__Root to
 Before real use, configure managed alerts, backup schedules, retention and off-host encrypted storage. Record recovery times and verify linked photo recovery in the target environment. These local checks do not approve pilot activation.
 
 For a desk photo, the authenticated client first requests `GET /api/v1/evidence/{id}/grant`. It sends the returned token as the `X-Evidence-Grant` header on the photo request. Grants expire in two minutes and are bound to the selected company, staff member and photo. Each request rechecks membership. Keep tokens out of URLs, logs and persistent storage. Replicas must share a protected ASP.NET Core Data Protection key ring.
+
+## Warehouse rehearsal
+
+Inventory is off by default. Set Inventory__<company UUID>__Enabled in the API and worker for a synthetic rehearsal. Enroll the same UUID in the worker tenant list. The company sweep checks ledger totals on startup and every twelve hours. Investigate frozen bins against physical counts. Never edit balances. The separate CountVerified flag under the company key gates technician installations. Only set it for real users after signed count reconciliation. Use the warehouse panel to create a SKU in each warehouse, receive opening quantities, reserve against the queue and review movements. A technician on site can load allocated parts. The pilot free-text field has no stock effect.

@@ -21,5 +21,9 @@
     <ProjectReference Include="..\Modules\Service\Service.csproj" />
     <ProjectReference Include="..\Modules\Workforce\Workforce.csproj" />
     <ProjectReference Include="..\Modules\Scheduling\Scheduling.csproj" />
+    <ProjectReference Include="../Modules/Inventory/Inventory.csproj" />
+    <ProjectReference Include="../Modules/Finance/Finance.csproj" />
+    <ProjectReference Include="../Modules/Automation/Automation.csproj" />
+    <ProjectReference Include="../Modules/Reporting/Reporting.csproj" />
   </ItemGroup>
 </Project>

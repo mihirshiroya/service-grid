@@ -41,6 +41,25 @@
           <p>Parts · {{ v.parts || 'None listed' }}</p>
           <p>{{ v.instructions }}</p>
           @if (!working()) {
+            @if (v.status === 'On site') {
+              <button (click)="allocations(v.id)">Allocated parts</button>
+              @if (allocationVisit() === v.id) {
+                @for (part of allocated(); track part.item) {
+                  <label
+                    >{{ part.warehouse }} · {{ part.sku }} · {{ part.quantity }} held<input
+                      type="number"
+                      #amount
+                      value="1"
+                      min="1"
+                      [max]="part.quantity" /></label
+                  ><button (click)="consume(v.id, part.item, amount.valueAsNumber)">
+                    Record installation
+                  </button>
+                } @empty {
+                  <p>No available parts.</p>
+                }
+              }
+            }
             @if (v.status === 'Booked') {
               <button (click)="advance(v, 'En route')">Start travel</button>
             } @else {

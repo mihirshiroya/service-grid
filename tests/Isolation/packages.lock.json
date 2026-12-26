@@ -486,17 +486,33 @@
       "api": {
         "type": "Project",
         "dependencies": {
+          "Automation": "[1.0.0, )",
           "CRM": "[1.0.0, )",
+          "Finance": "[1.0.0, )",
+          "Inventory": "[1.0.0, )",
           "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[10.0.16, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.16, )",
           "Microsoft.Bcl.Cryptography": "[10.0.16, )",
+          "Reporting": "[1.0.0, )",
           "Scheduling": "[1.0.0, )",
           "Service": "[1.0.0, )",
           "Tenancy": "[1.0.0, )",
           "Workforce": "[1.0.0, )"
         }
       },
+      "automation": {
+        "type": "Project"
+      },
       "crm": {
+        "type": "Project"
+      },
+      "finance": {
+        "type": "Project"
+      },
+      "inventory": {
+        "type": "Project"
+      },
+      "reporting": {
         "type": "Project"
       },
       "scheduling": {

@@ -18,6 +18,7 @@ public sealed partial class DeskDb(DbContextOptions<DeskDb> options) : DbContext
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        Map<Inventory.Stock>(model, "stock"); Map<Inventory.Movement>(model, "stock_moves");
         Map<Customer>(model, "customers");
         Map<ImportSource>(model, "import_sources");
         Map<Site>(model, "sites");
@@ -57,6 +58,7 @@ public static partial class Desk
         MapCapacityRoutes(api);
         MapAttendance(api);
         MapDispatch(api);
+        MapStock(api);
         MapEvidence(api);
         api.MapGet("/pilot/metrics", Pilot).WithName("PilotMetrics").Produces<PilotMetrics>();
         api.MapPost("/imports/customers/preview", (ImportRequest input, DeskDb db, CancellationToken ct) => ImportCustomers(input, db, ct, false)).WithName("PreviewCustomers").Produces<ImportReport>();
@@ -137,7 +139,7 @@ public static partial class Desk
             db.Add(new DeskRequest(tenant, key, db.Actor, fingerprint, receipt.Id, transition == null ? null : JsonSerializer.Serialize(transition)));
             await db.SaveChangesAsync(ct);
             if (!personal) await db.Database.ExecuteSqlInterpolatedAsync($"SELECT desk_event({action},{receipt.Id})", ct);
-            else if (action is not ("FieldChange" or "ResumeFollowUp")) // field_change records its own event.
+            else if (action is not ("FieldChange" or "ResumeFollowUp" or "ConsumeStock")) // field_change records its own event.
                 await db.Database.ExecuteSqlInterpolatedAsync($"SELECT punch_event({receipt.Id})", ct);
         }
         db.PendingFiles.Clear();

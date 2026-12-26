@@ -114,7 +114,19 @@
           "Microsoft.IdentityModel.Tokens": "8.19.2"
         }
       },
+      "automation": {
+        "type": "Project"
+      },
       "crm": {
+        "type": "Project"
+      },
+      "finance": {
+        "type": "Project"
+      },
+      "inventory": {
+        "type": "Project"
+      },
+      "reporting": {
         "type": "Project"
       },
       "scheduling": {

@@ -1,5 +1,116 @@
 <fieldset [disabled]="busy()" (input)="changed.emit(true)">
   <section>
+    <details>
+      <summary>Warehouse and spare parts</summary>
+      <button (click)="loadStock()">Refresh inventory</button>
+      @if (stock(); as book) {
+        @for (i of book.items; track i.id) {
+          <article>
+            <strong>{{ i.warehouse }} · {{ i.sku }}</strong> {{ i.available }} available ·
+            {{ i.reserved }} reserved · {{ i.onHand }} on hand
+            @if (i.low) {
+              <b>Low stock</b>
+            }
+            @if (i.frozen) {
+              <b>Frozen · reconcile ledger</b>
+            }
+            @if (overdue(i.id)) {
+              <b>Review overdue hold</b>
+            }
+          </article>
+        } @empty {
+          <p>No stock items.</p>
+        }
+        <form [formGroup]="stockForm" (ngSubmit)="saveStock()">
+          <label
+            >Operation<select formControlName="kind">
+              @for (
+                k of [
+                  'Create',
+                  'Opening',
+                  'Receive',
+                  'Reserve',
+                  'Release',
+                  'Increase',
+                  'Decrease',
+                  'Transfer',
+                  'Reverse',
+                  'Return',
+                  'Activate',
+                  'Deactivate',
+                ];
+                track k
+              ) {
+                <option>{{ k }}</option>
+              }
+            </select></label
+          >
+          @if (stockForm.value.kind === 'Create') {
+            <label>SKU<input required formControlName="sku" /></label
+            ><label>Warehouse<input required formControlName="warehouse" /></label>
+            <label>Unit<input required formControlName="unit" /></label
+            ><label
+              >Price INR<input required type="number" min="0" step="0.01" formControlName="price"
+            /></label>
+            <label>Tax class<input required formControlName="taxClass" /></label
+            ><label
+              >Reorder at<input required type="number" min="0" formControlName="threshold"
+            /></label>
+          } @else {
+            <label
+              >Source<select required formControlName="stockId">
+                @for (i of book.items; track i.id) {
+                  <option [value]="i.id">{{ i.warehouse }} · {{ i.sku }}</option>
+                }
+              </select></label
+            >
+            <label>Units<input type="number" min="1" formControlName="quantity" /></label>
+            <label>Supplier reference or reason<input formControlName="reason" /></label>
+            @if (['Reserve', 'Release'].includes(stockForm.controls.kind.value)) {
+              <label
+                >Ticket in current queue<select required formControlName="ticketId">
+                  @for (t of tickets(); track t.id) {
+                    <option [value]="t.id">{{ t.reference }}</option>
+                  }
+                </select></label
+              >
+              @if (stockForm.value.kind === 'Reserve') {
+                <label
+                  >Review by (UTC)<input required type="datetime-local" formControlName="reviewAt"
+                /></label>
+              }
+            }
+            @if (stockForm.value.kind === 'Transfer') {
+              <label
+                >Destination<select required formControlName="target">
+                  @for (i of book.items; track i.id) {
+                    <option [value]="i.id">{{ i.warehouse }} · {{ i.sku }}</option>
+                  }
+                </select></label
+              >
+            }
+            @if (['Return', 'Reverse'].includes(stockForm.controls.kind.value)) {
+              <label
+                >Original movement<select required formControlName="target">
+                  @for (m of book.ledger; track m.id) {
+                    <option [value]="m.id">{{ m.kind }} · {{ m.reason }} · {{ m.units }}</option>
+                  }
+                </select></label
+              >
+            }
+          }
+          <button [disabled]="stockForm.invalid">Record operation</button>
+        </form>
+        <details>
+          <summary>Movements</summary>
+          @for (m of book.ledger; track m.id) {
+            <p>{{ m.kind }} · {{ m.reason }} · {{ m.units }} units · {{ m.held }} held</p>
+          }
+        </details>
+      }
+    </details>
+  </section>
+  <section>
     <small>SERVICE DESK</small>
     <h2>Customer intake</h2>
     <details>

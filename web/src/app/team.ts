@@ -1,3 +1,4 @@
+import { Allocation } from './api/models';
 import { readPhoto } from './photo';
 import { Inbox } from './inbox';
 import { Component, inject, input, output, signal, OnInit } from '@angular/core';
@@ -135,6 +136,27 @@ export class Team implements OnInit {
   readonly directory = signal<Technician[]>([]);
   readonly records = signal<Attendance[]>([]);
   readonly agenda = signal<FieldVisit[]>([]);
+  readonly allocated = signal<Allocation[]>([]);
+  readonly allocationVisit = signal('');
+  allocations(id: string) {
+    this.run(async () => {
+      this.allocated.set([]);
+      this.allocationVisit.set(id);
+      this.allocated.set(await this.get<Allocation[]>('me/visits/' + id + '/parts'));
+    });
+  }
+  consume(id: string, item: string, quantity: number) {
+    this.run(async () => {
+      await this.write('visits/' + id + '/consumptions', {
+        kind: 'Consume',
+        stockId: item,
+        quantity,
+        reason: 'Installed',
+      });
+      this.allocated.set([]);
+      this.allocationVisit.set('');
+    });
+  }
   readonly followups = signal<FollowUp[]>([]);
   resume(row: FollowUp, note: string) {
     if (!note.trim()) {

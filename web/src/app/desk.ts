@@ -1,3 +1,4 @@
+import { StockBook } from './api/models';
 import { DownloadGrant } from './api/models';
 import { readPhoto } from './photo';
 import { Component, inject, input, output, signal, OnInit } from '@angular/core';
@@ -133,6 +134,58 @@ export class Desk implements OnInit {
   readonly changed = output<boolean>();
   readonly updated = output<void>();
   private fb = inject(FormBuilder).nonNullable;
+  readonly stock = signal<StockBook | null>(null);
+  readonly stockForm = this.fb.group({
+    kind: 'Create',
+    sku: '',
+    warehouse: '',
+    unit: '',
+    price: 0,
+    taxClass: '',
+    threshold: 0,
+    stockId: '',
+    target: '',
+    quantity: 1,
+    reason: '',
+    ticketId: '',
+    reviewAt: '',
+  });
+  loadStock() {
+    this.run(async () => {
+      this.stock.set(null);
+      this.stock.set(await this.get<StockBook>('stock'));
+    });
+  }
+  saveStock() {
+    this.run(async () => {
+      const f = this.stockForm.getRawValue();
+      const item = this.stock()?.items.find((i) => i.id === f.stockId);
+      const body = {
+        ...f,
+        version: item?.version,
+        stockId: f.stockId || null,
+        ticketId: f.ticketId || null,
+        target: f.target || null,
+        reviewAt: f.reviewAt ? new Date(f.reviewAt + 'Z').toISOString() : null,
+      };
+      await this.post('stock', body);
+      this.stockForm.reset();
+      this.stock.set(await this.get<StockBook>('stock'));
+    });
+  }
+  overdue(id: string) {
+    const held = new Map<string, number>();
+    const ledger = this.stock()?.ledger.filter((m) => m.stockId === id) ?? [];
+    for (const m of ledger)
+      if (m.ticketId) held.set(m.ticketId, (held.get(m.ticketId) ?? 0) + Number(m.held));
+    return ledger.some(
+      (m) =>
+        m.ticketId &&
+        Number(held.get(m.ticketId)) > 0 &&
+        m.reviewAt &&
+        Date.parse(m.reviewAt) < Date.now(),
+    );
+  }
   private http = inject(HttpClient);
   private keys = new Map<string, string>();
   readonly busy = signal(false);
@@ -266,6 +319,7 @@ export class Desk implements OnInit {
       const code = e instanceof HttpErrorResponse ? e.status : 0;
       if (code === 401 || code === 403) {
         this.customers.set([]);
+        this.stock.set(null);
         this.metrics.set(null);
         this.report.set(null);
         this.csv = '';

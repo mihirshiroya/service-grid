@@ -6,6 +6,14 @@ public sealed class CompanyWorker(NpgsqlDataSource database, IConfiguration conf
 {
     private async Task Sweep(Guid tenant, CancellationToken ct)
     {
+        if (config.GetValue<bool>($"Inventory:{tenant}:Enabled"))
+        {
+            await using var conn = await database.OpenConnectionAsync(ct);
+            await using var scope = await Scope(conn, tenant, ct);
+            await using var reconcile = new NpgsqlCommand("SELECT reconcile_stock()", conn, scope);
+            if (await reconcile.ExecuteScalarAsync(ct) is int count && count > 0) logger.LogError("Inventory discrepancy in {Count} bins", count);
+            await scope.CommitAsync(ct);
+        }
         var root = config["Evidence:Root"];
         if (string.IsNullOrWhiteSpace(root) || !Path.IsPathFullyQualified(root)) return;
         var directory = Path.Combine(root, tenant.ToString("N"));
