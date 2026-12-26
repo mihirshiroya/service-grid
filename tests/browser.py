@@ -30,6 +30,8 @@ with sync_playwright() as playwright:
         path = route.request.url.split("/api/v1/")[1]
         if path == "workspace":
             route.fulfill(json={"companies": companies, "selected": selected[0]})
+        elif path == "me/visits":
+            route.fulfill(json=[dict(id="field",startsAt="2026-06-01T04:00:00Z",endsAt="2026-06-01T05:00:00Z",status="Booked",address="North Road",details=dict(contact="Maya",phone="123",issue="Leaking AC"),parts="Valve",instructions="Side entrance")])
         elif path in ("attendance", "attendance/me"):
             route.fulfill(json={"timezone":"Asia/Kolkata","records":punches})
         elif path == "attendance/review":
@@ -180,6 +182,7 @@ with sync_playwright() as playwright:
     expect(page.get_by_text("orchid-only", exact=False)).to_have_count(0)
     expect(subject).to_have_count(0)
     expect(team.get_by_text("Check availability")).to_have_count(0)
+    expect(team.get_by_text("Side entrance")).to_be_visible()
     team.get_by_role("button",name="Clock in").click()
     expect(team).to_contain_text("On shift since 2026-01-03 02:00:00")
     team.get_by_role("button",name="Clock out").click()

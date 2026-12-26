@@ -33,6 +33,8 @@ export class Dispatch implements OnInit, OnDestroy {
   readonly form = this.fb.group({
     technicianId: ['', Validators.required],
     area: ['', Validators.required],
+    parts: '',
+    instructions: '',
     start: ['', Validators.required],
   });
   private retry?: { fingerprint: string; key: string };
@@ -139,6 +141,8 @@ export class Dispatch implements OnInit, OnDestroy {
     this.form.reset({
       technicianId: tech ?? job.visit?.technicianId ?? '',
       area: job.visit?.area ?? '',
+      parts: job.visit?.parts ?? '',
+      instructions: job.visit?.instructions ?? '',
       start: day ? day + 'T' + (previous.slice(11) || '09:00') : previous,
     });
     setTimeout(() => document.getElementById('dispatch-area')?.focus());
@@ -187,6 +191,8 @@ export class Dispatch implements OnInit, OnDestroy {
         startsAt,
         endsAt,
         area: fields.area.trim(),
+        parts: fields.parts,
+        instructions: fields.instructions,
         ticketVersion: job.ticketVersion,
         visitVersion: job.visit?.version,
       };

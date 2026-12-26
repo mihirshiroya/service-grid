@@ -4,6 +4,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import {
   Attendance,
+  FieldVisit,
   AttendanceView,
   AttendanceReview,
   Availability,
@@ -58,6 +59,7 @@ export class Team implements OnInit {
   readonly zone = signal('');
   readonly directory = signal<Technician[]>([]);
   readonly records = signal<Attendance[]>([]);
+  readonly agenda = signal<FieldVisit[]>([]);
   readonly review = signal<AttendanceReview | null>(null);
   readonly editing = signal<Technician | null>(null);
   readonly correcting = signal<Attendance | MissedShift | null>(null);
@@ -131,6 +133,10 @@ export class Team implements OnInit {
     );
     this.records.set(attendance.records);
     this.zone.set(attendance.timezone);
+    if (this.personal()) {
+      this.agenda.set([]);
+      this.agenda.set(await this.get<FieldVisit[]>('me/visits'));
+    }
     if (!this.personal()) {
       this.directory.set((await this.get<DirectoryView>('technicians')).staff);
       this.review.set(await this.get<AttendanceReview>('attendance/review'));
@@ -147,6 +153,7 @@ export class Team implements OnInit {
         if ([401, 403].includes(e.status)) {
           this.directory.set([]);
           this.records.set([]);
+          this.agenda.set([]);
           this.review.set(null);
           this.editing.set(null);
           this.correcting.set(null);

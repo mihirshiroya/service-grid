@@ -4,6 +4,8 @@
 export interface Booking {
   area: string;
   endsAt: string;
+  instructions?: string | null;
+  parts?: string | null;
   startsAt: string;
   technicianId: string;
   ticketVersion: number | string;

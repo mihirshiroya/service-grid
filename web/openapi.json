@@ -1128,7 +1128,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/Visit"
+                    "$ref": "#/components/schemas/FieldVisit"
                   }
                 }
               }
@@ -1551,6 +1551,18 @@
               "string"
             ],
             "format": "int64"
+          },
+          "parts": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instructions": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -1923,6 +1935,113 @@
               "string"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "FieldContact": {
+        "required": [
+          "visitId",
+          "contact",
+          "phone",
+          "email",
+          "issue"
+        ],
+        "type": "object",
+        "properties": {
+          "visitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contact": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "issue": {
+            "type": "string"
+          }
+        }
+      },
+      "FieldVisit": {
+        "required": [
+          "tenantId",
+          "bufferMinutes",
+          "id",
+          "ticketId",
+          "technicianId",
+          "startsAt",
+          "endsAt",
+          "status",
+          "version",
+          "address",
+          "area",
+          "parts",
+          "instructions",
+          "details"
+        ],
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bufferMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ticketId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "technicianId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "address": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "parts": {
+            "type": "string"
+          },
+          "instructions": {
+            "type": "string"
+          },
+          "details": {
+            "$ref": "#/components/schemas/FieldContact"
           }
         }
       },
@@ -2687,6 +2806,14 @@
               "null",
               "string"
             ]
+          },
+          "parts": {
+            "type": "string",
+            "default": ""
+          },
+          "instructions": {
+            "type": "string",
+            "default": ""
           },
           "busyUntil": {
             "type": "string",

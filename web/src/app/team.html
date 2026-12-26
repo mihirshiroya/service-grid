@@ -14,6 +14,20 @@
     @if (personal()) {
       <p>{{ open ? 'On shift since ' + time(open.punchedIn) : 'Clocked out' }}</p>
       <button (click)="punch()">{{ open ? 'Clock out' : 'Clock in' }}</button>
+      <h2>My visits</h2>
+      @for (v of agenda(); track v.id) {
+        <article>
+          <h3>{{ time(v.startsAt) }} – {{ time(v.endsAt).slice(11) }} · {{ v.status }}</h3>
+          <p>{{ v.address }} · {{ v.details.contact }} {{ v.details.phone || v.details.email }}</p>
+          <strong>{{ v.details.issue }}</strong>
+          <p>Parts · {{ v.parts || 'None listed' }}</p>
+          <p>{{ v.instructions }}</p>
+        </article>
+      } @empty {
+        @if (!busy() && !message()) {
+          <p>No visits assigned.</p>
+        }
+      }
     } @else {
       <details>
         <summary>Profiles, shifts and leave</summary>

@@ -19,8 +19,14 @@ public static partial class Desk
         api.MapPatch("/visits/{id:guid}", Move).WithName("MoveVisit")
             .WithMetadata(new BookingOperation("MoveVisit", true)).Produces<Confirmation>().ProducesProblem(409).Produces(412);
         api.MapGet("/me/visits", async (DeskDb db, CancellationToken ct) =>
-            await db.Set<Visit>().Where(v => v.TechnicianId == db.Actor && v.ReassignReason == null && v.Status == "Booked")
-            .OrderBy(v => v.StartsAt).ToArrayAsync(ct)).WithName("AssignedVisits").WithMetadata(new PersonalAttendance());
+            await (from v in db.Set<Visit>()
+                   join d in db.Database.SqlQueryRaw<FieldContact>("""
+                       SELECT visit_id AS "VisitId", contact AS "Contact", phone AS "Phone", email AS "Email", issue AS "Issue" FROM field_contacts()
+                       """) on v.Id equals d.VisitId
+                   where v.TechnicianId == db.Actor && v.ReassignReason == null
+                   orderby v.StartsAt, v.Id
+                   select new FieldVisit(v.TenantId, v.BufferMinutes, v.Id, v.TicketId, v.TechnicianId, v.StartsAt, v.EndsAt, v.Status, v.Version, v.Address, v.Area, v.Parts, v.Instructions, d))
+                   .ToArrayAsync(ct)).Produces<FieldVisit[]>().WithName("AssignedVisits").WithMetadata(new PersonalAttendance());
     }
 
     private static Task LockTechnician(DeskDb db, Guid employee, CancellationToken ct) =>
@@ -84,7 +90,7 @@ public static partial class Desk
             return Results.Problem(statusCode: 409, title: "Ticket is not ready for this booking.");
         var start = input.StartsAt.ToUniversalTime();
         var end = input.EndsAt.ToUniversalTime();
-        if (start < DateTimeOffset.UtcNow || end.Year >= 9999 || start.Ticks % 10 != 0 ||
+        if (input.Parts?.Length > 1000 || input.Instructions?.Length > 2000 || start < DateTimeOffset.UtcNow || end.Year >= 9999 || start.Ticks % 10 != 0 ||
             end - start != TimeSpan.FromMinutes(ticket.Duration) || string.IsNullOrWhiteSpace(input.Area) || input.Area.Length > 100)
             return Results.BadRequest();
 
@@ -107,7 +113,7 @@ public static partial class Desk
                 return Results.Problem(statusCode: 409, title: capacity.Reason ?? "Outside eligible hours.");
         }
         var visit = new Visit(ticket.TenantId, previous?.Id ?? Guid.NewGuid(), ticket.Id, tech.Employee, start, end,
-            Buffer(config), input.Area.Trim(), ticket.Address, "Booked", (previous?.Version ?? 0) + 1, null);
+            Buffer(config), input.Area.Trim(), ticket.Address, "Booked", (previous?.Version ?? 0) + 1, null, input.Parts ?? previous?.Parts ?? "", input.Instructions ?? previous?.Instructions ?? "");
         if (previous is null) db.Add(visit);
         else db.Entry(previous).CurrentValues.SetValues(visit);
         var updated = ticket with { State = "Scheduled", Version = ticket.Version + 1 };

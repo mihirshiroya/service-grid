@@ -25,6 +25,8 @@ export type { DispatchBoard } from './models/dispatch-board';
 export type { DispatchStaff } from './models/dispatch-staff';
 export type { Employee } from './models/employee';
 export type { Entry } from './models/entry';
+export type { FieldContact } from './models/field-contact';
+export type { FieldVisit } from './models/field-visit';
 export type { Intake } from './models/intake';
 export type { Invite } from './models/invite';
 export type { MembershipView } from './models/membership-view';

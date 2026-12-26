@@ -57,3 +57,7 @@ Proceed with capacity and attendance while previous verification items remain op
 ## Step 07 dispatch
 
 The dispatcher supplies the service area at booking because existing site records have no area. Revalidate all comma-separated ticket skills and the area. Use a trailing travel buffer of zero minutes by default, set by Scheduling__BufferMinutes (0–240) and captured at booking or reschedule. Use the ticket duration for the visit. Leave and loss of technician membership flag affected bookings for manager review without freeing their slots until reassigned.
+
+## Step 08 field work
+
+D15 — Select Azure Communication Services Email for the pilot, pending sender registration and live verification. Local tests use synthetic addresses only. Keep dispatch instructions and parts separate from private ticket notes. Expose customer contact only during active assignments.

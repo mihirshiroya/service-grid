@@ -12,7 +12,7 @@ Requires: Step 7; D10, D12, D15
 
 ## Tasks
 
-- [ ] **S08-T1** Mobile agenda GET /me/visits with address, contact, issue, parts, instructions.
+- [x] **S08-T1** Mobile agenda GET /me/visits with address, contact, issue, parts, instructions.
 - [ ] **S08-T2** Visit transitions with timestamps; follow-up sets ticket to Waiting; final completion proposes resolution.
 - [ ] **S08-T3** Work summary, labour minutes, parts (per D10), photos; reason for no access or missing sign-off.
 - [ ] **S08-T4** Attendance punches from mobile (POST /attendance/punches).

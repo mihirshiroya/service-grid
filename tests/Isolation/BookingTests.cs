@@ -109,6 +109,10 @@ public partial class SessionsTest
             Assert.Equal(HttpStatusCode.Conflict, (await manager.PatchAsJsonAsync(url, move)).StatusCode);
             Assert.Equal(source, await manager.GetFromJsonAsync<Visit>(url));
         }
+        var detail = (await original.GetFromJsonAsync<FieldVisit[]>(Agenda))!.First();
+        Assert.Equal("Maya", detail.Details.Contact);
+        Assert.Equal("Leak", detail.Details.Issue);
+        Assert.DoesNotContain("Office", await original.GetStringAsync(Agenda));
         var saved = await original.GetFromJsonAsync<Visit[]>(Agenda);
         Assert.Equal(20, saved!.Length);
         Assert.Equal(visit, saved[0]);
@@ -172,7 +176,7 @@ public partial class SessionsTest
         {
             var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var ready = 0;
-            async Task<bool> Attempt(Npgsql.NpgsqlConnection conn)
+            async Task<bool> Attempt(Npgsql.NpgsqlConnection conn, bool retry = false)
             {
                 await using var tx = await conn.BeginTransactionAsync();
                 await using var scope = new Npgsql.NpgsqlCommand("""
@@ -190,13 +194,20 @@ public partial class SessionsTest
                 cmd.Parameters.AddWithValue(tech);
                 cmd.Parameters.AddWithValue(first.AddDays(i));
                 cmd.Parameters.AddWithValue(first.AddDays(i).AddHours(1));
-                if (Interlocked.Increment(ref ready) == 2) gate.SetResult();
+                if (!retry && Interlocked.Increment(ref ready) == 2) gate.SetResult();
                 await gate.Task.WaitAsync(TimeSpan.FromSeconds(10));
                 try
                 {
                     await cmd.ExecuteNonQueryAsync();
                     await tx.CommitAsync();
                     return true;
+                }
+                // Concurrent GiST checks can deadlock. Retry the identical interval and
+                // still require a named exclusion violation for the losing transaction.
+                catch (Npgsql.PostgresException ex) when (!retry && ex.SqlState == "40P01")
+                {
+                    await tx.RollbackAsync();
+                    return await Attempt(conn, true);
                 }
                 catch (Npgsql.PostgresException ex) when (ex.SqlState == "23P01" && ex.ConstraintName == "visit_no_overlap")
                 {

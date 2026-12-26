@@ -8,6 +8,8 @@ export interface Visit {
   busyUntil?: string;
   endsAt: string;
   id: string;
+  instructions?: string;
+  parts?: string;
   reassignReason: string | null;
   startsAt: string;
   status: string;

@@ -7,7 +7,7 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { Visit } from '../../models/visit';
+import { FieldVisit } from '../../models/field-visit';
 
 export interface AssignedVisits$Params {}
 
@@ -16,7 +16,7 @@ export function assignedVisits(
   rootUrl: string,
   params?: AssignedVisits$Params,
   context?: HttpContext,
-): Observable<StrictHttpResponse<Array<Visit>>> {
+): Observable<StrictHttpResponse<Array<FieldVisit>>> {
   const rb = new RequestBuilder(rootUrl, assignedVisits.PATH, 'get');
   if (params) {
   }
@@ -24,7 +24,7 @@ export function assignedVisits(
   return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<Array<Visit>>;
+      return r as StrictHttpResponse<Array<FieldVisit>>;
     }),
   );
 }

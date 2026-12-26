@@ -121,6 +121,10 @@
                 maxlength="100"
                 (input)="options.set([])"
             /></label>
+            <label>Parts to bring<input formControlName="parts" maxlength="1000" /></label>
+            <label
+              >Field instructions<input formControlName="instructions" maxlength="2000"
+            /></label>
             <label>Visit start<input type="datetime-local" formControlName="start" /></label>
             <label
               >Assign technician<select formControlName="technicianId">
