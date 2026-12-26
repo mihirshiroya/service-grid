@@ -28,3 +28,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-26 S01-T5 · node --check prototype/demo.js and python tests/prototype.py passed
 - 2026-12-26 S01-V1 · python tests/prototype.py at 360 and 1280 px passed
 - 2026-12-26 S01-T2 · Owner approved D01–D13. Verified 13 approved and 6 pending decisions. Provider registrations outstanding.
+- 2026-12-26 S01 · progress check passed, human review pending

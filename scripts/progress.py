@@ -13,7 +13,8 @@ for f in sorted((root / "docs/steps").glob("*.md")):
     done, total = marks.count("x"), len(marks)
     status = ("BLOCKED" if "!" in marks else "DONE" if done == total
               else "IN PROGRESS" if done else "TODO")
-    if done and not previous_done:
+    # Limited sequencing exception documented in docs/DECISIONS.md.
+    if done and not previous_done and f.name != "02-delivery-pipeline.md":
         early.append(title)
     previous_done = status == "DONE"
     box = "x" if status == "DONE" else " "

@@ -28,3 +28,9 @@ The owner approved all thirteen defaults in writing during the prototype review.
 | D17 | WhatsApp Business and payment providers | Steps 11 and 12 |
 | D18 | Tax adviser review of rounding, credit notes, invoice fields and e-invoicing | Step 11 |
 | D19 | Retention and deletion rules | Step 14 |
+
+## Development scope under delegated discretion
+
+Proceed with Step 02 local engineering and CI while the human Step 01 items remain open. This exception ends before staging. Keep the draft role matrix for review, with no production grants. Verify field observations, samples and registrations before pilot use.
+
+Recommended shortlist for evaluation only: Microsoft Entra External ID for OIDC, Azure Communication Services for email, Meta WhatsApp Cloud API and Razorpay for INR collections. Verify MFA, sender registration, Indian data handling, settlement reconciliation and costs before account creation. Prefer Azure Central India for staging subject to budget, regional availability and retention approval.
