@@ -1,0 +1,133 @@
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text.Json;
+using CRM;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.EntityFrameworkCore;
+
+public record DeskRequest(Guid TenantId, Guid Id, Guid Actor, string Fingerprint, Guid ResultId);
+
+public sealed partial class DeskDb(DbContextOptions<DeskDb> options) : DbContext(options)
+{
+    public Guid? Tenant { get; set; }
+    public Guid Actor { get; set; }
+    public DbSet<Customer> Customers => Set<Customer>();
+    public DbSet<Site> Sites => Set<Site>();
+
+    protected override void OnModelCreating(ModelBuilder model)
+    {
+        Map<Customer>(model, "customers");
+        Map<Site>(model, "sites");
+        Map<DeskRequest>(model, "desk_requests");
+        MapTickets(model);
+    }
+
+    partial void MapTickets(ModelBuilder model);
+
+    private void Map<T>(ModelBuilder model, string table) where T : class
+    {
+        var entity = model.Entity<T>().ToTable(table);
+        entity.HasKey("TenantId", "Id");
+        entity.HasQueryFilter(row => EF.Property<Guid>(row, "TenantId") == Tenant);
+        foreach (var property in entity.Metadata.GetProperties())
+            property.SetColumnName(JsonNamingPolicy.SnakeCaseLower.ConvertName(property.Name));
+    }
+}
+
+public static partial class Desk
+{
+    public static void MapDesk(this WebApplication app)
+    {
+        var api = app.MapGroup("/api/v1").RequireAuthorization().AddEndpointFilter(Authorize);
+        api.MapPost("/customers", CreateCustomer).WithName("CreateCustomer").Produces<Receipt>();
+        api.MapGet("/customers", Search).WithName("FindCustomers");
+        MapTicketRoutes(api);
+    }
+
+    static partial void MapTicketRoutes(RouteGroupBuilder api);
+
+    private static async ValueTask<object?> Authorize(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next)
+    {
+        var ctx = invocation.HttpContext;
+        var ct = ctx.RequestAborted;
+        ctx.Response.Headers.CacheControl = "no-store";
+        if (!Guid.TryParse(ctx.User.FindFirstValue("company"), out var tenant) ||
+            !ctx.User.HasClaim("amr", "mfa")) return Results.Forbid();
+        if (ctx.Request.Headers.TryGetValue("X-Company-ID", out var expected) && expected.ToString() != tenant.ToString())
+            return Results.Conflict();
+        var write = !HttpMethods.IsGet(ctx.Request.Method);
+        if (write && !await ctx.RequestServices.GetRequiredService<IAntiforgery>().IsRequestValidAsync(ctx))
+            return Results.BadRequest();
+
+        var db = ctx.RequestServices.GetRequiredService<DeskDb>();
+        db.Tenant = tenant;
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            SELECT set_config('app.issuer',{ctx.User.FindFirstValue("iss")!},true),
+                   set_config('app.subject',{ctx.User.FindFirstValue("sub")!},true),
+                   set_config('app.tenant_id',{tenant.ToString()},true),
+                   set_config('app.lookup','off',true)
+            """, ct);
+        if (write)
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({tenant.ToString()},0))", ct);
+        db.Actor = await db.Database.SqlQueryRaw<Guid>("""
+            SELECT id AS "Value" FROM memberships WHERE active AND role IN ('Administrator','Manager')
+            """).SingleOrDefaultAsync(ct);
+        if (db.Actor == Guid.Empty) return Results.Forbid();
+
+        Guid key = default;
+        var fingerprint = "";
+        if (write)
+        {
+            if (!Guid.TryParse(ctx.Request.Headers["Idempotency-Key"], out key) || key == Guid.Empty)
+                return Results.BadRequest();
+            var payload = invocation.Arguments.Where(a => a is not DeskDb and not CancellationToken and not HttpContext);
+            fingerprint = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(
+                new { ctx.Request.Method, Path = ctx.Request.Path.Value, payload })));
+            var previous = await db.Set<DeskRequest>().SingleOrDefaultAsync(r => r.Id == key, ct);
+            if (previous != null)
+                return previous.Actor == db.Actor && previous.Fingerprint == fingerprint
+                    ? Results.Ok(new Receipt(previous.ResultId)) : Results.Conflict();
+        }
+        var result = await next(invocation);
+        if (write && result is IValueHttpResult { Value: Receipt receipt })
+        {
+            db.Add(new DeskRequest(tenant, key, db.Actor, fingerprint, receipt.Id));
+            await db.SaveChangesAsync(ct);
+            var action = ctx.GetEndpoint()!.Metadata.GetMetadata<IEndpointNameMetadata>()!.EndpointName;
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT desk_event({action},{receipt.Id})", ct);
+        }
+        await tx.CommitAsync(ct);
+        return result;
+    }
+
+    private static async Task<IResult> CreateCustomer(CustomerInput input, DeskDb db, CancellationToken ct)
+    {
+        if (!input.Valid()) return Results.BadRequest();
+        var phone = CustomerInput.Digits(input.Phone);
+        var email = input.Email.Trim().ToLowerInvariant();
+        if (!input.ConfirmDuplicate && await db.Customers.AnyAsync(c =>
+            (phone != "" && c.Phone == phone) || (email != "" && c.Email == email), ct))
+            return Results.Problem(statusCode: 409, title: "Matching contact exists. Confirm to share contact details.");
+        var tenant = db.Tenant!.Value;
+        var id = Guid.NewGuid();
+        db.Add(new Customer(tenant, id, input.Name.Trim(), input.Contact.Trim(), phone, email,
+            input.Preference, input.Billing.Trim(), false, 1));
+        await db.SaveChangesAsync(ct);
+        foreach (var s in input.Sites)
+            db.Add(new Site(tenant, Guid.NewGuid(), id, s.Name.Trim(), s.Address.Trim(), 1));
+        return Results.Ok(new Receipt(id));
+    }
+
+    private static async Task<CustomerView[]> Search(string? query, DeskDb db, CancellationToken ct)
+    {
+        var term = query?.Trim().ToLowerInvariant() ?? "";
+        var digits = CustomerInput.Digits(term);
+        var rows = await db.Customers.Where(c => c.Name.ToLower().Contains(term) ||
+            c.Email.Contains(term) || (digits != "" && c.Phone.Contains(digits)))
+            .OrderBy(c => c.Name).ThenBy(c => c.Id).Take(50).ToArrayAsync(ct);
+        var ids = rows.Select(c => c.Id).ToArray();
+        var sites = await db.Sites.Where(s => ids.Contains(s.CustomerId)).OrderBy(s => s.Name).ToArrayAsync(ct);
+        return rows.Select(c => new CustomerView(c, sites.Where(s => s.CustomerId == c.Id).ToArray())).ToArray();
+    }
+}

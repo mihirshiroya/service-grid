@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
-public class SessionsTest : IClassFixture<WebApplicationFactory<Program>>
+public partial class SessionsTest : IClassFixture<WebApplicationFactory<Program>>
 {
     private readonly WebApplicationFactory<Program> factory;
     public SessionsTest(WebApplicationFactory<Program> factory) => this.factory = factory;

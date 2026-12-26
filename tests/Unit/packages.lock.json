@@ -198,6 +198,9 @@
           "xunit.extensibility.core": "[2.9.3]"
         }
       },
+      "service": {
+        "type": "Project"
+      },
       "tenancy": {
         "type": "Project",
         "dependencies": {

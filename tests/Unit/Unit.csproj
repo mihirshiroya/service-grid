@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Tenancy\Tenancy.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Service\Service.csproj" />
   </ItemGroup>
 
 </Project>

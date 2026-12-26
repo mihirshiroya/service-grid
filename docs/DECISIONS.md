@@ -43,3 +43,7 @@ D14 — Use Microsoft Entra External ID via tenant-specific OIDC discovery. Requ
 ## Step 04 local implementation
 
 Proceed locally under the owner's direction while prior external verification remains open. Require MFA to create companies and manage staff. Use Asia/Kolkata and empty hours and holiday calendars until the administrator configures them. Bind invitations to the OIDC issuer and exact subject. No provider registrations, deployments or messages are authorized by this exception.
+
+## Step 05 local implementation
+
+The owner directed local customer and ticket intake work to proceed while prior gates remain pending. Keep dispatch and external delivery out of scope. Administrators and managers with verified MFA can use the desk. Require a site at intake so the recorded address is unambiguous. Treat Indian ten-digit local numbers and +91 equivalents as the same contact. Preserve international prefixes on other numbers.

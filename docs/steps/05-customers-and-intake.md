@@ -12,7 +12,7 @@ Requires: Step 4; D06–D08, D11, D13
 
 ## Tasks
 
-- [ ] **S05-T1** Customer with contact, channel preferences, billing address and multiple named sites; one contact method required, and a site before dispatch.
+- [x] **S05-T1** Customer with contact, channel preferences, billing address and multiple named sites; one contact method required, and a site before dispatch.
 - [ ] **S05-T2** Search by name, normalized phone, email or ticket number (GET /customers?query=).
 - [ ] **S05-T3** Duplicate contact warning with confirm; archive only when no active work.
 - [ ] **S05-T4** Ticket: channel, site, issue, category, priority, skills, duration, owner, photos; per-company reference safe under concurrency.

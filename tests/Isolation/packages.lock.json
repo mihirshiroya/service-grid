@@ -486,11 +486,19 @@
       "api": {
         "type": "Project",
         "dependencies": {
+          "CRM": "[1.0.0, )",
           "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[10.0.16, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.16, )",
           "Microsoft.Bcl.Cryptography": "[10.0.16, )",
+          "Service": "[1.0.0, )",
           "Tenancy": "[1.0.0, )"
         }
+      },
+      "crm": {
+        "type": "Project"
+      },
+      "service": {
+        "type": "Project"
       },
       "tenancy": {
         "type": "Project",

@@ -114,6 +114,12 @@
           "Microsoft.IdentityModel.Tokens": "8.19.2"
         }
       },
+      "crm": {
+        "type": "Project"
+      },
+      "service": {
+        "type": "Project"
+      },
       "tenancy": {
         "type": "Project",
         "dependencies": {

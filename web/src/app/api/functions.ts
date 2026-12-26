@@ -29,3 +29,7 @@ export type { AcceptInvitation$Params as AcceptInvitation$Params } from './fn/ap
 export { acceptInvitation as acceptInvitation } from './fn/api/accept-invitation';
 export type { CreateCompany$Params as CreateCompany$Params } from './fn/api/create-company';
 export { createCompany as createCompany } from './fn/api/create-company';
+export type { FindCustomers$Params as FindCustomers$Params } from './fn/desk/find-customers';
+export { findCustomers as findCustomers } from './fn/desk/find-customers';
+export type { CreateCustomer$Params as CreateCustomer$Params } from './fn/desk/create-customer';
+export { createCustomer as createCustomer } from './fn/desk/create-customer';
