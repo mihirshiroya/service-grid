@@ -2,7 +2,7 @@ import { Component, inject, input, output, signal, OnInit } from '@angular/core'
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { CustomerView, Ticket, Receipt, Entry, Delivery } from './api/models';
+import { CustomerView, Ticket, Receipt, Entry, Delivery, ImportReport } from './api/models';
 
 @Component({
   selector: 'app-desk',
@@ -11,6 +11,57 @@ import { CustomerView, Ticket, Receipt, Entry, Delivery } from './api/models';
   styleUrl: './desk.css',
 })
 export class Desk implements OnInit {
+  readonly report = signal<ImportReport | null>(null);
+  readonly imported = signal(0);
+  private csv = '';
+  previewFile(input: HTMLInputElement) {
+    this.report.set(null);
+    this.imported.set(0);
+    this.csv = '';
+    const file = input.files?.[0];
+    if (!file) return;
+    if (file.size > 1000000) {
+      this.error.set('Choose a CSV under 1 MB.');
+      return;
+    }
+    this.run(async () => {
+      const csv = await file.text();
+      const { token } = await this.get<{ token: string }>('session/csrf');
+      const report = await firstValueFrom(
+        this.http.post<ImportReport>(
+          '/api/v1/imports/customers/preview',
+          { csv },
+          {
+            headers: {
+              ...this.headers(),
+              'X-CSRF-TOKEN': token,
+              'Idempotency-Key': crypto.randomUUID(),
+            },
+          },
+        ),
+      );
+      this.csv = csv;
+      this.report.set(report);
+    });
+  }
+  applyFile(input: HTMLInputElement) {
+    const report = this.report();
+    if (!report || report.total !== report.ready) return;
+    this.run(async () => {
+      try {
+        await this.post('imports/customers', { csv: this.csv });
+      } catch (e) {
+        if (e instanceof HttpErrorResponse && e.status === 409 && e.error?.rows)
+          this.report.set(e.error);
+        throw e;
+      }
+      this.imported.set(Number(report.total));
+      this.report.set(null);
+      this.csv = '';
+      input.value = '';
+      await this.search();
+    });
+  }
   deadline(t: Ticket) {
     const zone = JSON.parse(t.policy).calendar.Timezone;
     return (
@@ -123,6 +174,8 @@ export class Desk implements OnInit {
       const code = e instanceof HttpErrorResponse ? e.status : 0;
       if (code === 401 || code === 403) {
         this.customers.set([]);
+        this.report.set(null);
+        this.csv = '';
         this.selected.set(null);
         this.tickets.set([]);
         this.detail.set(null);
@@ -138,7 +191,9 @@ export class Desk implements OnInit {
       );
     } finally {
       this.busy.set(false);
-      this.changed.emit(this.customer.dirty || this.intake.dirty || this.note.dirty);
+      this.changed.emit(
+        !!this.report() || this.customer.dirty || this.intake.dirty || this.note.dirty,
+      );
     }
   }
   async refresh() {

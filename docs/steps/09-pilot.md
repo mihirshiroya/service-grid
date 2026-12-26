@@ -12,7 +12,7 @@ Requires: Step 8
 
 ## Tasks
 
-- [ ] **S09-T1** CSV import with source ID mapping, row validation, duplicate report, reconciliation counts and dry run.
+- [x] **S09-T1** CSV import with source ID mapping, row validation, duplicate report, reconciliation counts and dry run.
 - [ ] **S09-T2** Monitoring, backups and a tested restore before any real data.
 - [ ] **S09-T3** [HUMAN] Record four weeks of baseline data; agree retention basics.
 - [ ] **S09-T4** [HUMAN] Train users; activate company 1, review incidents daily, then company 2.
@@ -20,7 +20,7 @@ Requires: Step 8
 
 ## Required tests
 
-- [ ] **S09-V1** Import dry run reconciles for each company.
+- [x] **S09-V1** Import dry run reconciles for each company.
 - [ ] **S09-V2** Isolation and booking suites pass on the release build.
 
 ## Exit gate

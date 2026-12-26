@@ -19,6 +19,7 @@ public sealed partial class DeskDb(DbContextOptions<DeskDb> options) : DbContext
     protected override void OnModelCreating(ModelBuilder model)
     {
         Map<Customer>(model, "customers");
+        Map<ImportSource>(model, "import_sources");
         Map<Site>(model, "sites");
         Map<DeskRequest>(model, "desk_requests");
         MapTickets(model);
@@ -56,6 +57,8 @@ public static partial class Desk
         MapAttendance(api);
         MapDispatch(api);
         MapEvidence(api);
+        api.MapPost("/imports/customers/preview", (ImportRequest input, DeskDb db, CancellationToken ct) => ImportCustomers(input, db, ct, false)).WithName("PreviewCustomers").Produces<ImportReport>();
+        api.MapPost("/imports/customers", (ImportRequest input, DeskDb db, CancellationToken ct) => ImportCustomers(input, db, ct, true)).WithName("ImportCustomers").Produces<Receipt>().Produces<ImportReport>(409);
         api.MapGet("/notifications", (long? after, DeskDb db, CancellationToken ct) => ReadInbox(db, after ?? 0, ct)).WithName("Notifications").WithMetadata(new PersonalAttendance()).Produces<Notice[]>();
         api.MapPatch("/sites/{id:guid}", EditSite).WithName("EditSite").Produces<Receipt>();
         api.MapPost("/customers/{id:guid}/archive", Archive).WithName("ArchiveCustomer").Produces<Receipt>();

@@ -71,3 +71,7 @@ Explicitly enroll pilot companies in the worker using Worker__Tenants__0, Worker
 Booking mail is disabled unless a company has explicit worker settings under Mail__<company-uuid>__Enabled, Host, Sender and Key (same prefix for each). Use a secret store. Never enable in local or automated tests. Provider registration and owner permission to send are pending. The Azure Communication Services operation ID is stable on restart. Poll a lost submission response, then flag Unknown for investigation if polling is inconclusive. Accepted means provider success only. Customer receipt needs separate verification. Respect email preference and flag other contacts for staff follow-up.
 
 A private volume belongs to exactly one database. Configure the worker with the same Evidence__Root as the API. On startup and every 12 hours it checks enrolled company directories. It removes only unreferenced UUID-named .sg-photo files older than 24 hours under the company write lock. Retention of linked evidence remains a pilot decision.
+
+## Step 09 local preparation
+
+Pilot customer CSV files contain one initial site per source ID. Use the exact header shown in the desk. Limit each batch to 500 rows and 1 MB in the browser. Never merge matching contacts automatically. Reject the whole batch on a duplicate or invalid row and revalidate on apply. Tests use synthetic companies only. Real pilot activation, retention approval and the inventory and finance gate remain pending.

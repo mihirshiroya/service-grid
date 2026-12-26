@@ -45,6 +45,10 @@ export type { ListEvidence$Params as ListEvidence$Params } from './fn/api/list-e
 export { listEvidence as listEvidence } from './fn/api/list-evidence';
 export type { DownloadEvidence$Params as DownloadEvidence$Params } from './fn/api/download-evidence';
 export { downloadEvidence as downloadEvidence } from './fn/api/download-evidence';
+export type { PreviewCustomers$Params as PreviewCustomers$Params } from './fn/api/preview-customers';
+export { previewCustomers as previewCustomers } from './fn/api/preview-customers';
+export type { ImportCustomers$Params as ImportCustomers$Params } from './fn/api/import-customers';
+export { importCustomers as importCustomers } from './fn/api/import-customers';
 export type { Notifications$Params as Notifications$Params } from './fn/api/notifications';
 export { notifications as notifications } from './fn/api/notifications';
 export type { FindCustomers$Params as FindCustomers$Params } from './fn/desk/find-customers';

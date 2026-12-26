@@ -2,6 +2,35 @@
   <section>
     <small>SERVICE DESK</small>
     <h2>Customer intake</h2>
+    <details>
+      <summary>Import customers and sites</summary>
+      <p>Choose a CSV with up to 500 rows and one site per customer. Use this header.</p>
+      <code style="overflow-wrap: anywhere"
+        >source,name,contact,phone,email,preference,billing,site,address</code
+      >
+      <label
+        >Preview CSV<input #file type="file" accept=".csv" (change)="previewFile(file)"
+      /></label>
+      @if (report(); as r) {
+        <p role="status">
+          {{ r.total }} rows · {{ r.ready }} ready · {{ r.duplicates }} duplicates ·
+          {{ r.invalid }} invalid
+        </p>
+        @for (row of r.rows; track row.row) {
+          @if (row.result !== 'Ready') {
+            <p>Row {{ row.row }} · {{ row.source }} · {{ row.result }}</p>
+          }
+        }
+        @if (r.total === r.ready) {
+          <button (click)="applyFile(file)">Import {{ r.total }} customers</button>
+        } @else {
+          <p>Correct the flagged rows and preview again. No records saved.</p>
+        }
+      }
+      @if (imported()) {
+        <p role="status">Imported {{ imported() }} customers and sites.</p>
+      }
+    </details>
     <form (submit)="$event.preventDefault(); searchCustomers()">
       <label
         >Customer or ticket<input

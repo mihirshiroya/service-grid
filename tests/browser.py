@@ -31,6 +31,8 @@ with sync_playwright() as playwright:
         path = route.request.url.split("/api/v1/")[1]
         if path == "workspace":
             route.fulfill(json={"companies": companies, "selected": selected[0]})
+        elif path == "imports/customers/preview":
+            route.fulfill(json=dict(total=2,ready=1,duplicates=1,invalid=0,rows=[dict(row=3,source="B",result="Contact exists")]))
         elif path == "me/visits":
             route.fulfill(json=[] if len(field_attempts)>1 else [dict(id="field",version=3,startsAt="2026-06-01T04:00:00Z",endsAt="2026-06-01T05:00:00Z",status="On site",address="North Road",details=dict(contact="Maya",phone="123",issue="Leaking AC"),parts="Valve",instructions="Side entrance")])
         elif path == "me/visits/field/transitions":
@@ -209,4 +211,8 @@ with sync_playwright() as playwright:
     assert len(field_attempts)==2 and field_attempts[0]==field_attempts[1]
     page.get_by_role("button", name="Orchid").click()
     expect(subject).to_have_value("")
+    page.get_by_text("Import customers and sites").click()
+    page.get_by_label("Preview CSV").set_input_files(dict(name="pilot.csv",mimeType="text/csv",buffer=b"source,name"))
+    expect(page.get_by_text("Row 3 · B · Contact exists")).to_be_visible()
+    expect(page.get_by_text("Correct the flagged rows",exact=False)).to_be_visible()
     browser.close()
