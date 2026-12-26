@@ -7,7 +7,7 @@ Run `python scripts/progress.py` to refresh.
 |---|---|---|---|
 | [ ] | [Step 01: Confirm rules and prototype](docs/steps/01-rules-and-prototype.md) | 4/7 | IN PROGRESS |
 | [ ] | [Step 02: Solution skeleton and delivery pipeline](docs/steps/02-delivery-pipeline.md) | 11/13 | IN PROGRESS |
-| [ ] | [Step 03: Sign-in and company isolation](docs/steps/03-tenancy-and-isolation.md) | 1/15 | IN PROGRESS |
+| [ ] | [Step 03: Sign-in and company isolation](docs/steps/03-tenancy-and-isolation.md) | 6/15 | IN PROGRESS |
 | [ ] | [Step 04: Company setup, staff and branding](docs/steps/04-company-admin.md) | 0/13 | TODO |
 | [ ] | [Step 05: Customers, sites and ticket intake](docs/steps/05-customers-and-intake.md) | 0/18 | TODO |
 | [ ] | [Step 06: Technician capacity and attendance](docs/steps/06-technician-capacity.md) | 0/8 | TODO |
@@ -41,3 +41,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-26 S02-T9 · shell syntax and local verification script passed
 - 2026-12-26 S02-V1 · local sh scripts/verify.sh passed on fresh GitHub clone 35ab2ae with empty DB and clean working tree. Hosted Actions run unverified
 - 2026-12-26 S03-T1 · migration, build and 2 unit tests passed
+- 2026-12-26 S03-T4 · T5 T6 V3 V4 sh scripts/isolation.sh passed on disposable PostgreSQL

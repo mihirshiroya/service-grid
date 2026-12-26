@@ -19,4 +19,5 @@ chmod 644 db/init.sql
 docker compose up -d --wait
 sh scripts/check-db.sh
 sh scripts/migrate.sh
+sh scripts/isolation.sh
 sh scripts/smoke.sh

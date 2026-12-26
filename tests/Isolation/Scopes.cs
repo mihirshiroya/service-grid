@@ -1,0 +1,38 @@
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using Tenancy;
+
+public class Scopes
+{
+    private const string Issuer = "https://example.invalid";
+    private static readonly Guid A = Guid.Parse("7fc56270-e7a7-0fa8-1a59-35b72eacbe29");
+    private static readonly Guid B = Guid.Parse("9d5ed678-fe57-bcca-6101-40957afab571");
+
+    [Fact]
+    public async Task MembershipLookupAndReusedConnectionFailClosed()
+    {
+        var settings = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("ConnectionStrings__ServiceGrid"))
+        { MaxPoolSize = 1 };
+        await using var pool = NpgsqlDataSource.Create(settings.ConnectionString);
+        await using var db = new TenancyDb(new DbContextOptionsBuilder<TenancyDb>().UseNpgsql(pool).Options);
+        await db.Database.OpenConnectionAsync();
+        var pid = ((NpgsqlConnection)db.Database.GetDbConnection()).ProcessID;
+        Assert.Equal("sg_runtime", await db.Database.SqlQueryRaw<string>(
+            "SELECT current_user::text AS \"Value\" FROM pg_roles WHERE rolname=current_user AND NOT rolsuper AND NOT rolbypassrls").SingleAsync());
+        Assert.Equal(2, (await db.ReadAsync(Issuer, "shared", null, default)).Length);
+        Assert.Equal(Role.Manager, Assert.Single(await db.ReadAsync(Issuer, "shared", A, default)).Role);
+        Assert.Empty(await db.Set<Membership>().IgnoreQueryFilters().ToListAsync());
+        await db.Database.CloseConnectionAsync();
+        await db.Database.OpenConnectionAsync();
+        Assert.Equal(pid, ((NpgsqlConnection)db.Database.GetDbConnection()).ProcessID);
+        Assert.Empty(await db.Set<Company>().IgnoreQueryFilters().ToListAsync());
+        Assert.Empty(await db.Set<Identity>().IgnoreQueryFilters().ToListAsync());
+        Assert.Equal(Role.Technician, Assert.Single(await db.ReadAsync(Issuer, "shared", B, default)).Role);
+        Assert.Equal(A, Assert.Single(await db.ReadAsync(Issuer, "solo", null, default)).TenantId);
+        Assert.Empty(await db.ReadAsync(Issuer, "solo", B, default));
+        Assert.Empty(await db.ReadAsync("https://other.invalid", "shared", null, default));
+        var denied = await Assert.ThrowsAsync<PostgresException>(() =>
+            db.Database.ExecuteSqlRawAsync("UPDATE memberships SET active=true"));
+        Assert.Equal("42501", denied.SqlState);
+    }
+}

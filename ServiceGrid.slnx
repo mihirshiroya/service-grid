@@ -16,6 +16,7 @@
     <Project Path="src/Modules/Workforce/Workforce.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Isolation/Isolation.csproj" />
     <Project Path="tests/Unit/Unit.csproj" />
   </Folder>
 </Solution>

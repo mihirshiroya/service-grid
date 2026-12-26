@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+# Separate ephemeral database. No shared volumes or existing company data.
+. scripts/local-env.sh
+name="sg-isolation-$$"
+docker run -d --rm --name "$name" -p 127.0.0.1::5432 \
+    --env-file .env -e POSTGRES_DB=servicegrid \
+    -v "$PWD/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro" \
+    "$(docker compose config --images | head -1)" >/dev/null
+trap 'docker stop "$name" >/dev/null' EXIT
+for attempt in $(seq 1 30); do
+    if docker exec "$name" pg_isready -h 127.0.0.1 -U postgres -d servicegrid >/dev/null; then break; fi
+    sleep 1
+done
+for file in db/[0-9]*.sql tests/Isolation/fixtures.sql; do
+    docker exec -i "$name" sh -ec 'PGPASSWORD="$MIGRATION_PASSWORD" psql -Xq -1 -v ON_ERROR_STOP=1 -h 127.0.0.1 -U sg_migrate servicegrid' <"$file"
+done
+DB_PORT=$(docker port "$name" 5432/tcp | cut -d: -f2)
+export DB_PORT
+. scripts/local-env.sh
+dotnet test tests/Isolation --no-build
