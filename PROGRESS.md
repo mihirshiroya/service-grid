@@ -6,7 +6,7 @@ Run `python scripts/progress.py` to refresh.
 | Done | Step | Items | Status |
 |---|---|---|---|
 | [ ] | [Step 01: Confirm rules and prototype](docs/steps/01-rules-and-prototype.md) | 4/7 | IN PROGRESS |
-| [ ] | [Step 02: Solution skeleton and delivery pipeline](docs/steps/02-delivery-pipeline.md) | 3/13 | IN PROGRESS |
+| [ ] | [Step 02: Solution skeleton and delivery pipeline](docs/steps/02-delivery-pipeline.md) | 4/13 | IN PROGRESS |
 | [ ] | [Step 03: Sign-in and company isolation](docs/steps/03-tenancy-and-isolation.md) | 0/15 | TODO |
 | [ ] | [Step 04: Company setup, staff and branding](docs/steps/04-company-admin.md) | 0/13 | TODO |
 | [ ] | [Step 05: Customers, sites and ticket intake](docs/steps/05-customers-and-intake.md) | 0/18 | TODO |
@@ -32,3 +32,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-26 S02-T1 · dotnet build, test and format passed
 - 2026-12-26 S02-T3 · docker compose up --wait and sh scripts/check-db.sh passed
 - 2026-12-26 S02-T2 · npm build and route test passed
+- 2026-12-26 S02-T4 · secret mode check, dotnet build and test passed
