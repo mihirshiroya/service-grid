@@ -26,7 +26,7 @@ Requires: Step 1 decisions
 ## Required tests
 
 - [ ] **S02-V1** CI passes from a clean clone.
-- [ ] **S02-V2** A browser request reaches the API; the worker processes the synthetic event once.
+- [x] **S02-V2** A browser request reaches the API; the worker processes the synthetic event once.
 
 ## Exit gate
 
