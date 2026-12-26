@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.DataProtection;
 using System.Buffers.Binary;
 using System.Net.Sockets;
 using Microsoft.EntityFrameworkCore;
 
 public record Evidence(Guid TenantId, Guid Id, Guid? VisitId, string Media, Guid? TicketId = null, Guid? GrantId = null);
 public record UploadGrant(Guid TenantId, Guid Id, Guid TicketId, Guid Actor, DateTimeOffset Expires, bool Used);
+public record DownloadGrant(string Token, DateTimeOffset Expires);
 public record Photo(string Media, byte[] Data);
 
 public static partial class Desk
@@ -32,6 +34,10 @@ public static partial class Desk
         return Record(db, updated, "Photo", "Ticket photo added");
     }
 
+    private static ITimeLimitedDataProtector DownloadScope(IDataProtectionProvider keys, DeskDb db) =>
+        keys.CreateProtector("ServiceGrid.Download.v1", db.Tenant!.Value.ToString("N"), db.Actor.ToString("N"))
+            .ToTimeLimitedDataProtector();
+
     private static void MapEvidence(RouteGroupBuilder api)
     {
         api.MapPost("/tickets/{id:guid}/grants", GrantPhoto).WithName("GrantPhoto").Produces<Receipt>();
@@ -40,10 +46,24 @@ public static partial class Desk
             await db.Set<Evidence>().Where(item => item.TicketId == id || db.Set<Scheduling.Visit>().Any(v => v.TicketId == id && v.Id == item.VisitId))
                 .OrderBy(item => item.Id).Select(item => item.Id).ToArrayAsync(ct))
             .WithName("ListEvidence").Produces<Guid[]>();
-        api.MapGet("/evidence/{id:guid}", async (Guid id, DeskDb db, HttpContext context, CancellationToken ct) =>
+        api.MapGet("/evidence/{id:guid}/grant", async (Guid id, DeskDb db, IDataProtectionProvider keys, CancellationToken ct) =>
+        {
+            if (!await db.Set<Evidence>().AnyAsync(e => e.Id == id, ct)) return Results.NotFound();
+            var expires = DateTimeOffset.UtcNow.AddMinutes(2);
+            var token = DownloadScope(keys, db).Protect(id.ToString("N"), expires);
+            return Results.Ok(new DownloadGrant(token, expires));
+        }).WithName("RequestEvidenceDownload").Produces<DownloadGrant>();
+        api.MapGet("/evidence/{id:guid}", async (Guid id, [Microsoft.AspNetCore.Mvc.FromHeader(Name = "X-Evidence-Grant")] string? token,
+            DeskDb db, IDataProtectionProvider keys, HttpContext context, CancellationToken ct) =>
         {
             var item = await db.Set<Evidence>().SingleOrDefaultAsync(e => e.Id == id, ct);
             if (item == null) return Results.NotFound();
+            if (string.IsNullOrWhiteSpace(token) || token.Length > 2048) return Results.Forbid();
+            try
+            {
+                if (DownloadScope(keys, db).Unprotect(token) != id.ToString("N")) return Results.Forbid();
+            }
+            catch (System.Security.Cryptography.CryptographicException) { return Results.Forbid(); }
             var path = EvidenceStore.PathFor(context, item);
             if (path == null || !File.Exists(path)) return Results.NotFound();
             context.Response.Headers.XContentTypeOptions = "nosniff";

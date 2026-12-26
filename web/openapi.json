@@ -1474,6 +1474,37 @@
         }
       }
     },
+    "/api/v1/evidence/{id}/grant": {
+      "get": {
+        "tags": [
+          "Api"
+        ],
+        "operationId": "RequestEvidenceDownload",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DownloadGrant"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/evidence/{id}": {
       "get": {
         "tags": [
@@ -1488,6 +1519,13 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Evidence-Grant",
+            "in": "header",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -2414,6 +2452,22 @@
           },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "DownloadGrant": {
+        "required": [
+          "token",
+          "expires"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "expires": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

@@ -47,6 +47,8 @@ export type { AssignedVisits$Params as AssignedVisits$Params } from './fn/api/as
 export { assignedVisits as assignedVisits } from './fn/api/assigned-visits';
 export type { ListEvidence$Params as ListEvidence$Params } from './fn/api/list-evidence';
 export { listEvidence as listEvidence } from './fn/api/list-evidence';
+export type { RequestEvidenceDownload$Params as RequestEvidenceDownload$Params } from './fn/api/request-evidence-download';
+export { requestEvidenceDownload as requestEvidenceDownload } from './fn/api/request-evidence-download';
 export type { DownloadEvidence$Params as DownloadEvidence$Params } from './fn/api/download-evidence';
 export { downloadEvidence as downloadEvidence } from './fn/api/download-evidence';
 export type { PreviewCustomers$Params as PreviewCustomers$Params } from './fn/api/preview-customers';

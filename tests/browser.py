@@ -100,7 +100,14 @@ with sync_playwright() as playwright:
             assert route.request.post_data_json["action"] == "Triage"
             tickets[0].update(state="Triaged",version=2,actions=["Cancel"])
             route.fulfill(json={"id":"1"})
-        elif path in ("tickets/1/evidence","tickets/1/deliveries"):
+        elif path == "tickets/1/evidence":
+            route.fulfill(json=["photo"])
+        elif path == "evidence/photo/grant":
+            route.fulfill(json={"token":"test-only"})
+        elif path == "evidence/photo":
+            assert route.request.headers["x-evidence-grant"] == "test-only"
+            route.fulfill(content_type="image/png",body=b"fixture")
+        elif path == "tickets/1/deliveries":
             route.fulfill(json=[])
         elif path == "tickets/1/entries":
             if route.request.method == "GET":
@@ -178,6 +185,9 @@ with sync_playwright() as playwright:
     page.get_by_role("button",name="Log ticket").click()
     drawer = page.locator("aside")
     expect(drawer).to_contain_text("South Road")
+    with page.expect_download() as photo:
+        drawer.get_by_text("Download photo 1").click()
+    assert photo.value.suggested_filename == "photo.png"
     drawer.get_by_role("combobox").select_option("Triage")
     drawer.get_by_label("Required skills").fill("HVAC")
     drawer.get_by_role("button",name="Save action").click()

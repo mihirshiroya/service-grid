@@ -144,10 +144,23 @@ public partial class SessionsTest
                     await scanned;
                     var photo = Assert.Single((await desk.GetFromJsonAsync<Guid[]>(path + "/evidence"))!);
                     var link = "/api/v1/evidence/" + photo;
-                    Assert.Equal(png, await desk.GetByteArrayAsync(link));
+                    Assert.Equal(HttpStatusCode.Forbidden, (await desk.GetAsync(link)).StatusCode);
+                    var access = (await desk.GetFromJsonAsync<DownloadGrant>(link + "/grant"))!;
+                    Assert.InRange(access.Expires, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddMinutes(2));
+                    async Task<HttpResponseMessage> Download(HttpClient client, string url, string token)
+                    {
+                        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+                        request.Headers.Add("X-Evidence-Grant", token);
+                        return await client.SendAsync(request);
+                    }
+                    Assert.Equal(HttpStatusCode.Forbidden, (await Download(desk, link, "invalid")).StatusCode);
+                    using var download = await Download(desk, link, access.Token);
+                    Assert.Equal(png, await download.EnsureSuccessStatusCode().Content.ReadAsByteArrayAsync());
+                    Assert.True(download.Headers.CacheControl!.NoStore);
                     Assert.Equal(HttpStatusCode.Forbidden, (await other.GetAsync(link)).StatusCode);
                     using var outside = Client(true, "elsewhere", await Create("elsewhere"));
-                    Assert.Equal(HttpStatusCode.NotFound, (await outside.GetAsync(link)).StatusCode);
+                    Assert.Equal(HttpStatusCode.NotFound, (await outside.GetAsync(link + "/grant")).StatusCode);
+                    Assert.Equal(HttpStatusCode.NotFound, (await Download(outside, link, access.Token)).StatusCode);
                     NextKey(desk);
                     var grantResponse = await desk.PostAsJsonAsync(path + "/grants", new { });
                     var grant = (await grantResponse.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<Receipt>())!.Id;
@@ -163,7 +176,10 @@ public partial class SessionsTest
                     (await desk.PostAsJsonAsync(upload, image)).EnsureSuccessStatusCode();
                     NextKey(desk);
                     Assert.Equal(HttpStatusCode.Conflict, (await desk.PostAsJsonAsync(upload, image)).StatusCode);
-                    Assert.Equal(2, (await desk.GetFromJsonAsync<Guid[]>(path + "/evidence"))!.Length);
+                    var images = (await desk.GetFromJsonAsync<Guid[]>(path + "/evidence"))!;
+                    Assert.Equal(2, images.Length);
+                    var different = "/api/v1/evidence/" + images.Single(value => value != photo);
+                    Assert.Equal(HttpStatusCode.Forbidden, (await Download(desk, different, access.Token)).StatusCode);
                 }
                 finally { config["Evidence:Root"] = null; config["Evidence:Socket"] = null; }
             }

@@ -7,7 +7,7 @@ Run `python scripts/progress.py` to refresh.
 |---|---|---|---|
 | [ ] | [Step 01: Confirm rules and prototype](docs/steps/01-rules-and-prototype.md) | 4/7 | IN PROGRESS |
 | [ ] | [Step 02: Solution skeleton and delivery pipeline](docs/steps/02-delivery-pipeline.md) | 11/13 | IN PROGRESS |
-| [ ] | [Step 03: Sign-in and company isolation](docs/steps/03-tenancy-and-isolation.md) | 11/15 | IN PROGRESS |
+| [ ] | [Step 03: Sign-in and company isolation](docs/steps/03-tenancy-and-isolation.md) | 12/15 | IN PROGRESS |
 | [ ] | [Step 04: Company setup, staff and branding](docs/steps/04-company-admin.md) | 12/13 | IN PROGRESS |
 | [x] | [Step 05: Customers, sites and ticket intake](docs/steps/05-customers-and-intake.md) | 18/18 | DONE |
 | [x] | [Step 06: Technician capacity and attendance](docs/steps/06-technician-capacity.md) | 8/8 | DONE |
@@ -84,3 +84,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-26 S09-T3/T4 preparation · Added pilot record, training rehearsal and baseline worksheet. No human gate confirmed. python scripts/progress.py --check passed.
 - 2026-12-26 S03-T7 · Release build, format and 26 integration tests passed including schema validation as sg_runtime.
 - 2026-12-26 S03-T8 · Release build, format, 9 unit and 27 integration tests passed including denial log inspection, role and scoped lookup checks.
+- 2026-12-26 S03-T9 · Build and format passed, 9 unit, 27 integration and 3 Angular tests passed plus Playwright download, worker restart and restore. Downloads are no-store.

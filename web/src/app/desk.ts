@@ -1,3 +1,4 @@
+import { DownloadGrant } from './api/models';
 import { readPhoto } from './photo';
 import { Component, inject, input, output, signal, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -187,8 +188,12 @@ export class Desk implements OnInit {
   }
   download(id: string) {
     this.run(async () => {
+      const grant = await this.get<DownloadGrant>('evidence/' + id + '/grant');
       const blob = await firstValueFrom(
-        this.http.get('/api/v1/evidence/' + id, { headers: this.headers(), responseType: 'blob' }),
+        this.http.get('/api/v1/evidence/' + id, {
+          headers: { ...this.headers(), 'X-Evidence-Grant': grant.token },
+          responseType: 'blob',
+        }),
       );
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);

@@ -9,6 +9,7 @@ import { RequestBuilder } from '../../request-builder';
 
 export interface DownloadEvidence$Params {
   id: string;
+  'X-Evidence-Grant'?: string;
 }
 
 export function downloadEvidence(
@@ -20,6 +21,7 @@ export function downloadEvidence(
   const rb = new RequestBuilder(rootUrl, downloadEvidence.PATH, 'get');
   if (params) {
     rb.path('id', params.id, {});
+    rb.header('X-Evidence-Grant', params['X-Evidence-Grant'], {});
   }
 
   return http

@@ -24,6 +24,7 @@ export type { DirectoryEntry } from './models/directory-entry';
 export type { DirectoryView } from './models/directory-view';
 export type { DispatchBoard } from './models/dispatch-board';
 export type { DispatchStaff } from './models/dispatch-staff';
+export type { DownloadGrant } from './models/download-grant';
 export type { Employee } from './models/employee';
 export type { Entry } from './models/entry';
 export type { FieldContact } from './models/field-contact';
