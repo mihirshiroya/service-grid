@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Compile Include="../../src/Worker/AzureMail.cs" Link="AzureMail.cs" />
   </ItemGroup>
 
   <ItemGroup>

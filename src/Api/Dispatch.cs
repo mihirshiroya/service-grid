@@ -8,8 +8,27 @@ using Workforce;
 public record BookingOperation(string Name, bool Move);
 public static partial class Desk
 {
+    private static async Task<IResult> CancelVisit(Guid id, Service.TicketChange input, DeskDb db, CancellationToken ct)
+    {
+        var v = await db.Set<Visit>().SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (v == null) return Results.NotFound();
+        if (v.Version != input.Version) return Results.StatusCode(412);
+        if (v.Status != "Booked") return Results.Conflict();
+        if (input.Action != "Cancel" || string.IsNullOrWhiteSpace(input.Text) || input.Text.Length > 1000) return Results.BadRequest();
+        var ticket = await db.Tickets.SingleAsync(t => t.Id == v.TicketId, ct);
+        if (ticket.State != "Scheduled") return Results.Conflict();
+        db.Entry(v).CurrentValues.SetValues(v with { Status = "Canceled", Version = v.Version + 1, ReassignReason = null });
+        var remaining = await db.Set<Visit>().AnyAsync(x => x.Id != id && x.TicketId == ticket.Id &&
+            (x.Status == "Booked" || x.Status == "On site" || x.Status == "En route"), ct);
+        var updated = ticket with { State = remaining ? ticket.State : "Triaged", Version = ticket.Version + 1 };
+        db.Entry(ticket).CurrentValues.SetValues(updated);
+        Record(db, updated, "Visit canceled", input.Text.Trim());
+        return Results.Ok(new Receipt(id));
+    }
     private static void MapDispatch(RouteGroupBuilder api)
     {
+        api.MapPost("/visits/{id:guid}/cancel", CancelVisit).WithName("CancelVisit").Produces<Receipt>();
+        MapDelivery(api);
         api.MapGet("/dispatch", Board).WithName("DispatchBoard").Produces<DispatchBoard>();
         api.MapGet("/visits/{id:guid}", async (Guid id, DeskDb db, CancellationToken ct) =>
             await db.Set<Visit>().SingleOrDefaultAsync(v => v.Id == id, ct) is Visit v ? Results.Ok(v) : Results.NotFound())

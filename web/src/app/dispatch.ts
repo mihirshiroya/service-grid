@@ -18,6 +18,33 @@ function plusDays(date: string, n: number) {
   styleUrl: './dispatch.css',
 })
 export class Dispatch implements OnInit, OnDestroy {
+  cancelVisit() {
+    const visit = this.job()?.visit;
+    if (!visit) return;
+    const text = prompt('Reason for canceling this booking')?.trim();
+    if (!text) return;
+    this.run(async () => {
+      const body = { version: visit.version, action: 'Cancel', text };
+      const fingerprint = JSON.stringify([visit.id, body]);
+      if (this.retry?.fingerprint !== fingerprint)
+        this.retry = { fingerprint, key: crypto.randomUUID() };
+      const { token } = await this.get<{ token: string }>('session/csrf');
+      if (!this.alive) return;
+      await firstValueFrom(
+        this.http.post('/api/v1/visits/' + visit.id + '/cancel', body, {
+          headers: {
+            ...this.headers(),
+            'X-CSRF-TOKEN': token,
+            'Idempotency-Key': this.retry.key,
+          },
+        }),
+      );
+      this.clear();
+      this.booked.emit();
+      await this.load();
+      this.notice.set('Booking canceled.');
+    });
+  }
   readonly company = input.required<string>();
   readonly changed = output<boolean>();
   readonly booked = output<void>();

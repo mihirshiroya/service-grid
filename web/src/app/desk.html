@@ -143,6 +143,17 @@
         <button [disabled]="note.invalid">Save action</button>
       </form>
       <h3>Recent activity</h3>
+      @if (deliveries().length) {
+        <h3>Customer notifications</h3>
+        @for (d of deliveries(); track d.id) {
+          <p>
+            {{ d.action }} · {{ d.channel }} · {{ d.recipient || 'No email' }} · {{ d.status }}
+            @if (d.status === 'Failed' || d.status === 'Follow up') {
+              <button class="secondary" (click)="retryDelivery(d)">Retry email</button>
+            }
+          </p>
+        }
+      }
       @for (photo of evidence(); track photo) {
         <button class="secondary" (click)="download(photo)">
           Download visit photo {{ $index + 1 }}

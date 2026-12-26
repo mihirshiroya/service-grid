@@ -4,6 +4,31 @@ namespace Worker;
 
 public sealed class CompanyWorker(NpgsqlDataSource database, IConfiguration config, ILogger<CompanyWorker> logger) : BackgroundService
 {
+    private static readonly HttpClient Client = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(8) };
+    private async Task<bool> Send(Guid tenant, CancellationToken ct)
+    {
+        var settings = config.GetSection($"Mail:{tenant}");
+        if (!settings.GetValue<bool>("Enabled")) return false;
+        var provider = new AzureMail(Client, settings["Host"] ?? "", settings["Sender"] ?? "", Convert.FromBase64String(settings["Key"] ?? ""));
+        await using var connection = await database.OpenConnectionAsync(ct);
+        await using var tx = await Scope(connection, tenant, ct);
+        await using var cmd = new NpgsqlCommand("SELECT * FROM next_mail()", connection, tx);
+        Envelope? mail = null;
+        await using (var row = await cmd.ExecuteReaderAsync(ct))
+        {
+            if (await row.ReadAsync()) mail = new Envelope(row.GetGuid(1), row.GetString(2), row.GetString(3), row.GetString(4), row.GetBoolean(5));
+        }
+        if (mail != null)
+        {
+            var outcome = await provider.Submit(mail, ct);
+            cmd.CommandText = "SELECT finish_mail($1,$2)";
+            cmd.Parameters.AddWithValue(mail.Operation);
+            cmd.Parameters.AddWithValue(outcome);
+            await cmd.ExecuteNonQueryAsync(ct);
+        }
+        await tx.CommitAsync(ct);
+        return mail != null;
+    }
     private async Task<NpgsqlTransaction> Scope(NpgsqlConnection connection, Guid tenant, CancellationToken ct)
     {
         var tx = await connection.BeginTransactionAsync(ct);
@@ -59,7 +84,8 @@ public sealed class CompanyWorker(NpgsqlDataSource database, IConfiguration conf
             var active = false;
             foreach (var tenant in tenants)
             {
-                try { active |= await Pump(tenant, stoppingToken); }
+                try { active |= await Pump(tenant, stoppingToken); active |= await Send(tenant, stoppingToken); }
+                catch (Exception e) when (e is FormatException or InvalidOperationException) { logger.LogWarning("Check tenant delivery settings."); }
                 catch (NpgsqlException) { logger.LogWarning("Outbox connection interrupted. Unfinished claims expire automatically."); }
             }
             if (!active) await Task.Delay(1000, stoppingToken);

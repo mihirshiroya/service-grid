@@ -2,7 +2,7 @@ import { Component, inject, input, output, signal, OnInit } from '@angular/core'
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { CustomerView, Ticket, Receipt, Entry } from './api/models';
+import { CustomerView, Ticket, Receipt, Entry, Delivery } from './api/models';
 
 @Component({
   selector: 'app-desk',
@@ -37,6 +37,15 @@ export class Desk implements OnInit {
   readonly tickets = signal<Ticket[]>([]);
   readonly detail = signal<Ticket | null>(null);
   readonly history = signal<Entry[]>([]);
+  readonly deliveries = signal<Delivery[]>([]);
+  retryDelivery(item: Delivery) {
+    this.run(async () => {
+      await this.post('deliveries/' + item.id + '/retry', { version: item.version });
+      this.deliveries.set(
+        await this.get<Delivery[]>('tickets/' + this.detail()!.id + '/deliveries'),
+      );
+    });
+  }
   readonly evidence = signal<string[]>([]);
   download(id: string) {
     this.run(async () => {
@@ -180,6 +189,7 @@ export class Desk implements OnInit {
     this.history.set([]);
     const ticket = await this.get<Ticket>('tickets/' + id);
     const entries = await this.get<Entry[]>('tickets/' + id + '/entries');
+    this.deliveries.set(await this.get<Delivery[]>('tickets/' + id + '/deliveries'));
     this.evidence.set(await this.get<string[]>('tickets/' + id + '/evidence'));
     this.detail.set(ticket);
     this.history.set(entries);

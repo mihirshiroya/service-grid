@@ -143,6 +143,11 @@
               Find alternatives
             </button>
             <button [disabled]="form.invalid">Confirm {{ j.visit ? 'move' : 'booking' }}</button>
+            @if (j.visit) {
+              <button type="button" class="secondary" (click)="cancelVisit()">
+                Cancel booking
+              </button>
+            }
             <button type="button" class="secondary" (click)="clear()">Dismiss</button>
           </form>
           @for (option of options(); track option.employee) {
