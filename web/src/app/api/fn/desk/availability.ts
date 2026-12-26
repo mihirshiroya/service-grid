@@ -15,6 +15,8 @@ export interface Availability$Params {
   duration: number | string;
   from: string;
   through: string;
+  moving?: string;
+  futureOnly?: boolean;
 }
 
 export function availability(
@@ -30,6 +32,8 @@ export function availability(
     rb.query('duration', params.duration, {});
     rb.query('from', params.from, {});
     rb.query('through', params.through, {});
+    rb.query('moving', params.moving, {});
+    rb.query('futureOnly', params.futureOnly, {});
   }
 
   return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(

@@ -781,6 +781,21 @@
               "type": "string",
               "format": "date"
             }
+          },
+          {
+            "name": "moving",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "futureOnly",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {

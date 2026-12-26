@@ -79,6 +79,17 @@ public partial class SessionsTest
             Assert.Equal(2, loser.Version);
         }
         var visit = confirmed[0].Visit;
+        var slots = $"/api/v1/availability?area=North&skill=HVAC&duration=60&from={start:yyyy-MM-dd}&through={start:yyyy-MM-dd}";
+        var ranked = (await manager.GetFromJsonAsync<Availability[]>(slots))!;
+        Assert.Equal(second, ranked[0].Employee);
+        Assert.Equal(2, ranked[1].Windows.Length);
+        Assert.Equal(start, ranked[1].Windows[0].End);
+        Assert.Equal(start.AddHours(1), ranked[1].Windows[1].Start);
+        var free = (await manager.GetFromJsonAsync<Availability[]>(slots + "&moving=" + visit.Id))!;
+        Assert.All(free, r => Assert.Single(r.Windows));
+        Assert.True(free[0].Employee.CompareTo(free[1].Employee) < 0);
+        Assert.All((await manager.GetFromJsonAsync<Availability[]>(slots.Replace("HVAC", "HVAC,Plumbing")))!,
+            r => Assert.Empty(r.Windows));
         var path = "/api/v1/visits/" + visit.Id;
         NextKey(manager);
         var patch = book with { VisitVersion = 1, TicketVersion = 3 };

@@ -1,3 +1,4 @@
+using Scheduling;
 using Microsoft.EntityFrameworkCore;
 using Workforce;
 using System.Text.Json;
@@ -82,7 +83,7 @@ public static partial class Desk
         return Results.Ok(new Receipt(row.Id));
     }
 
-    private static async Task<IResult> Available(string skill, string area, int duration, DateOnly from, DateOnly through,
+    private static async Task<IResult> Available(string skill, string area, int duration, DateOnly from, DateOnly through, Guid? moving, bool? futureOnly, IConfiguration config,
         DeskDb db, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(skill) || string.IsNullOrWhiteSpace(area) || duration is < 1 or > 1440 ||
@@ -90,10 +91,52 @@ public static partial class Desk
         var directory = await Directory(db, ct);
         var calendar = await db.Calendar(ct);
         var zone = TimeZoneInfo.FindSystemTimeZoneById(calendar.Timezone);
-        var results = directory.Staff.Select(t => t.Schedule is null ?
-            new Availability(t.Employee, "Unconfigured", [], "Missing technician profile") :
-            Capacity.Find(t.Employee, t.Schedule, skill, area, duration, from, through, zone, calendar.Holidays, t.Leave));
-        return Results.Ok(results.OrderBy(r => r.Windows.FirstOrDefault()?.Start ?? DateTimeOffset.MaxValue)
-            .ThenBy(r => r.Employee).ToArray());
+        var required = skill.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        if (required.Length == 0) return Results.BadRequest();
+        var buffer = Buffer(config);
+        var earliest = DateTimeOffset.FromUnixTimeSeconds((DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 60 + 1) * 60);
+        var lower = Capacity.Instant(from, default, zone).AddMinutes(-240);
+        var upper = Capacity.Instant(through.AddDays(1), default, zone).AddMinutes(buffer);
+        var active = await db.Set<Visit>().Where(v =>
+            (v.Status == "Booked" || v.Status == "En route" || v.Status == "On site") &&
+            v.EndsAt > lower && v.StartsAt < upper && (moving == null || v.Id != moving)).ToArrayAsync(ct);
+        var visits = active.ToLookup(v => v.TechnicianId);
+
+        Availability Eligible(Technician tech)
+        {
+            if (tech.Schedule is null) return new(tech.Employee, "Unconfigured", [], "Missing technician profile");
+            // Each skill must cover the whole visit. The earliest expiry limits all windows.
+            foreach (var name in required)
+                if (!tech.Schedule.Skills.Any(s => s.Name.Trim().Equals(name, StringComparison.OrdinalIgnoreCase)))
+                    return new(tech.Employee, tech.Schedule.Name, [], "Missing skill: " + name);
+            var limiting = tech.Schedule.Skills.Where(s => required.Contains(s.Name.Trim(), StringComparer.OrdinalIgnoreCase))
+                .OrderBy(s => s.Through ?? DateOnly.MaxValue).First();
+            var result = Capacity.Find(tech.Employee, tech.Schedule, limiting.Name, area, duration, from, through, zone, calendar.Holidays, tech.Leave);
+            if (result.Windows.Length == 0) return result;
+            var windows = result.Windows;
+            if (futureOnly == true)
+            {
+                windows = windows.Select(w => w.Start < earliest ? w with { Start = earliest } : w).Where(w => w.End - w.Start >= TimeSpan.FromMinutes(duration)).ToArray();
+                if (windows.Length == 0) return result with { Windows = [], Reason = "No future opening" };
+            }
+            foreach (var visit in visits[tech.Employee])
+            {
+                var blocked = new Window(visit.StartsAt.AddMinutes(-buffer), visit.BusyUntil);
+                windows = windows.SelectMany(w => w.Except(blocked)).Where(w => w.End - w.Start >= TimeSpan.FromMinutes(duration)).ToArray();
+            }
+            return result with { Windows = windows, Reason = windows.Length == 0 ? "Already booked or travel buffer" : null };
+        }
+
+        double Workload(Availability row)
+        {
+            if (row.Windows.Length == 0) return 0;
+            var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(row.Windows[0].Start, zone).DateTime);
+            var start = Capacity.Instant(day, default, zone);
+            var end = Capacity.Instant(day.AddDays(1), default, zone);
+            return visits[row.Employee].Where(v => v.EndsAt > start && v.StartsAt < end)
+                .Sum(v => ((v.EndsAt < end ? v.EndsAt : end) - (v.StartsAt > start ? v.StartsAt : start)).TotalMinutes);
+        }
+        return Results.Ok(directory.Staff.Select(Eligible).OrderBy(r => r.Windows.FirstOrDefault()?.Start ?? DateTimeOffset.MaxValue)
+            .ThenBy(Workload).ThenBy(r => r.Employee).ToArray());
     }
 }

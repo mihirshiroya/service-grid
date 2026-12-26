@@ -65,3 +65,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-26 S07-T1 · dotnet build, format and 20 isolation tests passed, including direct SQL range conflicts
 - 2026-12-26 S07-T4 · dotnet build, isolation tests, API checks and Angular build and tests passed
 - 2026-12-26 S07-T9 · Dispatch API and leave/revocation triggers passed all 21 isolation tests. Manager alert UI pending.
+- 2026-12-26 S07-T7 · dotnet build, 8 unit and 21 isolation tests passed for multi-skill availability, buffers, ranking and move alternatives.
