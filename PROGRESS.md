@@ -7,7 +7,7 @@ Run `python scripts/progress.py` to refresh.
 |---|---|---|---|
 | [ ] | [Step 01: Confirm rules and prototype](docs/steps/01-rules-and-prototype.md) | 4/7 | IN PROGRESS |
 | [ ] | [Step 02: Solution skeleton and delivery pipeline](docs/steps/02-delivery-pipeline.md) | 11/13 | IN PROGRESS |
-| [ ] | [Step 03: Sign-in and company isolation](docs/steps/03-tenancy-and-isolation.md) | 12/15 | IN PROGRESS |
+| [ ] | [Step 03: Sign-in and company isolation](docs/steps/03-tenancy-and-isolation.md) | 13/15 | IN PROGRESS |
 | [ ] | [Step 04: Company setup, staff and branding](docs/steps/04-company-admin.md) | 12/13 | IN PROGRESS |
 | [x] | [Step 05: Customers, sites and ticket intake](docs/steps/05-customers-and-intake.md) | 18/18 | DONE |
 | [x] | [Step 06: Technician capacity and attendance](docs/steps/06-technician-capacity.md) | 8/8 | DONE |
@@ -91,3 +91,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-26 S13 · Build, unit, 30 integration, Angular and browser checks passed. Verified reopened flag, first visit, INR 900 taxable and 1062 cash, CSV cutoff and cross-company isolation. Full combined fixture and sign-off pending.
 - 2026-12-26 S14 · verify.sh and isolation.sh passed. 100 concurrent sessions, 100k synthetic tickets, 467.3 ms list p95. Restore took 3 seconds. Tooling advisories and staging gates remain open.
 - 2026-12-26 S15 · release-test.sh build, 9 unit, 32 integration, 3 Angular passed. Release smoke.sh passed after correcting the browser locator. Staging rollback and owner approval remain open.
+- 2026-12-26 S03 · S03-V2 format, build, unit and isolation.sh passed including foreign company stream and CSV, evidence and record denials. CI enabled for main. Hosted run pending.

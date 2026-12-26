@@ -4,7 +4,21 @@ using System.Text.Json;
 
 public partial class SessionsTest
 {
-    private async Task CheckStream(HttpClient tech, Guid tenant, long cursor, long expected, Func<Task>? revoke = null)
+    [Fact]
+    public async Task SubstitutedCompanyCannotReadEventsOrDownloadExports()
+    {
+        var a = Guid.Parse("7fc56270-e7a7-0fa8-1a59-35b72eacbe29");
+        var b = Guid.Parse("9d5ed678-fe57-bcca-6101-40957afab571");
+        using var manager = Client(true, "shared", a);
+        manager.DefaultRequestHeaders.Add("X-Company-ID", b.ToString());
+        Assert.Equal(System.Net.HttpStatusCode.Conflict, (await manager.GetAsync("/api/v1/reports/completion?csv=true")).StatusCode);
+        using var tech = Client(false, "shared", b);
+        tech.DefaultRequestHeaders.Add("X-Company-ID", a.ToString());
+        Assert.Equal(System.Net.HttpStatusCode.Conflict, (await tech.GetAsync("/api/v1/notifications")).StatusCode);
+        await CheckStream(tech, a, 0, null);
+    }
+
+    private async Task CheckStream(HttpClient tech, Guid tenant, long cursor, long? expected, Func<Task>? revoke = null)
     {
         var client = factory.Server.CreateWebSocketClient();
         client.ConfigureRequest = req => req.Headers.Cookie = string.Join("; ", tech.DefaultRequestHeaders.GetValues("Cookie"));
@@ -29,11 +43,14 @@ public partial class SessionsTest
         await Send(new { protocol = "json", version = 1 });
         Assert.Equal("{}", (await Receive()).ToString());
         await Send(new { type = 4, invocationId = "1", target = "Watch", arguments = new object[] { tenant, cursor } });
-        var response = await Receive();
-        Assert.Equal(expected, response.GetProperty("item").GetProperty("position").GetInt64());
-        if (revoke != null)
+        if (expected != null)
         {
-            await revoke();
+            var response = await Receive();
+            Assert.Equal(expected, response.GetProperty("item").GetProperty("position").GetInt64());
+        }
+        if (revoke != null || expected == null)
+        {
+            if (revoke != null) await revoke();
             try
             {
                 // SignalR can send completion, ping and close frames before the transport shuts down.
