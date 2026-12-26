@@ -104,6 +104,49 @@
         }
       }
     },
+    "/api/v1/workspace": {
+      "get": {
+        "tags": [
+          "Api"
+        ],
+        "operationId": "GetWorkspace",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workspace"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/employees/history": {
+      "get": {
+        "tags": [
+          "Api"
+        ],
+        "operationId": "StaffAudit",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StaffHistory"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/employees": {
       "get": {
         "tags": [
@@ -316,6 +359,26 @@
           }
         }
       },
+      "DirectoryEntry": {
+        "required": [
+          "companyId",
+          "name",
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        }
+      },
       "Employee": {
         "required": [
           "id",
@@ -442,6 +505,54 @@
               "string"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "StaffHistory": {
+        "required": [
+          "id",
+          "actor",
+          "time",
+          "details"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actor": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "details": {
+            "type": "string"
+          }
+        }
+      },
+      "Workspace": {
+        "required": [
+          "selected",
+          "companies"
+        ],
+        "type": "object",
+        "properties": {
+          "selected": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "companies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DirectoryEntry"
+            }
           }
         }
       }

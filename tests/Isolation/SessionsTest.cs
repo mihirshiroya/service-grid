@@ -140,6 +140,16 @@ public class SessionsTest : IClassFixture<WebApplicationFactory<Program>>
         var rows = (await remaining.GetFromJsonAsync<Employee[]>(path))!;
         Assert.Single(rows, m => m.Active);
         var inactive = Assert.Single(rows, m => !m.Active);
+        var history = Assert.Single((await remaining.GetFromJsonAsync<StaffHistory[]>(path + "/history"))!);
+        Assert.Equal(inactive.Id, history.Actor);
+        Assert.True(history.Time > DateTime.UtcNow.AddMinutes(-5));
+        var change = System.Text.Json.JsonDocument.Parse(history.Details).RootElement;
+        Assert.True(change.GetProperty("before").GetProperty("active").GetBoolean());
+        Assert.False(change.GetProperty("after").GetProperty("active").GetBoolean());
+        var workspace = await remaining.GetFromJsonAsync<Workspace>("/api/v1/workspace");
+        Assert.Equal(tenant, workspace!.Selected);
+        Assert.Equal("Example", Assert.Single(workspace.Companies).Name);
+        Assert.Empty((await revoked.GetFromJsonAsync<Workspace>("/api/v1/workspace"))!.Companies);
         Assert.Equal(HttpStatusCode.PreconditionFailed,
             (await remaining.PatchAsJsonAsync($"{path}/{inactive.Id}", edit)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound,

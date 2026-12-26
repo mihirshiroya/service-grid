@@ -8,7 +8,7 @@ Run `python scripts/progress.py` to refresh.
 | [ ] | [Step 01: Confirm rules and prototype](docs/steps/01-rules-and-prototype.md) | 4/7 | IN PROGRESS |
 | [ ] | [Step 02: Solution skeleton and delivery pipeline](docs/steps/02-delivery-pipeline.md) | 11/13 | IN PROGRESS |
 | [ ] | [Step 03: Sign-in and company isolation](docs/steps/03-tenancy-and-isolation.md) | 8/15 | IN PROGRESS |
-| [ ] | [Step 04: Company setup, staff and branding](docs/steps/04-company-admin.md) | 5/13 | IN PROGRESS |
+| [ ] | [Step 04: Company setup, staff and branding](docs/steps/04-company-admin.md) | 6/13 | IN PROGRESS |
 | [ ] | [Step 05: Customers, sites and ticket intake](docs/steps/05-customers-and-intake.md) | 0/18 | TODO |
 | [ ] | [Step 06: Technician capacity and attendance](docs/steps/06-technician-capacity.md) | 0/8 | TODO |
 | [ ] | [Step 07: Dispatch board and protected booking](docs/steps/07-protected-booking.md) | 0/14 | TODO |
@@ -48,3 +48,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-26 S04-T1 · dotnet build, isolation suite, API contract generation and Angular build and tests passed
 - 2026-12-26 S04-T4 · dotnet build, isolation suite, API contract generation and Angular build and tests passed
 - 2026-12-26 S04-T5 · dotnet build, isolation suite, API contract generation and Angular build and tests passed
+- 2026-12-26 S04-T7 · dotnet build, isolation suite, API contract generation and Angular build and tests passed

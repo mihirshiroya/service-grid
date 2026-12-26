@@ -13,6 +13,40 @@ public static partial class Companies
     private static void MapStaff(WebApplication app)
     {
         var api = app.MapGroup("/api/v1").RequireAuthorization();
+        api.MapGet("/workspace", async (HttpContext ctx, TenancyDb db, CancellationToken ct) =>
+        {
+            ctx.Response.Headers.CacheControl = "no-store";
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            await SetContext(ctx, db, null, ct);
+            var rows = await db.Database.SqlQueryRaw<DirectoryEntry>("""
+                SELECT company_id AS "CompanyId",display_name AS "Name",member_role AS "Role" FROM my_companies()
+                """).ToArrayAsync(ct);
+            await tx.CommitAsync(ct);
+            var selected = Guid.TryParse(ctx.User.FindFirstValue("company"), out var id)
+                ? rows.SingleOrDefault(r => r.CompanyId == id && (r.Role == "Technician" || ctx.User.HasClaim("amr","mfa")))
+                : null;
+            return new Workspace(selected?.CompanyId, rows);
+        }).WithName("GetWorkspace");
+        api.MapGet("/employees/history", async (HttpContext ctx, TenancyDb db, CancellationToken ct) =>
+        {
+            if (!ctx.User.HasClaim("amr", "mfa") || !Guid.TryParse(ctx.User.FindFirstValue("company"), out var tenant))
+                return Results.Forbid();
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            await SetContext(ctx, db, tenant, ct);
+            try
+            {
+                var rows = await db.Database.SqlQueryRaw<StaffHistory>("""
+                    SELECT event_id AS "Id",changed_by AS "Actor",recorded_at AS "Time",change::text AS "Details"
+                    FROM staff_history()
+                    """).ToArrayAsync(ct);
+                await tx.CommitAsync(ct);
+                return Results.Ok(rows);
+            }
+            catch (PostgresException e) when (e.SqlState == "SG403")
+            {
+                return Results.Forbid();
+            }
+        }).WithName("StaffAudit").Produces<StaffHistory[]>();
         api.MapGet("/employees", async (HttpContext ctx, TenancyDb db, CancellationToken ct) =>
         {
             if (!ctx.User.HasClaim("amr", "mfa") || !Guid.TryParse(ctx.User.FindFirstValue("company"), out var tenant))
@@ -90,3 +124,7 @@ public static partial class Companies
 
 public record Employee(Guid Id, string Role, bool Active, long Version);
 public record StaffEdit(string Role, bool? Active, long Version);
+
+public record StaffHistory(Guid Id, Guid Actor, DateTime Time, string Details);
+public record DirectoryEntry(Guid CompanyId, string Name, string Role);
+public record Workspace(Guid? Selected, DirectoryEntry[] Companies);
