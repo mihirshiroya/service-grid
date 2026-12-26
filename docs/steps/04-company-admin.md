@@ -19,14 +19,14 @@ Requires: Step 3
 - [x] **S04-T5** PATCH /employees/{id}: roles and revocation; protect the last administrator, including concurrent requests.
 - [ ] **S04-T6** Revocation ends access on the next request and disconnects live sessions.
 - [x] **S04-T7** Audit role changes: actor, company, time, before and after.
-- [ ] **S04-T8** Angular: company switcher, active company on every screen, role-aware menus, employee forms.
-- [ ] **S04-T9** On company switch clear lists, drafts and subscriptions; warn about unsaved changes.
+- [x] **S04-T8** Angular: company switcher, active company on every screen, role-aware menus, employee forms.
+- [x] **S04-T9** On company switch clear lists, drafts and subscriptions; warn about unsaved changes.
 
 ## Required tests
 
 - [x] **S04-V1** Expired, reused and wrong-identity invitations fail.
 - [x] **S04-V2** Revoked member is denied on the next request.
-- [ ] **S04-V3** Playwright: switching company never shows mixed data.
+- [x] **S04-V3** Playwright: switching company never shows mixed data.
 
 ## Exit gate
 

@@ -1,0 +1,92 @@
+<header>
+  <h1>ServiceGrid</h1>
+  <span role="status">API {{ state() }}</span>
+</header>
+<main>
+  @if (loggedOut()) {
+    <section>
+      <small>OPERATIONS</small>
+      <h2>Company workspace</h2>
+      <p>Sign in to set up a company, join your team or manage staff.</p>
+      <a href="/auth/login">Sign in with Microsoft →</a>
+    </section>
+  }
+  @if (message()) {
+    <p role="alert">{{ message() }}</p>
+  }
+  @if (busy()) {
+    <p>Loading workspace…</p>
+  }
+  <fieldset [disabled]="busy()">
+    @if (workspace(); as work) {
+      <section>
+        <small>ACTIVE COMPANY</small>
+        <h2>{{ active?.name ?? 'Choose a company' }}</h2>
+        @if (active) {
+          <p>{{ active.role }} · {{ active.companyId }}</p>
+        }
+        <nav aria-label="Switch company">
+          @for (company of work.companies; track company.companyId) {
+            <button
+              [attr.aria-pressed]="company.companyId === work.selected"
+              (click)="switchTo(company.companyId)"
+            >
+              {{ company.name }}
+            </button>
+          }
+        </nav>
+      </section>
+      @if (active?.role === 'Administrator') {
+        <section>
+          <h2>Staff</h2>
+          @for (person of staff(); track person.id) {
+            <article>
+              <span>{{ person.id }} · {{ person.active ? 'Active' : 'Revoked' }}</span>
+              <select #role aria-label="Employee role" (change)="editing.set(true)">
+                @for (option of roles; track option) {
+                  <option [selected]="option === person.role">{{ option }}</option>
+                }
+              </select>
+              <button (click)="edit(person, role.value, person.active)">Save role</button>
+              <button class="secondary" (click)="edit(person, person.role, !person.active)">
+                {{ person.active ? 'Revoke' : 'Restore' }}
+              </button>
+            </article>
+          }
+          <h3>Invite an employee</h3>
+          <form [formGroup]="invite" (ngSubmit)="send()">
+            <label>Microsoft subject ID<input formControlName="subject" required /></label>
+            <label
+              >Role<select formControlName="role">
+                @for (role of roles; track role) {
+                  <option>{{ role }}</option>
+                }
+              </select></label
+            >
+            <button [disabled]="invite.invalid">Create invitation</button>
+          </form>
+        </section>
+      }
+      <section>
+        <details>
+          <summary>Create company</summary>
+          <form [formGroup]="setup" (ngSubmit)="create()">
+            <label
+              >Display name<input required maxlength="120" formControlName="displayName"
+            /></label>
+            <label>Legal name<input required maxlength="200" formControlName="legalName" /></label>
+            <button [disabled]="setup.invalid">Create and switch</button>
+          </form>
+        </details>
+        <details>
+          <summary>Join by invitation</summary>
+          <form [formGroup]="accept" (ngSubmit)="join()">
+            <label>Company ID<input required formControlName="companyId" /></label>
+            <label>Invitation ID<input required formControlName="invitationId" /></label>
+            <button [disabled]="accept.invalid">Accept and switch</button>
+          </form>
+        </details>
+      </section>
+    }
+  </fieldset>
+</main>

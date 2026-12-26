@@ -1,20 +1,166 @@
 import { Component, inject, signal } from '@angular/core';
-import { MatCardModule } from '@angular/material/card';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
 import { Api } from './api/api';
-import { getStatus } from './api/functions';
+import { getStatus, getWorkspace } from './api/functions';
+import { Employee, Workspace, Receipt, CreatedCompany } from './api/models';
+
 @Component({
-  imports: [MatCardModule],
-  template:
-    '<main><mat-card><mat-card-content><h1>ServiceGrid</h1><p role="status">API {{state()}}</p></mat-card-content></mat-card></main>',
+  imports: [ReactiveFormsModule],
+  templateUrl: './home.html',
 })
 export class Home {
+  private api = inject(Api);
+  private http = inject(HttpClient);
+  private fb = inject(FormBuilder).nonNullable;
+  private base = '/api/v1';
+  private generation = 0;
+  private keys = new Map<string, string>();
   readonly state = signal('connecting');
+  readonly busy = signal(false);
+  readonly message = signal('');
+  readonly workspace = signal<Workspace | null>(null);
+  readonly staff = signal<Employee[]>([]);
+  readonly loggedOut = signal(false);
+  readonly editing = signal(false);
+  readonly roles = ['Technician', 'Manager', 'Accountant', 'Administrator'];
+  readonly setup = this.fb.group({
+    displayName: ['', Validators.required],
+    legalName: ['', Validators.required],
+  });
+  readonly invite = this.fb.group({ subject: ['', Validators.required], role: 'Technician' });
+  readonly accept = this.fb.group({
+    companyId: ['', Validators.required],
+    invitationId: ['', Validators.required],
+  });
+  readonly forms = [this.setup, this.invite, this.accept];
+  get active() {
+    return this.workspace()?.companies.find((c) => c.companyId === this.workspace()?.selected);
+  }
   constructor() {
-    inject(Api)
-      .invoke(getStatus)
-      .then(
-        (result) => this.state.set(result.state),
-        () => this.state.set('unavailable'),
+    this.api.invoke(getStatus).then(
+      (r) => this.state.set(r.state),
+      () => this.state.set('unavailable'),
+    );
+    this.run(() => this.load());
+  }
+  private async load() {
+    const generation = ++this.generation;
+    this.staff.set([]);
+    this.workspace.set(null);
+    const data = await this.api.invoke(getWorkspace);
+    if (generation !== this.generation) return;
+    this.workspace.set(data);
+    if (this.active?.role === 'Administrator') {
+      const rows = await firstValueFrom(
+        this.http.get<Employee[]>(this.base + '/employees', {
+          headers: { 'X-Company-ID': this.active.companyId },
+        }),
       );
+      if (generation === this.generation) this.staff.set(rows);
+    }
+  }
+  async run(operation: () => Promise<void>) {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.message.set('');
+    try {
+      await operation();
+    } catch (e) {
+      const status = e instanceof HttpErrorResponse ? e.status : 0;
+      if (status === 401) {
+        this.loggedOut.set(true);
+        this.workspace.set(null);
+        this.staff.set([]);
+      } else
+        this.message.set(
+          (
+            {
+              403: 'Access denied. Check your role and MFA.',
+              404: 'Company or invitation unavailable.',
+              409: 'Conflict. Check the last administrator or refresh your workspace.',
+              412: 'This record changed. Refresh before editing.',
+            } as Record<number, string>
+          )[status] ?? 'Request failed. Check the details and retry.',
+        );
+    } finally {
+      this.busy.set(false);
+    }
+  }
+  private async write<T>(path: string, body: unknown, method = 'POST') {
+    const csrf = await firstValueFrom(
+      this.http.get<{ token: string }>(this.base + '/session/csrf'),
+    );
+    const fingerprint = JSON.stringify([this.active?.companyId, path, body]);
+    const key = this.keys.get(fingerprint) ?? crypto.randomUUID();
+    this.keys.set(fingerprint, key);
+    const result = await firstValueFrom(
+      this.http.request<T>(method, this.base + path, {
+        body,
+        headers: {
+          'X-CSRF-TOKEN': csrf.token,
+          'Idempotency-Key': key,
+          'X-Company-ID': this.active?.companyId ?? '',
+        },
+      }),
+    );
+    this.keys.delete(fingerprint);
+    return result;
+  }
+  private async select(companyId: string) {
+    this.staff.set([]);
+    this.workspace.set(null);
+    this.keys.clear();
+    this.editing.set(false);
+    this.forms.forEach((f) => f.reset());
+    try {
+      await this.write('/session/company', { companyId });
+    } finally {
+      await this.load();
+    }
+  }
+  switchTo(id: string) {
+    if (
+      (this.editing() || this.forms.some((f) => f.dirty)) &&
+      !confirm('Discard unsaved company and invitation details?')
+    )
+      return;
+    this.run(() => this.select(id));
+  }
+  create() {
+    this.run(async () => {
+      const company = await this.write<CreatedCompany>('/companies/', this.setup.getRawValue());
+      await this.select(company.companyId);
+    });
+  }
+  join() {
+    this.run(async () => {
+      const data = this.accept.getRawValue();
+      await this.write('/invitations/accept', data);
+      await this.select(data.companyId);
+    });
+  }
+  send() {
+    this.run(async () => {
+      const result = await this.write<Receipt>('/invitations', this.invite.getRawValue());
+      this.invite.reset();
+      this.message.set(
+        'Share privately within 48 hours. Company ' +
+          this.active?.companyId +
+          ' · Invitation ' +
+          result.id,
+      );
+    });
+  }
+  edit(person: Employee, role: string, active: boolean) {
+    this.run(async () => {
+      await this.write(
+        '/employees/' + person.id,
+        { role, active, version: person.version },
+        'PATCH',
+      );
+      await this.load();
+    });
   }
 }

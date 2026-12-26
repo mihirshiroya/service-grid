@@ -13,6 +13,15 @@ public static partial class Companies
     private static void MapStaff(WebApplication app)
     {
         var api = app.MapGroup("/api/v1").RequireAuthorization();
+        api.AddEndpointFilter(async (context, next) =>
+        {
+            var http = context.HttpContext;
+            http.Response.Headers.CacheControl = "no-store";
+            if (http.Request.Headers.TryGetValue("X-Company-ID", out var expected) &&
+                !string.IsNullOrEmpty(expected) && expected.ToString() != http.User.FindFirstValue("company"))
+                return Results.Conflict();
+            return await next(context);
+        });
         api.MapGet("/workspace", async (HttpContext ctx, TenancyDb db, CancellationToken ct) =>
         {
             ctx.Response.Headers.CacheControl = "no-store";
@@ -23,7 +32,7 @@ public static partial class Companies
                 """).ToArrayAsync(ct);
             await tx.CommitAsync(ct);
             var selected = Guid.TryParse(ctx.User.FindFirstValue("company"), out var id)
-                ? rows.SingleOrDefault(r => r.CompanyId == id && (r.Role == "Technician" || ctx.User.HasClaim("amr","mfa")))
+                ? rows.SingleOrDefault(r => r.CompanyId == id && (r.Role == "Technician" || ctx.User.HasClaim("amr", "mfa")))
                 : null;
             return new Workspace(selected?.CompanyId, rows);
         }).WithName("GetWorkspace");
