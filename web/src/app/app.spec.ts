@@ -9,3 +9,9 @@ it('loads the workspace at the root route', async () => {
   const harness = await RouterTestingHarness.create('/');
   expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('ServiceGrid');
 });
+
+import { ink } from './branding';
+it('selects contrasting preview text', () => {
+  expect(ink('#ffffff')).toBe('#000000');
+  expect(ink('#006c60')).toBe('#ffffff');
+});

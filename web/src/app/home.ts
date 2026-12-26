@@ -1,3 +1,5 @@
+import { Branding } from './branding';
+import { Profile } from './api/models';
 import { Component, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -7,7 +9,7 @@ import { getStatus, getWorkspace } from './api/functions';
 import { Employee, Workspace, Receipt, CreatedCompany } from './api/models';
 
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Branding],
   templateUrl: './home.html',
 })
 export class Home {
@@ -22,6 +24,7 @@ export class Home {
   readonly message = signal('');
   readonly workspace = signal<Workspace | null>(null);
   readonly staff = signal<Employee[]>([]);
+  readonly profile = signal<Profile | null>(null);
   readonly loggedOut = signal(false);
   readonly editing = signal(false);
   readonly roles = ['Technician', 'Manager', 'Accountant', 'Administrator'];
@@ -48,11 +51,18 @@ export class Home {
   private async load() {
     const generation = ++this.generation;
     this.staff.set([]);
+    this.profile.set(null);
     this.workspace.set(null);
     const data = await this.api.invoke(getWorkspace);
     if (generation !== this.generation) return;
     this.workspace.set(data);
     if (this.active?.role === 'Administrator') {
+      const profile = await firstValueFrom(
+        this.http.get<Profile>(this.base + '/settings', {
+          headers: { 'X-Company-ID': this.active.companyId },
+        }),
+      );
+      if (generation === this.generation) this.profile.set(profile);
       const rows = await firstValueFrom(
         this.http.get<Employee[]>(this.base + '/employees', {
           headers: { 'X-Company-ID': this.active.companyId },
@@ -73,6 +83,7 @@ export class Home {
         this.loggedOut.set(true);
         this.workspace.set(null);
         this.staff.set([]);
+        this.profile.set(null);
       } else
         this.message.set(
           (
@@ -110,6 +121,7 @@ export class Home {
   }
   private async select(companyId: string) {
     this.staff.set([]);
+    this.profile.set(null);
     this.workspace.set(null);
     this.keys.clear();
     this.editing.set(false);
@@ -161,6 +173,14 @@ export class Home {
         'PATCH',
       );
       await this.load();
+    });
+  }
+  saveProfile(profile: Profile) {
+    this.run(async () => {
+      await this.write('/settings', profile, 'PUT');
+      this.editing.set(false);
+      await this.load();
+      this.message.set('Settings saved.');
     });
   }
 }

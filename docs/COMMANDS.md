@@ -68,3 +68,11 @@ The original 18-week plan still assumes parallel engineering and shared QA and i
 Run `sh scripts/isolation.sh` after the build and database setup. A separate PostgreSQL container receives synthetic data during migration. All application checks connect as sg_runtime. The test host generates authenticated cookies internally. No test authentication endpoint is installed.
 
 For real sign-in register the HTTPS callback /signin-oidc with Entra External ID. Supply Oidc__Authority (tenant-specific HTTPS issuer), Oidc__ClientId and Oidc__ClientSecret through protected runtime settings. Use HTTPS for /auth/login. Without registration login returns 503. Provision matching issuer and subject memberships separately. Confirm the provider emits validated MFA evidence before enabling privileged access.
+
+## Company administration
+
+On HTTPS, sign in with MFA and choose Create company. Supply the legal and display names. The new administrator can set the timezone, weekly hours (one HH:mm-HH:mm interval per open day), holiday dates, support email, accent and a PNG up to 128 KB. Logo bytes stay in private PostgreSQL settings. The email and invoice examples are previews only.
+
+Use the exact subject from the same OIDC issuer and application for invitations. Share the company and invitation IDs privately. The recipient signs in with MFA and chooses Join by invitation within 48 hours. No email is dispatched automatically. Staff rows currently use membership IDs. Administrative operations recheck the active role and reject stale versions. Live connection termination remains pending.
+
+The browser switch test uses Playwright route fixtures. The integration suite independently uses disposable PostgreSQL and test-host session cookies. A registered provider is needed to verify interactive onboarding end to end.

@@ -14,7 +14,7 @@ Requires: Step 3
 
 - [x] **S04-T1** Create company, first administrator and default settings in one transaction.
 - [x] **S04-T2** Settings: legal and display names, timezone, business hours, holidays, logo, accent colour, support address.
-- [ ] **S04-T3** Branded email and invoice preview with accessible fallbacks for missing assets or poor contrast.
+- [x] **S04-T3** Branded email and invoice preview with accessible fallbacks for missing assets or poor contrast.
 - [x] **S04-T4** POST /invitations: single use, 48-hour expiry, bound to the invited identity.
 - [x] **S04-T5** PATCH /employees/{id}: roles and revocation; protect the last administrator, including concurrent requests.
 - [ ] **S04-T6** Revocation ends access on the next request and disconnects live sessions.

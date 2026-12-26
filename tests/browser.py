@@ -22,6 +22,8 @@ with sync_playwright() as playwright:
         path = route.request.url.split("/api/v1/")[1]
         if path == "workspace":
             route.fulfill(json={"companies": companies, "selected": selected[0]})
+        elif path == "settings":
+            route.fulfill(json={"displayName":"Orchid","legalName":"Orchid Ltd","support":"help@example.invalid","accent":"#ffffff","timezone":"Asia/Kolkata","logo":None,"hours":{},"holidays":[],"version":1})
         elif path == "employees":
             assert selected[0] == route.request.headers["x-company-id"] == "a"
             route.fulfill(json=[{"id": "orchid-only", "role": "Manager", "active": True, "version": 1}])
@@ -37,6 +39,10 @@ with sync_playwright() as playwright:
     page.route("**/api/v1/**", workspace)
     page.reload()
     expect(page.get_by_text("orchid-only", exact=False)).to_be_visible()
+    page.get_by_text("Company settings and branding").click()
+    expect(page.get_by_role("heading", name="Email preview")).to_be_visible()
+    expect(page.get_by_text("Orchid Ltd · Sample invoice", exact=False)).to_be_visible()
+    expect(page.locator("app-branding strong").first).to_have_css("color", "rgb(0, 0, 0)")
     subject = page.get_by_label("Microsoft subject ID")
     subject.fill("draft")
     page.once("dialog", lambda dialog: dialog.dismiss())

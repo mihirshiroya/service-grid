@@ -37,6 +37,13 @@
         </nav>
       </section>
       @if (active?.role === 'Administrator') {
+        @if (profile(); as data) {
+          <app-branding
+            [profile]="data"
+            (changed)="editing.set(true)"
+            (save)="saveProfile($event)"
+          />
+        }
         <section>
           <h2>Staff</h2>
           @for (person of staff(); track person.id) {
