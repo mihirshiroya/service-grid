@@ -18,4 +18,6 @@ done
 DB_PORT=$(docker port "$name" 5432/tcp | cut -d: -f2)
 export DB_PORT
 . scripts/local-env.sh
-dotnet test tests/Isolation --no-build
+configuration=${CONFIGURATION:-Debug}
+dotnet test tests/Isolation --no-build -c "$configuration"
+python tests/worker.py "$name" "$configuration"

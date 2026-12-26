@@ -4,6 +4,28 @@ namespace Worker;
 
 public sealed class CompanyWorker(NpgsqlDataSource database, IConfiguration config, ILogger<CompanyWorker> logger) : BackgroundService
 {
+    private async Task Sweep(Guid tenant, CancellationToken ct)
+    {
+        var root = config["Evidence:Root"];
+        if (string.IsNullOrWhiteSpace(root) || !Path.IsPathFullyQualified(root)) return;
+        var directory = Path.Combine(root, tenant.ToString("N"));
+        if (!Directory.Exists(directory)) return;
+        foreach (var file in Directory.EnumerateFiles(directory, "*.sg-photo"))
+        {
+            if (!Guid.TryParseExact(Path.GetFileNameWithoutExtension(file), "N", out var id) ||
+                File.GetLastWriteTimeUtc(file) > DateTime.UtcNow.AddDays(-1)) continue;
+            await using var connection = await database.OpenConnectionAsync(ct);
+            await using var tx = await Scope(connection, tenant, ct);
+            await using var cmd = new NpgsqlCommand("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", connection, tx);
+            cmd.Parameters.AddWithValue(tenant.ToString());
+            await cmd.ExecuteNonQueryAsync(ct);
+            cmd.Parameters.Clear();
+            cmd.CommandText = "SELECT evidence_referenced($1)";
+            cmd.Parameters.AddWithValue(id);
+            if (await cmd.ExecuteScalarAsync(ct) is false) File.Delete(file);
+            await tx.CommitAsync(ct);
+        }
+    }
     private static readonly HttpClient Client = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(8) };
     private async Task<bool> Send(Guid tenant, CancellationToken ct)
     {
@@ -79,11 +101,15 @@ public sealed class CompanyWorker(NpgsqlDataSource database, IConfiguration conf
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var tenants = config.GetSection("Worker:Tenants").Get<Guid[]>() ?? [];
+        var nextSweep = DateTimeOffset.MinValue;
         while (!stoppingToken.IsCancellationRequested)
         {
             var active = false;
+            var cleanup = DateTimeOffset.UtcNow >= nextSweep;
+            if (cleanup) nextSweep = DateTimeOffset.UtcNow.AddHours(12);
             foreach (var tenant in tenants)
             {
+                if (cleanup) try { await Sweep(tenant, stoppingToken); } catch (Exception e) when (e is IOException or UnauthorizedAccessException or NpgsqlException) { logger.LogWarning("Evidence cleanup deferred."); }
                 try { active |= await Pump(tenant, stoppingToken); active |= await Send(tenant, stoppingToken); }
                 catch (Exception e) when (e is FormatException or InvalidOperationException) { logger.LogWarning("Check tenant delivery settings."); }
                 catch (NpgsqlException) { logger.LogWarning("Outbox connection interrupted. Unfinished claims expire automatically."); }
