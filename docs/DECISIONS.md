@@ -47,3 +47,5 @@ Proceed locally under the owner's direction while prior external verification re
 ## Step 05 local implementation
 
 The owner directed local customer and ticket intake work to proceed while prior gates remain pending. Keep dispatch and external delivery out of scope. Administrators and managers with verified MFA can use the desk. Require a site at intake so the recorded address is unambiguous. Treat Indian ten-digit local numbers and +91 equivalents as the same contact. Preserve international prefixes on other numbers.
+
+Local pilot examples for business-minute targets (first response / resolution) are High 120/480, Normal 240/960, Low 480/1440. Override under DeskTargets in runtime configuration. Review these values before pilot rollout. The current manager or administrator can take ownership or leave work unassigned. Manual replies are records of communications already made, with no external sending.

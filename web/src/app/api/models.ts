@@ -3,6 +3,7 @@
 
 export type { Accept } from './models/accept';
 export type { AnonymousTypeOfstring } from './models/anonymous-type-ofstring';
+export type { ArchiveRequest } from './models/archive-request';
 export type { CompanyChoice } from './models/company-choice';
 export type { CreatedCompany } from './models/created-company';
 export type { Customer } from './models/customer';
@@ -10,6 +11,8 @@ export type { CustomerInput } from './models/customer-input';
 export type { CustomerView } from './models/customer-view';
 export type { DirectoryEntry } from './models/directory-entry';
 export type { Employee } from './models/employee';
+export type { Entry } from './models/entry';
+export type { Intake } from './models/intake';
 export type { Invite } from './models/invite';
 export type { MembershipView } from './models/membership-view';
 export type { Profile } from './models/profile';
@@ -17,7 +20,10 @@ export type { Receipt } from './models/receipt';
 export type { ServiceStatus } from './models/service-status';
 export type { SetupCompany } from './models/setup-company';
 export type { Site } from './models/site';
+export type { SiteEdit } from './models/site-edit';
 export type { SiteInput } from './models/site-input';
 export type { StaffEdit } from './models/staff-edit';
 export type { StaffHistory } from './models/staff-history';
+export type { Ticket } from './models/ticket';
+export type { TicketChange } from './models/ticket-change';
 export type { Workspace } from './models/workspace';

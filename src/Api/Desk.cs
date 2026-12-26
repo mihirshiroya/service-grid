@@ -42,6 +42,8 @@ public static partial class Desk
         api.MapPost("/customers", CreateCustomer).WithName("CreateCustomer").Produces<Receipt>();
         api.MapGet("/customers", Search).WithName("FindCustomers");
         MapTicketRoutes(api);
+        api.MapPatch("/sites/{id:guid}", EditSite).WithName("EditSite").Produces<Receipt>();
+        api.MapPost("/customers/{id:guid}/archive", Archive).WithName("ArchiveCustomer").Produces<Receipt>();
     }
 
     static partial void MapTicketRoutes(RouteGroupBuilder api);
@@ -81,7 +83,7 @@ public static partial class Desk
         {
             if (!Guid.TryParse(ctx.Request.Headers["Idempotency-Key"], out key) || key == Guid.Empty)
                 return Results.BadRequest();
-            var payload = invocation.Arguments.Where(a => a is not DeskDb and not CancellationToken and not HttpContext);
+            var payload = invocation.Arguments.Where(a => a is not DeskDb and not CancellationToken and not HttpContext and not IConfiguration);
             fingerprint = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(
                 new { ctx.Request.Method, Path = ctx.Request.Path.Value, payload })));
             var previous = await db.Set<DeskRequest>().SingleOrDefaultAsync(r => r.Id == key, ct);
@@ -124,10 +126,33 @@ public static partial class Desk
         var term = query?.Trim().ToLowerInvariant() ?? "";
         var digits = CustomerInput.Digits(term);
         var rows = await db.Customers.Where(c => c.Name.ToLower().Contains(term) ||
-            c.Email.Contains(term) || (digits != "" && c.Phone.Contains(digits)))
+            c.Email.Contains(term) || db.Tickets.Any(t => t.CustomerId == c.Id && t.Reference.ToLower() == term) || (digits != "" && c.Phone.Contains(digits)))
             .OrderBy(c => c.Name).ThenBy(c => c.Id).Take(50).ToArrayAsync(ct);
         var ids = rows.Select(c => c.Id).ToArray();
         var sites = await db.Sites.Where(s => ids.Contains(s.CustomerId)).OrderBy(s => s.Name).ToArrayAsync(ct);
         return rows.Select(c => new CustomerView(c, sites.Where(s => s.CustomerId == c.Id).ToArray())).ToArray();
     }
+
+    private static async Task<IResult> EditSite(Guid id, SiteEdit input, DeskDb db, CancellationToken ct)
+    {
+        if (input.Site is null || !input.Site.Valid()) return Results.BadRequest();
+        var site = await db.Sites.SingleOrDefaultAsync(s => s.Id == id, ct);
+        if (site is null) return Results.NotFound();
+        if (site.Version != input.Version) return Results.StatusCode(412);
+        db.Entry(site).CurrentValues.SetValues(site with { Name = input.Site.Name, Address = input.Site.Address, Version = site.Version + 1 });
+        return Results.Ok(new Receipt(id));
+    }
+
+    private static async Task<IResult> Archive(Guid id, ArchiveRequest input, DeskDb db, CancellationToken ct)
+    {
+        var customer = await db.Customers.SingleOrDefaultAsync(c => c.Id == id, ct);
+        if (customer is null) return Results.NotFound();
+        if (customer.Version != input.Version) return Results.StatusCode(412);
+        if (await db.Tickets.AnyAsync(t => t.CustomerId == id && t.State != "Closed" && t.State != "Canceled", ct))
+            return Results.Conflict();
+        db.Entry(customer).CurrentValues.SetValues(customer with { Archived = true, Version = customer.Version + 1 });
+        return Results.Ok(new Receipt(id));
+    }
 }
+public record SiteEdit(SiteInput Site, long Version);
+public record ArchiveRequest(long Version);

@@ -9,7 +9,7 @@ Run `python scripts/progress.py` to refresh.
 | [ ] | [Step 02: Solution skeleton and delivery pipeline](docs/steps/02-delivery-pipeline.md) | 11/13 | IN PROGRESS |
 | [ ] | [Step 03: Sign-in and company isolation](docs/steps/03-tenancy-and-isolation.md) | 8/15 | IN PROGRESS |
 | [ ] | [Step 04: Company setup, staff and branding](docs/steps/04-company-admin.md) | 11/13 | IN PROGRESS |
-| [ ] | [Step 05: Customers, sites and ticket intake](docs/steps/05-customers-and-intake.md) | 2/18 | IN PROGRESS |
+| [ ] | [Step 05: Customers, sites and ticket intake](docs/steps/05-customers-and-intake.md) | 8/18 | IN PROGRESS |
 | [ ] | [Step 06: Technician capacity and attendance](docs/steps/06-technician-capacity.md) | 0/8 | TODO |
 | [ ] | [Step 07: Dispatch board and protected booking](docs/steps/07-protected-booking.md) | 0/14 | TODO |
 | [ ] | [Step 08: Mobile field workflow and pilot notifications](docs/steps/08-field-workflow.md) | 0/15 | TODO |
@@ -54,3 +54,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-26 S04-T3 · sh scripts/verify.sh passed including browser preview and contrast tests
 - 2026-12-26 S05-T1 · dotnet build, isolation tests, API checks and Angular build and tests passed
 - 2026-12-26 S05-V3 · dotnet test tests/Unit passed
+- 2026-12-26 Intake · dotnet build, isolation tests, API checks and Angular build and tests passed

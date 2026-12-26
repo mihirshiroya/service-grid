@@ -1,0 +1,114 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Service;
+
+public sealed partial class DeskDb
+{
+    public DbSet<Ticket> Tickets => Set<Ticket>();
+    public DbSet<Entry> Entries => Set<Entry>();
+    partial void MapTickets(ModelBuilder model)
+    {
+        Map<Ticket>(model, "tickets");
+        Map<Entry>(model, "ticket_entries");
+    }
+}
+
+public static partial class Desk
+{
+    static partial void MapTicketRoutes(RouteGroupBuilder api)
+    {
+        api.MapPost("/tickets", Open).WithName("OpenTicket").Produces<Receipt>();
+        api.MapGet("/tickets/{id:guid}", async (Guid id, DeskDb db, CancellationToken ct) =>
+            await db.Tickets.SingleOrDefaultAsync(t => t.Id == id, ct) is Ticket t ? Results.Ok(t) : Results.NotFound())
+            .WithName("GetTicket").Produces<Ticket>();
+        api.MapGet("/tickets", List).WithName("ListTickets");
+        api.MapPost("/tickets/{id:guid}/transitions", Change).WithName("TransitionTicket").Produces<Receipt>();
+        api.MapPost("/tickets/{id:guid}/entries", AddEntry).WithName("AddTicketEntry").Produces<Receipt>();
+        api.MapGet("/tickets/{id:guid}/entries", async (Guid id, long? before, DeskDb db, CancellationToken ct) =>
+        {
+            if (!await db.Tickets.AnyAsync(t => t.Id == id, ct)) return Results.NotFound();
+            return Results.Ok(await db.Entries.Where(e => e.TicketId == id && e.Position < (before ?? long.MaxValue))
+                .OrderByDescending(e => e.Position).Take(30).ToArrayAsync(ct));
+        }).WithName("TicketTimeline").Produces<Entry[]>();
+    }
+
+    private static async Task<IResult> Open(Intake input, DeskDb db, IConfiguration config, CancellationToken ct)
+    {
+        if (input.Priority is not ("High" or "Normal" or "Low")) return Results.BadRequest();
+        var target = config.GetSection("DeskTargets:" + input.Priority).Get<Target>() ?? input.Priority switch
+        {
+            "High" => new Target(120, 480),
+            "Normal" => new Target(240, 960),
+            "Low" => new Target(480, 1440),
+            _ => null
+        };
+        if (target is null || target.Response < 1 || target.Resolution < target.Response ||
+            input.Duration is < 1 or > 1440 || input.Skills is not { Length: <= 500 } ||
+            new[] { input.Channel, input.Category, input.Issue, input.Priority }.Any(s => string.IsNullOrWhiteSpace(s) || s.Length > 2000))
+            return Results.BadRequest();
+        var site = await db.Sites.SingleOrDefaultAsync(s => s.CustomerId == input.CustomerId && s.Id == input.SiteId, ct);
+        if (site is null || !await db.Customers.AnyAsync(c => c.Id == input.CustomerId && !c.Archived, ct)) return Results.NotFound();
+        var json = await db.Database.SqlQueryRaw<string>("SELECT desk_calendar() AS \"Value\"").SingleAsync(ct);
+        var calendar = JsonSerializer.Deserialize<BusinessClock>(json)!;
+        if (calendar.Hours.Count == 0) return Results.Problem(statusCode: 409, title: "Set company business hours before intake.");
+        var now = DateTimeOffset.UtcNow;
+        var number = await db.Tickets.LongCountAsync(ct) + 1;
+        var ticket = new Ticket(db.Tenant!.Value, Guid.NewGuid(), site.CustomerId, site.Id, site.Address, $"SG-{number:D5}",
+            input.Channel, input.Issue, input.Category, input.Priority, input.Skills, input.Duration, input.TakeOwnership ? db.Actor : null,
+            "New", now, calendar.Due(now, target.Response), calendar.Due(now, target.Resolution),
+            calendar.Due(now, (int)Math.Ceiling(target.Response * 0.8)), calendar.Due(now, (int)Math.Ceiling(target.Resolution * 0.8)),
+            null, JsonSerializer.Serialize(new { calendar, target }), 1);
+        db.Add(ticket);
+        await db.SaveChangesAsync(ct);
+        return Record(db, ticket, "Opened", ticket.Reference);
+    }
+
+    private static Task<Ticket[]> List(string? queue, DeskDb db, CancellationToken ct)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var rows = db.Tickets.Where(t => t.State != "Canceled");
+        rows = queue switch
+        {
+            "unassigned" => rows.Where(t => t.Owner == null),
+            "overdue" => rows.Where(t => (t.Responded == null ? t.ResponseDue : t.ResolutionDue) <= now),
+            "due" => rows.Where(t => (t.Responded == null ? t.WarnAt : t.ResolutionWarn) <= now &&
+                (t.Responded == null ? t.ResponseDue : t.ResolutionDue) > now),
+            "waiting" => rows.Where(t => t.State == "Waiting"),
+            _ => rows
+        };
+        return rows.OrderBy(t => t.Responded == null ? t.ResponseDue : t.ResolutionDue).ThenBy(t => t.Id).Take(100).ToArrayAsync(ct);
+    }
+
+    private static Task<IResult> Change(Guid id, TicketChange input, DeskDb db, CancellationToken ct)
+        => Update(id, input, db, true, ct);
+    private static Task<IResult> AddEntry(Guid id, TicketChange input, DeskDb db, CancellationToken ct)
+        => Update(id, input, db, false, ct);
+
+    private static async Task<IResult> Update(Guid id, TicketChange input, DeskDb db, bool transition, CancellationToken ct)
+    {
+        var old = await db.Tickets.AsNoTracking().SingleOrDefaultAsync(t => t.Id == id, ct);
+        if (old is null) return Results.NotFound();
+        if (old.Version != input.Version) return Results.StatusCode(412);
+        if (string.IsNullOrWhiteSpace(input.Text) || input.Text.Length > 4000) return Results.BadRequest();
+        if (transition && !old.Actions.Contains(input.Action)) return Results.Conflict();
+        if (!transition && input.Action is not ("Private" or "Reply" or "Connected" or "Missed")) return Results.BadRequest();
+        if (input.Action == "Triage" && input.Text.Length > 500) return Results.BadRequest();
+        var updated = input.Action switch
+        {
+            "Triage" => old with { State = "Triaged", Skills = input.Text },
+            "Cancel" => old with { State = "Canceled" },
+            "Reply" or "Connected" => old with { Responded = old.Responded ?? DateTimeOffset.UtcNow },
+            _ => old
+        };
+        updated = updated with { Version = old.Version + 1 };
+        db.Attach(old);
+        db.Entry(old).CurrentValues.SetValues(updated);
+        return Record(db, updated, input.Action, input.Text);
+    }
+
+    private static IResult Record(DeskDb db, Ticket ticket, string kind, string text)
+    {
+        db.Add(new Entry(ticket.TenantId, Guid.NewGuid(), ticket.Id, db.Actor, kind, text, DateTimeOffset.UtcNow, ticket.Version));
+        return Results.Ok(new Receipt(ticket.Id));
+    }
+}
