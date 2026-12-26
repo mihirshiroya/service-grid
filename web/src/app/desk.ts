@@ -1,0 +1,198 @@
+import { Component, inject, input, output, signal, OnInit } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+import { CustomerView, Ticket, Receipt, Entry } from './api/models';
+
+@Component({
+  selector: 'app-desk',
+  imports: [ReactiveFormsModule],
+  templateUrl: './desk.html',
+  styleUrl: './desk.css',
+})
+export class Desk implements OnInit {
+  deadline(t: Ticket) {
+    const zone = JSON.parse(t.policy).calendar.Timezone;
+    return (
+      new Intl.DateTimeFormat('en-IN', {
+        timeZone: zone,
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }).format(new Date(t.responded ? t.resolutionDue : t.responseDue)) +
+      ' · ' +
+      zone
+    );
+  }
+  readonly company = input.required<string>();
+  readonly changed = output<boolean>();
+  private fb = inject(FormBuilder).nonNullable;
+  private http = inject(HttpClient);
+  private keys = new Map<string, string>();
+  readonly busy = signal(false);
+  readonly error = signal('');
+  readonly duplicate = signal(false);
+  readonly customers = signal<CustomerView[]>([]);
+  readonly selected = signal<CustomerView | null>(null);
+  readonly tickets = signal<Ticket[]>([]);
+  readonly detail = signal<Ticket | null>(null);
+  readonly history = signal<Entry[]>([]);
+  readonly query = this.fb.control('');
+  readonly queue = this.fb.control('all');
+  readonly customer = this.fb.group({
+    name: ['', Validators.required],
+    contact: ['', Validators.required],
+    phone: '',
+    email: '',
+    preference: 'Phone',
+    billing: '',
+    sites: this.fb.array([this.newSite()]),
+  });
+  readonly intake = this.fb.group({
+    siteId: ['', Validators.required],
+    channel: 'Phone',
+    issue: ['', Validators.required],
+    category: ['', Validators.required],
+    priority: 'Normal',
+    skills: '',
+    duration: [60, [Validators.min(1), Validators.max(1440), Validators.required]],
+    takeOwnership: false,
+  });
+  readonly note = this.fb.group({ action: 'Private', text: ['', Validators.required] });
+  newSite() {
+    return this.fb.group({ name: ['', Validators.required], address: ['', Validators.required] });
+  }
+  get sites() {
+    return this.customer.controls.sites;
+  }
+  ngOnInit() {
+    this.run(() => this.refresh());
+  }
+  private headers() {
+    return { 'X-Company-ID': this.company() };
+  }
+  private get<T>(path: string) {
+    return firstValueFrom(this.http.get<T>('/api/v1/' + path, { headers: this.headers() }));
+  }
+  private async post(path: string, body: unknown) {
+    const fingerprint = JSON.stringify([path, body]);
+    const key = this.keys.get(fingerprint) ?? crypto.randomUUID();
+    this.keys.set(fingerprint, key);
+    const { token } = await this.get<{ token: string }>('session/csrf');
+    const receipt = await firstValueFrom(
+      this.http.post<Receipt>('/api/v1/' + path, body, {
+        headers: {
+          ...this.headers(),
+          'X-CSRF-TOKEN': token,
+          'Idempotency-Key': key,
+        },
+      }),
+    );
+    this.keys.delete(fingerprint);
+    return receipt.id;
+  }
+  async run(job: () => Promise<void>) {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      await job();
+    } catch (e) {
+      const code = e instanceof HttpErrorResponse ? e.status : 0;
+      if (code === 401 || code === 403) {
+        this.customers.set([]);
+        this.selected.set(null);
+        this.tickets.set([]);
+        this.detail.set(null);
+        this.history.set([]);
+      }
+      this.error.set(
+        code === 412
+          ? 'Ticket changed. Reopen it to see the latest version.'
+          : code === 403
+            ? 'Access denied. Check your company and MFA.'
+            : (e instanceof HttpErrorResponse && e.error?.title) ||
+              'Unable to complete the request. Review the fields and retry.',
+      );
+    } finally {
+      this.busy.set(false);
+      this.changed.emit(this.customer.dirty || this.intake.dirty || this.note.dirty);
+    }
+  }
+  async refresh() {
+    this.tickets.set(await this.get<Ticket[]>('tickets?queue=' + this.queue.value));
+  }
+  async search() {
+    this.customers.set(
+      await this.get<CustomerView[]>('customers?query=' + encodeURIComponent(this.query.value)),
+    );
+  }
+  choose(row: CustomerView) {
+    if (this.intake.dirty && !confirm('Discard the current intake draft?')) return;
+    this.selected.set(row);
+    this.intake.reset();
+    this.intake.controls.siteId.setValue(row.sites[0]?.id ?? '');
+  }
+  async create(confirmDuplicate = false) {
+    try {
+      const id = await this.post('customers', { ...this.customer.getRawValue(), confirmDuplicate });
+      this.duplicate.set(false);
+      this.query.setValue(this.customer.controls.email.value || this.customer.controls.phone.value);
+      this.sites.clear();
+      this.sites.push(this.newSite());
+      this.customer.reset();
+      await this.search();
+      const row = this.customers().find((r) => r.customer.id === id);
+      if (row) this.choose(row);
+    } catch (e) {
+      this.duplicate.set(e instanceof HttpErrorResponse && e.status === 409);
+      throw e;
+    }
+  }
+  async open() {
+    const id = await this.post('tickets', {
+      ...this.intake.getRawValue(),
+      customerId: this.selected()!.customer.id,
+    });
+    this.intake.reset();
+    this.selected.set(null);
+    await this.refresh();
+    await this.show(id);
+  }
+  async show(id: string) {
+    if (this.note.dirty && !confirm('Discard unsaved ticket text?')) return;
+    this.note.reset();
+    this.detail.set(null);
+    this.history.set([]);
+    const ticket = await this.get<Ticket>('tickets/' + id);
+    const entries = await this.get<Entry[]>('tickets/' + id + '/entries');
+    this.detail.set(ticket);
+    this.history.set(entries);
+  }
+  async record() {
+    const t = this.detail()!;
+    const data = this.note.getRawValue();
+    const path = ['Triage', 'Cancel'].includes(data.action) ? 'transitions' : 'entries';
+    await this.post('tickets/' + t.id + '/' + path, { ...data, version: t.version });
+    this.note.reset();
+    await this.refresh();
+    await this.show(t.id);
+  }
+  searchCustomers() {
+    this.run(() => this.search());
+  }
+  saveCustomer(confirm = false) {
+    this.run(() => this.create(confirm));
+  }
+  logTicket() {
+    this.run(() => this.open());
+  }
+  reload() {
+    this.run(() => this.refresh());
+  }
+  inspect(id: string) {
+    this.run(() => this.show(id));
+  }
+  submit() {
+    this.run(() => this.record());
+  }
+}

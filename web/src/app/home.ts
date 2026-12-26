@@ -1,3 +1,4 @@
+import { Desk } from './desk';
 import { Branding } from './branding';
 import { Profile } from './api/models';
 import { Component, inject, signal } from '@angular/core';
@@ -9,7 +10,7 @@ import { getStatus, getWorkspace } from './api/functions';
 import { Employee, Workspace, Receipt, CreatedCompany } from './api/models';
 
 @Component({
-  imports: [ReactiveFormsModule, Branding],
+  imports: [ReactiveFormsModule, Branding, Desk],
   templateUrl: './home.html',
 })
 export class Home {
@@ -27,6 +28,7 @@ export class Home {
   readonly profile = signal<Profile | null>(null);
   readonly loggedOut = signal(false);
   readonly editing = signal(false);
+  readonly deskDirty = signal(false);
   readonly roles = ['Technician', 'Manager', 'Accountant', 'Administrator'];
   readonly setup = this.fb.group({
     displayName: ['', Validators.required],
@@ -124,6 +126,7 @@ export class Home {
     this.profile.set(null);
     this.workspace.set(null);
     this.keys.clear();
+    this.deskDirty.set(false);
     this.editing.set(false);
     this.forms.forEach((f) => f.reset());
     try {
@@ -134,7 +137,7 @@ export class Home {
   }
   switchTo(id: string) {
     if (
-      (this.editing() || this.forms.some((f) => f.dirty)) &&
+      (this.deskDirty() || this.editing() || this.forms.some((f) => f.dirty)) &&
       !confirm('Discard unsaved company and invitation details?')
     )
       return;

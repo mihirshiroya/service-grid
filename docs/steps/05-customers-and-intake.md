@@ -21,7 +21,7 @@ Requires: Step 4; D06–D08, D11, D13
 - [x] **S05-T7** Priority policies and business-minute deadline calculation; snapshot on creation.
 - [ ] **S05-T8** Timeline with cursor paging and role filtering; private notes separate from customer replies; call logs.
 - [ ] **S05-T9** Queues: unassigned, due soon, overdue (oldest deadline first), waiting.
-- [ ] **S05-T10** Angular: customer search, ticket form, queue, detail drawer, private notes, reply form.
+- [x] **S05-T10** Angular: customer search, ticket form, queue, detail drawer, private notes, reply form.
 - [ ] **S05-T11** Photo upload through scoped grants with type and size limits and tenant ownership checks.
 
 ## Required tests

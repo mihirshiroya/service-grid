@@ -1,0 +1,153 @@
+<fieldset [disabled]="busy()" (input)="changed.emit(true)">
+  <section>
+    <small>SERVICE DESK</small>
+    <h2>Customer intake</h2>
+    <form (submit)="$event.preventDefault(); searchCustomers()">
+      <label
+        >Customer or ticket<input
+          [formControl]="query"
+          placeholder="Name, phone, email or SG-00001"
+      /></label>
+      <button>Search</button>
+    </form>
+    @for (row of customers(); track row.customer.id) {
+      <button class="secondary" [disabled]="row.customer.archived" (click)="choose(row)">
+        {{ row.customer.name }} · {{ row.customer.contact }}
+        {{ row.customer.archived ? '(archived)' : '' }}
+      </button>
+    }
+    <details>
+      <summary>Add customer</summary>
+      <form [formGroup]="customer" (ngSubmit)="saveCustomer()" (input)="duplicate.set(false)">
+        <label>Name<input formControlName="name" /></label>
+        <label>Primary contact<input formControlName="contact" /></label>
+        <label>Phone<input type="tel" formControlName="phone" /></label>
+        <label>Email<input type="email" formControlName="email" /></label>
+        <label
+          >Preferred channel<select formControlName="preference">
+            <option>Phone</option>
+            <option>Email</option>
+            <option>WhatsApp</option>
+          </select></label
+        >
+        <label>Billing address<input formControlName="billing" /></label>
+        <div formArrayName="sites">
+          @for (site of sites.controls; track site; let i = $index) {
+            <article [formGroupName]="i">
+              <label>Site name<input formControlName="name" /></label
+              ><label>Address<input formControlName="address" /></label>
+              <button type="button" class="secondary" (click)="sites.removeAt(i)">Remove</button>
+            </article>
+          }
+          <button type="button" class="secondary" (click)="sites.push(newSite())">Add site</button>
+        </div>
+        <button [disabled]="customer.invalid">Save customer</button>
+        @if (duplicate()) {
+          <button type="button" (click)="saveCustomer(true)">Confirm shared contact</button>
+        }
+      </form>
+    </details>
+    @if (selected(); as row) {
+      <h3>New request · {{ row.customer.name }}</h3>
+      <form [formGroup]="intake" (ngSubmit)="logTicket()">
+        <label
+          >Service site<select formControlName="siteId">
+            @for (site of row.sites; track site.id) {
+              <option [value]="site.id">{{ site.name }} · {{ site.address }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Channel<select formControlName="channel">
+            <option>Phone</option>
+            <option>Email</option>
+            <option>WhatsApp</option>
+          </select></label
+        >
+        <label>Category<input formControlName="category" /></label>
+        <label>Issue<input formControlName="issue" /></label>
+        <label
+          >Priority<select formControlName="priority">
+            <option>High</option>
+            <option>Normal</option>
+            <option>Low</option>
+          </select></label
+        >
+        <label>Skills<input formControlName="skills" /></label>
+        <label>Minutes<input type="number" formControlName="duration" /></label>
+        <label><input type="checkbox" formControlName="takeOwnership" /> Assign to me</label>
+        <button [disabled]="intake.invalid">Log ticket</button>
+      </form>
+    }
+  </section>
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  @if (busy()) {
+    <p>Updating service desk…</p>
+  }
+  <section>
+    <div class="line">
+      <h2>Work queue</h2>
+      <select aria-label="Queue" [formControl]="queue" (change)="reload()">
+        <option value="all">All open</option>
+        <option value="unassigned">Unassigned</option>
+        <option value="due">Due soon</option>
+        <option value="overdue">Overdue</option>
+        <option value="waiting">Waiting</option>
+      </select>
+    </div>
+    @for (ticket of tickets(); track ticket.id) {
+      <button class="ticket" (click)="inspect(ticket.id)">
+        <b>{{ ticket.reference }} · {{ ticket.state }}</b
+        >{{ ticket.issue }}<span>Due {{ deadline(ticket) }}</span>
+      </button>
+    } @empty {
+      @if (!busy()) {
+        <p>No tickets in this queue.</p>
+      }
+    }
+  </section>
+  @if (detail(); as t) {
+    <aside aria-label="Ticket details">
+      <div class="line">
+        <h2>{{ t.reference }}</h2>
+        <button class="secondary" (click)="detail.set(null)">Close</button>
+      </div>
+      <b>{{ t.state }} · {{ t.priority }}</b>
+      <h3>{{ t.issue }}</h3>
+      <p>{{ t.address }}</p>
+      <p>
+        {{ t.owner ? 'Assigned' : 'Unassigned' }} ·
+        {{ t.responded ? 'Resolution' : 'Response' }} due {{ deadline(t) }}
+      </p>
+      <form [formGroup]="note" (ngSubmit)="submit()">
+        <label
+          >Action<select formControlName="action">
+            @for (action of t.actions; track action) {
+              <option>{{ action }}</option>
+            }
+            <option value="Private">Private note</option>
+            <option value="Reply">Record sent reply</option>
+            <option value="Connected">Connected call</option>
+            <option value="Missed">Missed call</option>
+          </select></label
+        >
+        <label
+          >{{
+            note.controls.action.value === 'Triage'
+              ? 'Required skills'
+              : 'Notes, reason or message'
+          }}<input formControlName="text"
+        /></label>
+        <button [disabled]="note.invalid">Save action</button>
+      </form>
+      <h3>Recent activity</h3>
+      @for (entry of history(); track entry.id) {
+        <article>
+          <b>{{ entry.kind }}</b> {{ entry.body }}
+        </article>
+      }
+    </aside>
+  }
+</fieldset>

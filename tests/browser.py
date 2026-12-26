@@ -18,10 +18,38 @@ with sync_playwright() as playwright:
     ]
     selected = ["a"]
 
+    tickets = []
+    entries = []
+
     def workspace(route):
         path = route.request.url.split("/api/v1/")[1]
         if path == "workspace":
             route.fulfill(json={"companies": companies, "selected": selected[0]})
+        elif path.startswith("customers?"):
+            route.fulfill(json=[{"customer":{"id":"c","name":"Lotus","contact":"Maya"},
+                                 "sites":[{"id":"s","name":"South","address":"South Road"}]}])
+        elif path == "tickets" and route.request.method == "POST":
+            data = route.request.post_data_json
+            assert data["siteId"] == "s" and data["customerId"] == "c"
+            tickets.append(dict(data, id="1", reference="SG-00001", address="South Road", state="New",
+                                actions=["Triage","Cancel"], version=1, responseDue="2026-01-05T05:00:00Z",
+                                policy='{"calendar":{"Timezone":"Asia/Kolkata"}}'))
+            route.fulfill(json={"id":"1"})
+        elif path.startswith("tickets?"):
+            route.fulfill(json=tickets)
+        elif path == "tickets/1":
+            route.fulfill(json=tickets[0])
+        elif path == "tickets/1/transitions":
+            assert route.request.post_data_json["action"] == "Triage"
+            tickets[0].update(state="Triaged",version=2,actions=["Cancel"])
+            route.fulfill(json={"id":"1"})
+        elif path == "tickets/1/entries":
+            if route.request.method == "GET":
+                route.fulfill(json=entries)
+            else:
+                data = route.request.post_data_json
+                entries.append({"id":"1","kind":data["action"],"body":data["text"]})
+                route.fulfill(json={"id":"1"})
         elif path == "settings":
             route.fulfill(json={"displayName":"Orchid","legalName":"Orchid Ltd","support":"help@example.invalid","accent":"#ffffff","timezone":"Asia/Kolkata","logo":None,"hours":{},"holidays":[],"version":1})
         elif path == "employees":
@@ -43,6 +71,22 @@ with sync_playwright() as playwright:
     expect(page.get_by_role("heading", name="Email preview")).to_be_visible()
     expect(page.get_by_text("Orchid Ltd · Sample invoice", exact=False)).to_be_visible()
     expect(page.locator("app-branding strong").first).to_have_css("color", "rgb(0, 0, 0)")
+    page.get_by_label("Customer or ticket").fill("Lotus")
+    page.get_by_role("button", name="Search", exact=True).click()
+    page.get_by_role("button", name="Lotus · Maya").click()
+    page.get_by_label("Category").fill("Repair")
+    page.get_by_label("Issue", exact=True).fill("AC leak")
+    page.get_by_role("button",name="Log ticket").click()
+    drawer = page.locator("aside")
+    expect(drawer).to_contain_text("South Road")
+    drawer.get_by_role("combobox").select_option("Triage")
+    drawer.get_by_label("Required skills").fill("HVAC")
+    drawer.get_by_role("button",name="Save action").click()
+    expect(drawer).to_contain_text("Triaged")
+    drawer.get_by_label("Notes, reason or message").fill("Internal only")
+    drawer.get_by_role("button",name="Save action").click()
+    expect(drawer.locator("article")).to_contain_text("Internal only")
+    drawer.get_by_role("button",name="Close").click()
     subject = page.get_by_label("Microsoft subject ID")
     subject.fill("draft")
     page.once("dialog", lambda dialog: dialog.dismiss())

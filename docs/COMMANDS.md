@@ -76,3 +76,14 @@ On HTTPS, sign in with MFA and choose Create company. Supply the legal and displ
 Use the exact subject from the same OIDC issuer and application for invitations. Share the company and invitation IDs privately. The recipient signs in with MFA and chooses Join by invitation within 48 hours. No email is dispatched automatically. Staff rows currently use membership IDs. Administrative operations recheck the active role and reject stale versions. Live connection termination remains pending.
 
 The browser switch test uses Playwright route fixtures. The integration suite independently uses disposable PostgreSQL and test-host session cookies. A registered provider is needed to verify interactive onboarding end to end.
+
+## Customer and ticket desk
+
+Choose an active company as an administrator or manager with MFA. An administrator must save business hours before the first request. The desk uses the company timezone and skips closed days and holidays. Override the example minute targets using configuration such as `DeskTargets__High__Response` and `DeskTargets__High__Resolution`. Changes affect future tickets only.
+
+1. Add a customer and a named site. Include a matching phone or email for the preferred channel. Confirm shared household details only after checking the warning.
+2. Search by name, phone, email or a reference such as SG-00001. Choose the site and log the issue. The server records the site address, calendar and deadlines at intake.
+3. Choose Triage and record the required skills. Use Private note for internal details. Record sent reply logs an existing communication. It sends no message. A connected call or recorded reply stops the first-response clock.
+4. The queue shows up to 100 open tickets ordered by the next deadline. Search returns up to 50 customers. The API supports older ticket activity through the exclusive `before` position cursor.
+
+The desk currently stops at triage or cancellation. Waiting and post-visit transitions, attachments and external communication delivery are pending. Playwright uses synthetic responses for the signed-in desk. The separate integration tests use the API and a disposable database with runtime credentials.

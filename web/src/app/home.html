@@ -36,6 +36,9 @@
           }
         </nav>
       </section>
+      @if (active && (active.role === 'Manager' || active.role === 'Administrator')) {
+        <app-desk [company]="active.companyId" (changed)="deskDirty.set($event)" />
+      }
       @if (active?.role === 'Administrator') {
         @if (profile(); as data) {
           <app-branding

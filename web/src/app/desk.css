@@ -1,0 +1,45 @@
+.line,
+.ticket {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ticket {
+  width: 100%;
+  background: white;
+  color: #113a44;
+  text-align: left;
+  padding: 16px 0;
+  border-radius: 0;
+  border-top: 1px solid #dce4e7;
+}
+.ticket:hover {
+  background: #eef7f5;
+}
+.ticket span {
+  color: #4c6167;
+  font-weight: 400;
+}
+aside {
+  position: fixed;
+  inset: 0 0 0 auto;
+  background: white;
+  padding: 24px;
+  width: min(440px, 100%);
+  box-sizing: border-box;
+  overflow: auto;
+  z-index: 5;
+  box-shadow: 0 0 60px #112d4033;
+}
+input[type='checkbox'] {
+  display: inline;
+  width: auto;
+}
+form > div {
+  width: 100%;
+}
+aside form {
+  display: grid;
+}
