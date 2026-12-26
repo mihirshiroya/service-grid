@@ -7,7 +7,7 @@ Run `python scripts/progress.py` to refresh.
 |---|---|---|---|
 | [ ] | [Step 01: Confirm rules and prototype](docs/steps/01-rules-and-prototype.md) | 4/7 | IN PROGRESS |
 | [ ] | [Step 02: Solution skeleton and delivery pipeline](docs/steps/02-delivery-pipeline.md) | 11/13 | IN PROGRESS |
-| [ ] | [Step 03: Sign-in and company isolation](docs/steps/03-tenancy-and-isolation.md) | 7/15 | IN PROGRESS |
+| [ ] | [Step 03: Sign-in and company isolation](docs/steps/03-tenancy-and-isolation.md) | 8/15 | IN PROGRESS |
 | [ ] | [Step 04: Company setup, staff and branding](docs/steps/04-company-admin.md) | 0/13 | TODO |
 | [ ] | [Step 05: Customers, sites and ticket intake](docs/steps/05-customers-and-intake.md) | 0/18 | TODO |
 | [ ] | [Step 06: Technician capacity and attendance](docs/steps/06-technician-capacity.md) | 0/8 | TODO |
@@ -44,3 +44,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-26 S03-T4 · T5 T6 V3 V4 sh scripts/isolation.sh passed on disposable PostgreSQL
 - 2026-12-26 Auth · S03-T2 partial, API and Angular tests passed. Live Entra verification pending
 - 2026-12-26 S03-T3 · sh scripts/verify.sh passed including 6 session and isolation tests
+- 2026-12-26 S03-V1 · sh scripts/isolation.sh passed with 7 tests

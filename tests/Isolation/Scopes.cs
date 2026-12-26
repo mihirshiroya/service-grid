@@ -35,4 +35,29 @@ public class Scopes
             db.Database.ExecuteSqlRawAsync("UPDATE memberships SET active=true"));
         Assert.Equal("42501", denied.SqlState);
     }
+
+    [Fact]
+    public async Task DuplicateReferencesDoNotLeakAcrossCompanies()
+    {
+        await using var connection = new NpgsqlConnection(Environment.GetEnvironmentVariable("ConnectionStrings__ServiceGrid"));
+        await connection.OpenAsync();
+        foreach (var tenant in new[] { A, B })
+        {
+            await using var transaction = await connection.BeginTransactionAsync();
+            await using var scope = new NpgsqlCommand("""
+                SELECT set_config('app.issuer','https://example.invalid',true),
+                       set_config('app.subject','shared',true),
+                       set_config('app.tenant_id',$1,true)
+                """, connection, transaction);
+            scope.Parameters.AddWithValue(tenant.ToString());
+            await scope.ExecuteNonQueryAsync();
+            await using var tickets = new NpgsqlCommand("""
+                SELECT tenant_id FROM ticket_samples WHERE number='SG-1042'
+                """, connection, transaction);
+            await using var reader = await tickets.ExecuteReaderAsync();
+            Assert.True(await reader.ReadAsync());
+            Assert.Equal(tenant, reader.GetGuid(0));
+            Assert.False(await reader.ReadAsync());
+        }
+    }
 }

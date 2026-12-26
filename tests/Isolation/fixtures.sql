@@ -14,3 +14,23 @@ INSERT INTO memberships VALUES
 DROP POLICY fixture ON identities;
 DROP POLICY fixture ON companies;
 DROP POLICY fixture ON memberships;
+
+-- Test-only ticket shape. Business tables are introduced in Step 05.
+CREATE TABLE ticket_samples (
+    tenant_id uuid NOT NULL,
+    id uuid NOT NULL,
+    number text NOT NULL,
+    owner_id uuid NOT NULL,
+    PRIMARY KEY (tenant_id,id),
+    UNIQUE (tenant_id,number),
+    FOREIGN KEY (tenant_id,owner_id) REFERENCES memberships(tenant_id,id)
+);
+INSERT INTO ticket_samples VALUES
+(md5('A')::uuid,md5('first')::uuid,'SG-1042',md5('shared')::uuid),
+(md5('B')::uuid,md5('second')::uuid,'SG-1042',md5('shared')::uuid);
+ALTER TABLE ticket_samples ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ticket_samples FORCE ROW LEVEL SECURITY;
+CREATE POLICY visible_ticket ON ticket_samples FOR SELECT TO sg_runtime USING (
+    tenant_id IN (SELECT tenant_id FROM companies)
+);
+GRANT SELECT ON ticket_samples TO sg_runtime;

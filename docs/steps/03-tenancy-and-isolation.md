@@ -25,7 +25,7 @@ Requires: Step 2; D05, D14
 
 ## Required tests
 
-- [ ] **S03-V1** Seed two companies with identical ticket numbers and one shared user.
+- [x] **S03-V1** Seed two companies with identical ticket numbers and one shared user.
 - [ ] **S03-V2** Substituted IDs fail for records, files, exports and events.
 - [x] **S03-V3** Reused pooled connections never carry the previous tenant.
 - [x] **S03-V4** Tests connect as the runtime role, not the owner.
