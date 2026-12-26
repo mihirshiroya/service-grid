@@ -4,7 +4,7 @@ using System.Text.Json;
 
 public partial class SessionsTest
 {
-    private async Task CheckStream(HttpClient tech, Guid tenant, long cursor, long expected)
+    private async Task CheckStream(HttpClient tech, Guid tenant, long cursor, long expected, Func<Task>? revoke = null)
     {
         var client = factory.Server.CreateWebSocketClient();
         client.ConfigureRequest = req => req.Headers.Cookie = string.Join("; ", tech.DefaultRequestHeaders.GetValues("Cookie"));
@@ -31,6 +31,27 @@ public partial class SessionsTest
         await Send(new { type = 4, invocationId = "1", target = "Watch", arguments = new object[] { tenant, cursor } });
         var response = await Receive();
         Assert.Equal(expected, response.GetProperty("item").GetProperty("position").GetInt64());
+        if (revoke != null)
+        {
+            await revoke();
+            try
+            {
+                // SignalR can send completion, ping and close frames before the transport shuts down.
+                var buffer = new byte[8192];
+                while (true)
+                {
+                    var next = await socket.ReceiveAsync(buffer.AsMemory(), ct);
+                    if (next.MessageType == WebSocketMessageType.Close) break;
+                    Assert.True(next.EndOfMessage);
+                    foreach (var frame in Encoding.UTF8.GetString(buffer, 0, next.Count).Split('\u001e', StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        using var json = JsonDocument.Parse(frame);
+                        Assert.Contains(json.RootElement.GetProperty("type").GetInt32(), new[] { 3, 6, 7 });
+                    }
+                }
+            }
+            catch (WebSocketException) when (!ct.IsCancellationRequested) { }
+        }
         socket.Abort();
     }
 }

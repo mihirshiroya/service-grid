@@ -17,7 +17,7 @@ Requires: Step 3
 - [x] **S04-T3** Branded email and invoice preview with accessible fallbacks for missing assets or poor contrast.
 - [x] **S04-T4** POST /invitations: single use, 48-hour expiry, bound to the invited identity.
 - [x] **S04-T5** PATCH /employees/{id}: roles and revocation; protect the last administrator, including concurrent requests.
-- [ ] **S04-T6** Revocation ends access on the next request and disconnects live sessions.
+- [x] **S04-T6** Revocation ends access on the next request and disconnects live sessions.
 - [x] **S04-T7** Audit role changes: actor, company, time, before and after.
 - [x] **S04-T8** Angular: company switcher, active company on every screen, role-aware menus, employee forms.
 - [x] **S04-T9** On company switch clear lists, drafts and subscriptions; warn about unsaved changes.

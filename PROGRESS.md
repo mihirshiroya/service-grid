@@ -8,7 +8,7 @@ Run `python scripts/progress.py` to refresh.
 | [ ] | [Step 01: Confirm rules and prototype](docs/steps/01-rules-and-prototype.md) | 4/7 | IN PROGRESS |
 | [ ] | [Step 02: Solution skeleton and delivery pipeline](docs/steps/02-delivery-pipeline.md) | 11/13 | IN PROGRESS |
 | [ ] | [Step 03: Sign-in and company isolation](docs/steps/03-tenancy-and-isolation.md) | 9/15 | IN PROGRESS |
-| [ ] | [Step 04: Company setup, staff and branding](docs/steps/04-company-admin.md) | 11/13 | IN PROGRESS |
+| [ ] | [Step 04: Company setup, staff and branding](docs/steps/04-company-admin.md) | 12/13 | IN PROGRESS |
 | [x] | [Step 05: Customers, sites and ticket intake](docs/steps/05-customers-and-intake.md) | 18/18 | DONE |
 | [x] | [Step 06: Technician capacity and attendance](docs/steps/06-technician-capacity.md) | 8/8 | DONE |
 | [x] | [Step 07: Dispatch board and protected booking](docs/steps/07-protected-booking.md) | 14/14 | DONE |
@@ -80,3 +80,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-26 S09-T5 · dotnet build, 9 unit, 25 PostgreSQL integration, 3 Angular tests, browser and recovery passed including empty sample, return visit and future completion rejection.
 - 2026-12-26 S05-T11 · S05-T4/T5/G1 · 9 unit, 25 integration and 3 Angular tests, browser intake and worker smoke passed. Verified scoped grant, invalid type, retry and cross-company denial.
 - 2026-12-26 S05-T6 · S05-T8/T9/V5/V6 · sh scripts/verify.sh and Release checks passed with 9 unit, 25 integration and 3 Angular tests, browser and isolated recovery.
+- 2026-12-26 S04-T6 · Release build and format passed. 9 unit and 25 integration tests passed including active SignalR revocation, next-request denial, worker restart and recovery.
