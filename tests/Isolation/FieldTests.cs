@@ -188,6 +188,50 @@ public partial class SessionsTest
         NextKey(desk);
         (await desk.PostAsJsonAsync(path + "/transitions", new TicketChange(entries.First().Position, "Resolve", "Verified"))).EnsureSuccessStatusCode();
         Assert.Equal("Resolved", (await desk.GetFromJsonAsync<Ticket>(path))!.State);
+        var resolved = (await desk.GetFromJsonAsync<Ticket>(path))!;
+        NextKey(desk);
+        var change = new TicketChange(resolved.Version, "Reopen", "Still leaking");
+        for (var n = 0; n < 2; n++)
+        {
+            var response = await desk.PostAsJsonAsync(path + "/transitions", change);
+            var receipt = (await response.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<TransitionReceipt>())!;
+            Assert.Equal(resolved.Version + 1, receipt.Version);
+            Assert.Contains("Cancel", receipt.Actions);
+        }
+        var reopened = (await desk.GetFromJsonAsync<Ticket>(path))!;
+        Assert.Equal("Triaged", reopened.State);
+        Assert.Equal(resolved.ResolutionDue, reopened.ResolutionDue);
+        Assert.Equal(resolved.ResponseDue, reopened.ResponseDue);
+        Assert.Contains((await desk.GetFromJsonAsync<Entry[]>(path + "/entries"))!, e => e.Id == proposal.Id);
+        NextKey(desk);
+        var slot = new DateTimeOffset(DateTime.UtcNow.Date.AddDays(6).AddHours(4), TimeSpan.Zero);
+        (await desk.PostAsJsonAsync(path + "/visits", new Booking(employee, slot, slot.AddHours(1), reopened.Version, "North"))).EnsureSuccessStatusCode();
+        var last = Assert.Single((await tech.GetFromJsonAsync<FieldVisit[]>(Agenda))!);
+        NextKey(tech);
+        var visitUrl = Agenda + "/" + last.Id + "/transitions";
+        (await tech.PostAsJsonAsync(visitUrl, new Work(1, "En route"))).EnsureSuccessStatusCode();
+        NextKey(tech);
+        (await tech.PostAsJsonAsync(visitUrl, new Work(2, "No access", Reason: "Locked", Review: slot))).EnsureSuccessStatusCode();
+        const string followups = "/api/v1/me/followups";
+        Assert.Equal(ticket, Assert.Single((await desk.GetFromJsonAsync<Ticket[]>(Jobs.TrimEnd('/') + "?queue=waiting"))!).Id);
+        var followup = Assert.Single((await tech.GetFromJsonAsync<FollowUp[]>(followups))!);
+        Assert.Empty((await other.GetFromJsonAsync<FollowUp[]>(followups))!);
+        NextKey(tech);
+        var resume = followups + "/" + followup.TicketId + "/resume";
+        Assert.Equal(HttpStatusCode.BadRequest, (await tech.PostAsJsonAsync(resume, new TicketChange(followup.Version, "Resume", ""))).StatusCode);
+        (await tech.PostAsJsonAsync(resume, new TicketChange(followup.Version, "Resume", "Remote repair"))).EnsureSuccessStatusCode();
+        Assert.Empty((await tech.GetFromJsonAsync<FollowUp[]>(followups))!);
+        var resumed = (await desk.GetFromJsonAsync<Ticket>(path))!;
+        Assert.Equal("In progress", resumed.State);
+        NextKey(desk);
+        (await desk.PostAsJsonAsync(path + "/transitions", new TicketChange(resumed.Version, "Resolve", "Remote fix verified"))).EnsureSuccessStatusCode();
+        NextKey(desk);
+        (await desk.PostAsJsonAsync(path + "/transitions", new TicketChange(resumed.Version + 1, "Close", "Reviewed"))).EnsureSuccessStatusCode();
+        NextKey(desk);
+        var repeat = new Intake(resolved.CustomerId, resolved.SiteId, "Phone", "Leak", "AC", "High", "HVAC", 60, false, resolved.Id);
+        var linked = (await desk.PostAsJsonAsync(Jobs, repeat)).EnsureSuccessStatusCode();
+        var newId = (await linked.Content.ReadFromJsonAsync<Receipt>())!.Id;
+        Assert.Equal(resolved.Id, (await desk.GetFromJsonAsync<Ticket>(Jobs + newId))!.RepeatOf);
     }
 }
 

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Service;
+using Scheduling;
 
 public sealed partial class DeskDb
 {
@@ -17,12 +18,13 @@ public static partial class Desk
 {
     static partial void MapTicketRoutes(RouteGroupBuilder api)
     {
+        MapFollowUps(api);
         api.MapPost("/tickets", Open).WithName("OpenTicket").Produces<Receipt>();
         api.MapGet("/tickets/{id:guid}", async (Guid id, DeskDb db, CancellationToken ct) =>
             await db.Tickets.SingleOrDefaultAsync(t => t.Id == id, ct) is Ticket t ? Results.Ok(t) : Results.NotFound())
             .WithName("GetTicket").Produces<Ticket>();
         api.MapGet("/tickets", List).WithName("ListTickets");
-        api.MapPost("/tickets/{id:guid}/transitions", Change).WithName("TransitionTicket").Produces<Receipt>();
+        api.MapPost("/tickets/{id:guid}/transitions", Change).WithName("TransitionTicket").Produces<TransitionReceipt>();
         api.MapPost("/tickets/{id:guid}/entries", AddEntry).WithName("AddTicketEntry").Produces<Receipt>();
         api.MapGet("/tickets/{id:guid}/entries", async (Guid id, long? before, DeskDb db, CancellationToken ct) =>
         {
@@ -51,13 +53,15 @@ public static partial class Desk
         var json = await db.Database.SqlQueryRaw<string>("SELECT desk_calendar() AS \"Value\"").SingleAsync(ct);
         var calendar = JsonSerializer.Deserialize<BusinessClock>(json)!;
         if (calendar.Hours.Count == 0) return Results.Problem(statusCode: 409, title: "Set company business hours before intake.");
+        if (input.RepeatOf is Guid parent && !await db.Tickets.AnyAsync(t => t.Id == parent && t.CustomerId == site.CustomerId &&
+            t.SiteId == site.Id && t.State == "Closed", ct)) return Results.NotFound();
         var now = DateTimeOffset.UtcNow;
         var number = await db.Tickets.LongCountAsync(ct) + 1;
         var ticket = new Ticket(db.Tenant!.Value, Guid.NewGuid(), site.CustomerId, site.Id, site.Address, $"SG-{number:D5}",
             input.Channel, input.Issue, input.Category, input.Priority, input.Skills, input.Duration, input.TakeOwnership ? db.Actor : null,
             "New", now, calendar.Due(now, target.Response), calendar.Due(now, target.Resolution),
             calendar.Due(now, (int)Math.Ceiling(target.Response * 0.8)), calendar.Due(now, (int)Math.Ceiling(target.Resolution * 0.8)),
-            null, JsonSerializer.Serialize(new { calendar, target }), 1);
+            null, JsonSerializer.Serialize(new { calendar, target }), 1, RepeatOf: input.RepeatOf);
         db.Add(ticket);
         await db.SaveChangesAsync(ct);
         return Record(db, ticket, "Opened", ticket.Reference);
@@ -66,12 +70,12 @@ public static partial class Desk
     private static Task<Ticket[]> List(string? queue, DeskDb db, CancellationToken ct)
     {
         var now = DateTimeOffset.UtcNow;
-        var rows = db.Tickets.Where(t => t.State != "Canceled");
+        var rows = queue == "history" ? db.Tickets : db.Tickets.Where(t => t.State != "Canceled" && t.State != "Closed");
         rows = queue switch
         {
             "unassigned" => rows.Where(t => t.Owner == null),
-            "overdue" => rows.Where(t => (t.Responded == null ? t.ResponseDue : t.ResolutionDue) <= now),
-            "due" => rows.Where(t => (t.Responded == null ? t.WarnAt : t.ResolutionWarn) <= now &&
+            "overdue" => rows.Where(t => t.State != "Resolved" && (t.Responded == null ? t.ResponseDue : t.ResolutionDue) <= now),
+            "due" => rows.Where(t => t.State != "Resolved" && (t.Responded == null ? t.WarnAt : t.ResolutionWarn) <= now &&
                 (t.Responded == null ? t.ResponseDue : t.ResolutionDue) > now),
             "waiting" => rows.Where(t => t.State == "Waiting"),
             _ => rows
@@ -93,14 +97,25 @@ public static partial class Desk
         if (transition && !old.Actions.Contains(input.Action)) return Results.Conflict();
         if (!transition && input.Action is not ("Private" or "Reply" or "Connected" or "Missed")) return Results.BadRequest();
         if (input.Action == "Triage" && input.Text.Length > 500) return Results.BadRequest();
+        if (input.Action is "Resolve" or "Cancel")
+        {
+            var active = await db.Set<Visit>().Where(v => v.TicketId == id && (v.Status == "Booked" || v.Status == "En route" || v.Status == "On site")).ToArrayAsync(ct);
+            if (input.Action == "Resolve" && active.Length != 0) return Results.Conflict();
+            if (input.Action == "Cancel")
+            {
+                foreach (var v in active) db.Entry(v).CurrentValues.SetValues(v with { Status = "Canceled", Version = v.Version + 1, ReassignReason = null });
+                await db.SaveChangesAsync(ct);
+                foreach (var v in active) await db.Database.ExecuteSqlInterpolatedAsync($"SELECT desk_event('CancelVisit',{v.Id})", ct);
+            }
+        }
         var updated = input.Action switch
         {
             "Triage" => old with { State = "Triaged", Skills = input.Text },
-            "Resolve" => old with { State = "Resolved", Proposed = false },
+            "Resolve" => old with { State = "Resolved", Resumed = false, Proposed = false },
             "Close" => old with { State = "Closed" },
             "Reopen" => old with { State = "Triaged" },
-            "Resume" => old with { State = "In progress", ReviewAt = null },
-            "Cancel" => old with { State = "Canceled" },
+            "Resume" => old with { State = "In progress", Resumed = true, ReviewAt = null },
+            "Cancel" => old with { State = "Canceled", Proposed = false, ReviewAt = null },
             "Reply" or "Connected" => old with { Responded = old.Responded ?? DateTimeOffset.UtcNow },
             _ => old
         };

@@ -7,6 +7,7 @@ import { firstValueFrom } from 'rxjs';
 import {
   Attendance,
   FieldVisit,
+  FollowUp,
   Work,
   AttendanceView,
   AttendanceReview,
@@ -134,6 +135,20 @@ export class Team implements OnInit {
   readonly directory = signal<Technician[]>([]);
   readonly records = signal<Attendance[]>([]);
   readonly agenda = signal<FieldVisit[]>([]);
+  readonly followups = signal<FollowUp[]>([]);
+  resume(row: FollowUp, note: string) {
+    if (!note.trim()) {
+      this.message.set('Add a resume note.');
+      return;
+    }
+    this.run(() =>
+      this.write('me/followups/' + row.ticketId + '/resume', {
+        action: 'Resume',
+        text: note,
+        version: row.version,
+      }),
+    );
+  }
   readonly review = signal<AttendanceReview | null>(null);
   readonly editing = signal<Technician | null>(null);
   readonly correcting = signal<Attendance | MissedShift | null>(null);
@@ -209,7 +224,9 @@ export class Team implements OnInit {
     this.zone.set(attendance.timezone);
     if (this.personal()) {
       this.agenda.set([]);
+      this.followups.set([]);
       this.agenda.set(await this.get<FieldVisit[]>('me/visits'));
+      this.followups.set(await this.get<FollowUp[]>('me/followups'));
     }
     if (!this.personal()) {
       this.directory.set((await this.get<DirectoryView>('technicians')).staff);
@@ -231,6 +248,7 @@ export class Team implements OnInit {
           this.keys.clear();
           this.records.set([]);
           this.agenda.set([]);
+          this.followups.set([]);
           this.review.set(null);
           this.editing.set(null);
           this.correcting.set(null);

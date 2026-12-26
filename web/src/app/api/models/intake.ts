@@ -8,6 +8,7 @@ export interface Intake {
   duration: number | string;
   issue: string;
   priority: string;
+  repeatOf?: string | null;
   siteId: string;
   skills: string;
   takeOwnership: boolean;

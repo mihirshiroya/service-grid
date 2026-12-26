@@ -6,7 +6,7 @@ using CRM;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.EntityFrameworkCore;
 
-public record DeskRequest(Guid TenantId, Guid Id, Guid Actor, string Fingerprint, Guid ResultId);
+public record DeskRequest(Guid TenantId, Guid Id, Guid Actor, string Fingerprint, Guid ResultId, string? Transition = null);
 
 public sealed partial class DeskDb(DbContextOptions<DeskDb> options) : DbContext(options)
 {
@@ -118,7 +118,7 @@ public static partial class Desk
             var previous = await db.Set<DeskRequest>().SingleOrDefaultAsync(r => r.Id == key, ct);
             if (previous != null)
                 return previous.Actor == db.Actor && previous.Fingerprint == fingerprint
-                    ? Results.Ok(new Receipt(previous.ResultId)) : Results.Conflict();
+                    ? previous.Transition == null ? Results.Ok(new Receipt(previous.ResultId)) : Results.Ok(JsonSerializer.Deserialize<TransitionReceipt>(previous.Transition)) : Results.Conflict();
         }
         if (ctx.GetEndpoint()!.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName is "FieldChange" or "AttachPhoto")
             ctx.Response.OnCompleted(() => { foreach (var path in db.PendingFiles) File.Delete(path); return Task.CompletedTask; });
@@ -126,11 +126,18 @@ public static partial class Desk
         if (write && result is not IValueHttpResult { Value: Receipt }) return result;
         if (write && result is IValueHttpResult { Value: Receipt receipt })
         {
-            db.Add(new DeskRequest(tenant, key, db.Actor, fingerprint, receipt.Id));
-            await db.SaveChangesAsync(ct);
             var action = ctx.GetEndpoint()!.Metadata.GetMetadata<IEndpointNameMetadata>()!.EndpointName;
+            TransitionReceipt? transition = null;
+            if (action == "TransitionTicket")
+            {
+                var ticket = db.Tickets.Local.Single(t => t.Id == receipt.Id);
+                transition = new(ticket.Id, ticket.Version, ticket.Actions);
+                result = Results.Ok(transition);
+            }
+            db.Add(new DeskRequest(tenant, key, db.Actor, fingerprint, receipt.Id, transition == null ? null : JsonSerializer.Serialize(transition)));
+            await db.SaveChangesAsync(ct);
             if (!personal) await db.Database.ExecuteSqlInterpolatedAsync($"SELECT desk_event({action},{receipt.Id})", ct);
-            else if (action != "FieldChange") // field_change records its own event.
+            else if (action is not ("FieldChange" or "ResumeFollowUp")) // field_change records its own event.
                 await db.Database.ExecuteSqlInterpolatedAsync($"SELECT punch_event({receipt.Id})", ct);
         }
         db.PendingFiles.Clear();

@@ -409,6 +409,70 @@
         }
       }
     },
+    "/api/v1/me/followups": {
+      "get": {
+        "tags": [
+          "Api"
+        ],
+        "operationId": "FollowUps",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FollowUp"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/followups/{id}/resume": {
+      "post": {
+        "tags": [
+          "Api"
+        ],
+        "operationId": "ResumeFollowUp",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TicketChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tickets": {
       "post": {
         "tags": [
@@ -533,7 +597,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Receipt"
+                  "$ref": "#/components/schemas/TransitionReceipt"
                 }
               }
             }
@@ -2538,6 +2602,36 @@
           }
         }
       },
+      "FollowUp": {
+        "required": [
+          "ticketId",
+          "reference",
+          "version",
+          "reviewAt"
+        ],
+        "type": "object",
+        "properties": {
+          "ticketId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "reviewAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "ImportReport": {
         "required": [
           "total",
@@ -2677,6 +2771,13 @@
           },
           "takeOwnership": {
             "type": "boolean"
+          },
+          "repeatOf": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -3429,6 +3530,17 @@
             "type": "boolean",
             "default": false
           },
+          "repeatOf": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "resumed": {
+            "type": "boolean",
+            "default": false
+          },
           "actions": {
             "type": [
               "null",
@@ -3461,6 +3573,34 @@
           },
           "text": {
             "type": "string"
+          }
+        }
+      },
+      "TransitionReceipt": {
+        "required": [
+          "id",
+          "version",
+          "actions"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

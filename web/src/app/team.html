@@ -22,6 +22,16 @@
       @if (zone()) {
         <app-inbox [company]="company()" [zone]="zone()" />
       }
+      @if (!working()) {
+        @for (row of followups(); track row.ticketId) {
+          <article>
+            <h3>{{ row.reference }} · review {{ time(row.reviewAt) }}</h3>
+            <label
+              >Resume note<input #resumeNote maxlength="4000" (input)="changed.emit(true)" /></label
+            ><button (click)="resume(row, resumeNote.value)">Resume work</button>
+          </article>
+        }
+      }
       <h2>My visits</h2>
       @for (v of agenda(); track v.id) {
         <article>

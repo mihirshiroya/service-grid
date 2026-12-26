@@ -16,10 +16,12 @@ export interface Ticket {
   priority: string;
   proposed?: boolean;
   reference: string;
+  repeatOf?: string | null;
   resolutionDue: string;
   resolutionWarn: string;
   responded: string | null;
   responseDue: string;
+  resumed?: boolean;
   reviewAt?: string | null;
   siteId: string;
   skills: string;

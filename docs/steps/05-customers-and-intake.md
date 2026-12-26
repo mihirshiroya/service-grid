@@ -17,10 +17,10 @@ Requires: Step 4; D06–D08, D11, D13
 - [x] **S05-T3** Duplicate contact warning with confirm; archive only when no active work.
 - [x] **S05-T4** Ticket: channel, site, issue, category, priority, skills, duration, owner, photos; per-company reference safe under concurrency.
 - [x] **S05-T5** Snapshot the booked site address on the ticket/visit.
-- [ ] **S05-T6** Ticket state machine exactly as in DOMAIN_RULES.md (POST /tickets/{id}/transitions, returns permitted actions and version).
+- [x] **S05-T6** Ticket state machine exactly as in DOMAIN_RULES.md (POST /tickets/{id}/transitions, returns permitted actions and version).
 - [x] **S05-T7** Priority policies and business-minute deadline calculation; snapshot on creation.
-- [ ] **S05-T8** Timeline with cursor paging and role filtering; private notes separate from customer replies; call logs.
-- [ ] **S05-T9** Queues: unassigned, due soon, overdue (oldest deadline first), waiting.
+- [x] **S05-T8** Timeline with cursor paging and role filtering; private notes separate from customer replies; call logs.
+- [x] **S05-T9** Queues: unassigned, due soon, overdue (oldest deadline first), waiting.
 - [x] **S05-T10** Angular: customer search, ticket form, queue, detail drawer, private notes, reply form.
 - [x] **S05-T11** Photo upload through scoped grants with type and size limits and tenant ownership checks.
 
@@ -30,8 +30,8 @@ Requires: Step 4; D06–D08, D11, D13
 - [x] **S05-V2** Unauthorized transitions are rejected.
 - [x] **S05-V3** Friday 16:30 + 2h = Monday 10:30, plus holiday cases.
 - [x] **S05-V4** Editing a site never changes an existing booked address.
-- [ ] **S05-V5** Private notes never appear in any customer output.
-- [ ] **S05-V6** Reopen keeps deadlines and history.
+- [x] **S05-V5** Private notes never appear in any customer output.
+- [x] **S05-V6** Reopen keeps deadlines and history.
 
 ## Exit gate
 

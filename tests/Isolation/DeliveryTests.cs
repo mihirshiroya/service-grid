@@ -22,14 +22,16 @@ public partial class SessionsTest
         (await desk.PostAsJsonAsync("/api/v1/customers", Sample with { Preference = "Email" })).EnsureSuccessStatusCode();
         var id = await Triage(desk, Assert.Single((await desk.GetFromJsonAsync<CustomerView[]>("/api/v1/customers"))!));
         var path = Jobs + id;
+        NextKey(desk);
+        (await desk.PostAsJsonAsync(path + "/entries", new TicketChange(2, "Private", "PRIVATE client note"))).EnsureSuccessStatusCode();
         var start = new DateTimeOffset(DateTime.UtcNow.Date.AddDays(2).AddHours(4), TimeSpan.Zero);
         NextKey(desk);
-        var booking = new Booking(tech, start, start.AddHours(1), 2, "North", Instructions: "PRIVATE");
+        var booking = new Booking(tech, start, start.AddHours(1), 3, "North", Instructions: "PRIVATE");
         var response = await desk.PostAsJsonAsync(path + "/visits", booking);
         var visit = (await response.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<Confirmation>())!.Visit;
         var url = "/api/v1/visits/" + visit.Id;
         NextKey(desk);
-        (await desk.PatchAsJsonAsync(url, booking with { StartsAt = start.AddHours(1), EndsAt = start.AddHours(2), VisitVersion = 1, TicketVersion = 3 })).EnsureSuccessStatusCode();
+        (await desk.PatchAsJsonAsync(url, booking with { StartsAt = start.AddHours(1), EndsAt = start.AddHours(2), VisitVersion = 1, TicketVersion = 4 })).EnsureSuccessStatusCode();
         NextKey(desk);
         var cancel = new TicketChange(2, "Cancel", "PRIVATE");
         (await desk.PostAsJsonAsync(url + "/cancel", cancel)).EnsureSuccessStatusCode();
@@ -77,5 +79,14 @@ public partial class SessionsTest
         Assert.Equal("Canceled", (await desk.GetFromJsonAsync<Visit>(url))!.Status);
         Assert.Equal("Triaged", (await desk.GetFromJsonAsync<Ticket>(path))!.State);
         Assert.Single((await desk.GetFromJsonAsync<Delivery[]>(history))!, d => d.Status == "Accepted");
+        var before = (await desk.GetFromJsonAsync<Ticket>(path))!;
+        NextKey(desk);
+        var second = (await desk.PostAsJsonAsync(path + "/visits", booking with { TicketVersion = before.Version })).EnsureSuccessStatusCode();
+        var active = (await second.Content.ReadFromJsonAsync<Confirmation>())!;
+        NextKey(desk);
+        (await desk.PostAsJsonAsync(path + "/transitions", new TicketChange(active.TicketVersion, "Cancel", "Withdrawn"))).EnsureSuccessStatusCode();
+        Assert.Equal("Canceled", (await desk.GetFromJsonAsync<Visit>("/api/v1/visits/" + active.Visit.Id))!.Status);
+        Assert.Equal("Canceled", (await desk.GetFromJsonAsync<Ticket>(path))!.State);
+        Assert.Equal(2, (await desk.GetFromJsonAsync<Delivery[]>(history))!.Count(d => d.Action == "CancelVisit"));
     }
 }

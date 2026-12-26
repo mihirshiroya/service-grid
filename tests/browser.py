@@ -35,6 +35,8 @@ with sync_playwright() as playwright:
             route.fulfill(json=dict(booked=3,completed=2,backlog=4,sameDay=1,percent=50,medianMinutes=23,timezone="Asia/Kolkata",**{"from":"2026-01-01","through":"2026-01-07"}))
         elif path == "imports/customers/preview":
             route.fulfill(json=dict(total=2,ready=1,duplicates=1,invalid=0,rows=[dict(row=3,source="B",result="Contact exists")]))
+        elif path == "me/followups":
+            route.fulfill(json=[])
         elif path == "me/visits":
             route.fulfill(json=[] if len(field_attempts)>1 else [dict(id="field",version=3,startsAt="2026-06-01T04:00:00Z",endsAt="2026-06-01T05:00:00Z",status="On site",address="North Road",details=dict(contact="Maya",phone="123",issue="Leaking AC"),parts="Valve",instructions="Side entrance")])
         elif path == "me/visits/field/transitions":

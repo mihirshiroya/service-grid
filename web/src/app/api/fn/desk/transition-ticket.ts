@@ -7,8 +7,8 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { Receipt } from '../../models/receipt';
 import { TicketChange } from '../../models/ticket-change';
+import { TransitionReceipt } from '../../models/transition-receipt';
 
 export interface TransitionTicket$Params {
   id: string;
@@ -20,7 +20,7 @@ export function transitionTicket(
   rootUrl: string,
   params: TransitionTicket$Params,
   context?: HttpContext,
-): Observable<StrictHttpResponse<Receipt>> {
+): Observable<StrictHttpResponse<TransitionReceipt>> {
   const rb = new RequestBuilder(rootUrl, transitionTicket.PATH, 'post');
   if (params) {
     rb.path('id', params.id, {});
@@ -30,7 +30,7 @@ export function transitionTicket(
   return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<Receipt>;
+      return r as StrictHttpResponse<TransitionReceipt>;
     }),
   );
 }

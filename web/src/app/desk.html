@@ -77,6 +77,9 @@
       </form>
     </details>
     @if (selected(); as row) {
+      @if (parent(); as old) {
+        <p>Repeat issue for {{ old.reference }} · use the same site.</p>
+      }
       <h3>New request · {{ row.customer.name }}</h3>
       <form [formGroup]="intake" (ngSubmit)="logTicket()">
         <label
@@ -142,6 +145,7 @@
         <option value="due">Due soon</option>
         <option value="overdue">Overdue</option>
         <option value="waiting">Waiting</option>
+        <option value="history">All states including closed</option>
       </select>
     </div>
     @for (ticket of tickets(); track ticket.id) {
@@ -163,6 +167,15 @@
       </div>
       <b>{{ t.state }} · {{ t.priority }}</b>
       <h3>{{ t.issue }}</h3>
+      @if (t.state === 'Closed') {
+        <button (click)="linked(t)">Log repeat issue</button>
+      }
+      @if (t.repeatOf) {
+        <button (click)="inspect(t.repeatOf)">Original ticket</button>
+      }
+      @if (t.proposed) {
+        <p>Work complete · resolution awaiting review</p>
+      }
       <p>{{ t.address }}</p>
       <p>
         {{ t.owner ? 'Assigned' : 'Unassigned' }} ·
@@ -214,6 +227,9 @@
         <article>
           <b>{{ entry.kind }}</b> {{ entry.body }}
         </article>
+      }
+      @if (more()) {
+        <button (click)="older()">Earlier activity</button>
       }
     </aside>
   }

@@ -20,6 +20,39 @@ import {
   styleUrl: './desk.css',
 })
 export class Desk implements OnInit {
+  readonly parent = signal<Ticket | null>(null);
+  readonly more = signal(false);
+  linked(t: Ticket) {
+    if ((this.intake.dirty || this.note.dirty) && !confirm('Discard unsaved ticket changes?'))
+      return;
+    this.run(async () => {
+      const rows = await this.get<CustomerView[]>(
+        'customers?query=' + encodeURIComponent(t.reference),
+      );
+      const customer = rows.find((c) => c.customer.id === t.customerId);
+      if (!customer || customer.customer.archived) {
+        this.error.set('Customer is unavailable.');
+        return;
+      }
+      this.intake.reset();
+      this.note.reset();
+      this.choose(customer);
+      this.parent.set(t);
+      this.intake.patchValue({ siteId: t.siteId, category: t.category, skills: t.skills });
+      this.intake.markAsDirty();
+      this.detail.set(null);
+    });
+  }
+  older() {
+    this.run(async () => {
+      const before = this.history().at(-1)?.position;
+      const entries = await this.get<Entry[]>(
+        'tickets/' + this.detail()!.id + '/entries?before=' + before,
+      );
+      this.history.update((rows) => [...rows, ...entries]);
+      this.more.set(entries.length === 30);
+    });
+  }
   readonly metrics = signal<PilotMetrics | null>(null);
   measure(end: string) {
     this.run(async () => {
@@ -262,6 +295,7 @@ export class Desk implements OnInit {
   choose(row: CustomerView) {
     if (this.intake.dirty && !confirm('Discard the current intake draft?')) return;
     this.selected.set(row);
+    this.parent.set(null);
     this.intake.reset();
     this.intake.controls.siteId.setValue(row.sites[0]?.id ?? '');
   }
@@ -285,6 +319,7 @@ export class Desk implements OnInit {
     const id = await this.post('tickets', {
       ...this.intake.getRawValue(),
       customerId: this.selected()!.customer.id,
+      repeatOf: this.parent()?.id,
     });
     this.intake.reset();
     this.selected.set(null);
@@ -303,6 +338,7 @@ export class Desk implements OnInit {
     this.evidence.set(await this.get<string[]>('tickets/' + id + '/evidence'));
     this.detail.set(ticket);
     this.history.set(entries);
+    this.more.set(entries.length === 30);
   }
   async record() {
     const t = this.detail()!;
