@@ -1,6 +1,35 @@
 var builder = WebApplication.CreateBuilder(args);
+builder.Logging.ClearProviders().AddJsonConsole();
+builder.Services.AddHealthChecks();
+builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
+{
+    var problem = context.ProblemDetails;
+    problem.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
+    problem.Extensions["code"] = problem.Status switch
+    {
+        404 => "not_found",
+        405 => "method_not_allowed",
+        _ => "request_failed"
+    };
+});
+
 var app = builder.Build();
-
-app.MapGet("/", () => "Hello World!");
-
+app.Use(async (context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        context.Response.Headers["X-Request-ID"] = context.TraceIdentifier;
+        return Task.CompletedTask;
+    });
+    await next();
+    app.Logger.LogInformation("Request {RequestId} returned {Status}",
+        context.TraceIdentifier, context.Response.StatusCode);
+});
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.MapHealthChecks("/health/live");
+app.MapGet("/api/status", () => new ServiceStatus("ServiceGrid", "online"))
+    .WithName("GetStatus");
 app.Run();
+
+public record ServiceStatus(string Service, string State);

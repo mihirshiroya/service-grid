@@ -16,7 +16,7 @@ Requires: Step 1 decisions
 - [x] **S02-T2** Create the Angular workspace in web/ (strict mode, Angular Material, lazy routes); pin Node and lock dependencies.
 - [x] **S02-T3** Add docker-compose for PostgreSQL; separate migration role and non-owner runtime role.
 - [x] **S02-T4** Enable nullable reference types, environment settings and secret storage (no secrets in git).
-- [ ] **S02-T5** Add health checks, structured logging, request IDs and ProblemDetails handling.
+- [x] **S02-T5** Add health checks, structured logging, request IDs and ProblemDetails handling.
 - [ ] **S02-T6** Set up OpenAPI and generated Angular client.
 - [ ] **S02-T7** CI on each pull request: locked restore, build, lint, test, OpenAPI diff, migrations on a fresh database.
 - [ ] **S02-T8** Minimal outbox table and worker loop handling a synthetic event.
