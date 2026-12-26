@@ -104,6 +104,66 @@
         }
       }
     },
+    "/api/v1/invitations": {
+      "post": {
+        "tags": [
+          "Api"
+        ],
+        "operationId": "InviteEmployee",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Invite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invitations/accept": {
+      "post": {
+        "tags": [
+          "Api"
+        ],
+        "operationId": "AcceptInvitation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Accept"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/companies": {
       "post": {
         "tags": [
@@ -137,6 +197,23 @@
   },
   "components": {
     "schemas": {
+      "Accept": {
+        "required": [
+          "companyId",
+          "invitationId"
+        ],
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invitationId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "AnonymousTypeOfstring": {
         "required": [
           "token"
@@ -175,6 +252,21 @@
           }
         }
       },
+      "Invite": {
+        "required": [
+          "subject",
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        }
+      },
       "MembershipView": {
         "required": [
           "companyId",
@@ -188,6 +280,18 @@
           },
           "role": {
             "type": "string"
+          }
+        }
+      },
+      "Receipt": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },

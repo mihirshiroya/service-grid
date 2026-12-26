@@ -34,3 +34,9 @@ CREATE POLICY visible_ticket ON ticket_samples FOR SELECT TO sg_runtime USING (
     tenant_id IN (SELECT tenant_id FROM companies)
 );
 GRANT SELECT ON ticket_samples TO sg_runtime;
+
+-- An expired invitation in A, invisible to ordinary membership queries.
+SELECT set_config('app.tenant_id',md5('A')::uuid::text,true);
+INSERT INTO invitations(tenant_id,id,request_id,issuer,subject,role,invited_by,expires_at)
+VALUES(md5('A')::uuid,'00000000-0000-0000-0000-000000000001',gen_random_uuid(),
+'https://example.invalid','expired','Manager',md5('shared')::uuid,now()-interval '1 second');

@@ -7,10 +7,11 @@ using Tenancy;
 public record SetupCompany(string DisplayName, string LegalName);
 public record CreatedCompany(Guid CompanyId);
 
-public static class Companies
+public static partial class Companies
 {
     public static void MapCompanies(this WebApplication app)
     {
+        MapStaff(app);
         var api = app.MapGroup("/api/v1/companies").RequireAuthorization();
         api.MapPost("/", async (SetupCompany input, HttpContext ctx, TenancyDb db, IAntiforgery csrf, CancellationToken ct) =>
         {

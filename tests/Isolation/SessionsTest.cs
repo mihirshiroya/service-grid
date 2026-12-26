@@ -12,7 +12,7 @@ public class SessionsTest : IClassFixture<WebApplicationFactory<Program>>
     private readonly WebApplicationFactory<Program> factory;
     public SessionsTest(WebApplicationFactory<Program> factory) => this.factory = factory;
 
-    private HttpClient Client(bool? mfa = null, string subject = "shared")
+    private HttpClient Client(bool? mfa = null, string subject = "shared", Guid? company = null)
     {
         var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
         if (mfa is null) return client;
@@ -20,6 +20,7 @@ public class SessionsTest : IClassFixture<WebApplicationFactory<Program>>
         var identity = new ClaimsIdentity("Cookies");
         identity.AddClaim(new("iss", "https://example.invalid"));
         identity.AddClaim(new("sub", subject));
+        if (company.HasValue) identity.AddClaim(new("company", company.Value.ToString()));
         if (mfa.Value) identity.AddClaim(new("amr", "mfa"));
         var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), "Cookies");
         client.DefaultRequestHeaders.Add("Cookie", options.Cookie.Name + "=" + options.TicketDataFormat.Protect(ticket));
@@ -84,5 +85,33 @@ public class SessionsTest : IClassFixture<WebApplicationFactory<Program>>
         Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync(path, input with { LegalName = "Other" })).StatusCode);
         var rows = await client.GetFromJsonAsync<MembershipView[]>("/api/v1/me/memberships");
         Assert.Equal("Administrator", Assert.Single(rows!).Role);
+    }
+
+    private async Task<Guid> Create(string owner)
+    {
+        using var client = Client(true, owner);
+        await Prepare(client);
+        var response = await client.PostAsJsonAsync("/api/v1/companies/", new SetupCompany("Example", "Example Ltd"));
+        return (await response.Content.ReadFromJsonAsync<CreatedCompany>())!.CompanyId;
+    }
+
+    [Fact]
+    public async Task InvitationsAreBoundExpiringAndSingleUse()
+    {
+        var company = await Create("boss");
+        using var boss = Client(true, "boss", company);
+        await Prepare(boss);
+        var response = await boss.PostAsJsonAsync("/api/v1/invitations", new Invite("joiner", "Manager"));
+        var invitation = new Accept(company, (await response.Content.ReadFromJsonAsync<Receipt>())!.Id);
+        const string path = "/api/v1/invitations/accept";
+        using var wrong = Client(true, "expired");
+        await Prepare(wrong);
+        var expired = new Accept(Guid.Parse("7fc56270-e7a7-0fa8-1a59-35b72eacbe29"), Guid.Parse("00000000-0000-0000-0000-000000000001"));
+        Assert.Equal(HttpStatusCode.NotFound, (await wrong.PostAsJsonAsync(path, expired)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await wrong.PostAsJsonAsync(path, invitation)).StatusCode);
+        using var joiner = Client(true, "joiner");
+        await Prepare(joiner);
+        Assert.Equal(HttpStatusCode.OK, (await joiner.PostAsJsonAsync(path, invitation)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await joiner.PostAsJsonAsync(path, invitation)).StatusCode);
     }
 }
