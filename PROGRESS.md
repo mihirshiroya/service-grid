@@ -81,3 +81,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-26 S05-T11 · S05-T4/T5/G1 · 9 unit, 25 integration and 3 Angular tests, browser intake and worker smoke passed. Verified scoped grant, invalid type, retry and cross-company denial.
 - 2026-12-26 S05-T6 · S05-T8/T9/V5/V6 · sh scripts/verify.sh and Release checks passed with 9 unit, 25 integration and 3 Angular tests, browser and isolated recovery.
 - 2026-12-26 S04-T6 · Release build and format passed. 9 unit and 25 integration tests passed including active SignalR revocation, next-request denial, worker restart and recovery.
+- 2026-12-26 S09-T3/T4 preparation · Added pilot record, training rehearsal and baseline worksheet. No human gate confirmed. python scripts/progress.py --check passed.

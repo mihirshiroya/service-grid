@@ -22,7 +22,6 @@ The owner approved all thirteen defaults in writing during the prototype review.
 
 | ID | Decision | Needed by |
 |---|---|---|
-| D15 | Email provider | Step 8 |
 | D16 | Azure region, budget and backup retention | Before provisioning |
 | D17 | WhatsApp Business and payment providers | Steps 11 and 12 |
 | D18 | Tax adviser review of rounding, credit notes, invoice fields and e-invoicing | Step 11 |

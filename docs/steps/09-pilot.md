@@ -9,6 +9,8 @@ Goal: Two real companies use it safely.
 
 Requires: Step 8
 
+Use the [pilot record](../pilot-review.md#operations-pilot-record) for each company. Keep actual data and approvals in a private workspace.
+
 
 ## Tasks
 
