@@ -21,7 +21,10 @@ public static partial class Desk
         var sessions = await db.Set<Attendance>().Where(s => s.ShiftStart >= threshold)
             .Select(s => new { s.Employee, s.ShiftStart }).ToArrayAsync(ct);
         var existing = sessions.Select(s => (s.Employee, s.ShiftStart)).ToHashSet();
-        var profiles = await db.Set<StaffPlan>().ToArrayAsync(ct);
+        var current = await db.Set<StaffPlan>().ToArrayAsync(ct);
+        var previous = await db.Set<PreviousSchedule>().Where(s => s.EffectiveUntil > threshold).ToArrayAsync(ct);
+        var profiles = previous.Concat(current.Select(s => new PreviousSchedule(s.TenantId, Guid.Empty,
+            s.Id, s.Schedule, s.EffectiveFrom, DateTimeOffset.MaxValue)));
         var approved = await db.Set<Leave>().Where(l => l.Ends > threshold).ToArrayAsync(ct);
         var missing = new List<MissedShift>();
         foreach (var profile in profiles)
@@ -30,14 +33,14 @@ public static partial class Desk
             foreach (var shift in Capacity.ExpandRange(roster, first, today, zone))
             {
                 var span = shift.Span;
-                if (span.Start < threshold || span.Start < profile.EffectiveFrom || span.End > now ||
-                    existing.Contains((profile.Id, span.Start))) continue;
+                if (span.Start < threshold || span.Start < profile.EffectiveFrom || span.Start >= profile.EffectiveUntil || span.End > now ||
+                    existing.Contains((profile.Employee, span.Start))) continue;
                 IEnumerable<Window> windows = [span];
-                var blocks = shift.Breaks.Concat(approved.Where(l => l.Employee == profile.Id)
+                var blocks = shift.Breaks.Concat(approved.Where(l => l.Employee == profile.Employee)
                     .Select(l => new Window(l.Starts, l.Ends))).Concat(calendar.Holidays.Where(d => d >= first && d <= today)
                     .Select(d => new Window(Capacity.Instant(d, default, zone), Capacity.Instant(d.AddDays(1), default, zone))));
                 foreach (var block in blocks) windows = windows.SelectMany(w => w.Except(block)).ToArray();
-                if (windows.Any()) missing.Add(new(profile.Id, span.Start, span.End));
+                if (windows.Any()) missing.Add(new(profile.Employee, span.Start, span.End));
             }
         }
         return missing.ToArray();

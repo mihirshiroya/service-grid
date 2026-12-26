@@ -3,6 +3,8 @@ using Workforce;
 using System.Text.Json;
 using Service;
 
+public record PreviousSchedule(Guid TenantId, Guid Id, Guid Employee, string Schedule,
+    DateTimeOffset EffectiveFrom, DateTimeOffset EffectiveUntil);
 public record StaffPlan(Guid TenantId, Guid Id, string Schedule, long Version, DateTimeOffset EffectiveFrom);
 public record Leave(Guid TenantId, Guid Id, Guid Employee, DateTimeOffset Starts, DateTimeOffset Ends, Guid Approver);
 public record PlanInput(Roster Schedule, long Version);
@@ -13,6 +15,7 @@ public sealed partial class DeskDb
 {
     private void MapCapacity(ModelBuilder model)
     {
+        Map<PreviousSchedule>(model, "previous_schedules");
         Map<StaffPlan>(model, "workforce_profiles");
         Map<Leave>(model, "approved_leave");
     }
@@ -57,7 +60,11 @@ public static partial class Desk
         if ((old?.Version ?? 0) != input.Version) return Results.StatusCode(412);
         var row = new StaffPlan(db.Tenant!.Value, id, JsonSerializer.Serialize(input.Schedule), input.Version + 1, DateTimeOffset.UtcNow);
         if (old is null) db.Add(row);
-        else db.Entry(old).CurrentValues.SetValues(row);
+        else
+        {
+            db.Add(new PreviousSchedule(old.TenantId, Guid.NewGuid(), id, old.Schedule, old.EffectiveFrom, row.EffectiveFrom));
+            db.Entry(old).CurrentValues.SetValues(row);
+        }
         return Results.Ok(new Receipt(id));
     }
 

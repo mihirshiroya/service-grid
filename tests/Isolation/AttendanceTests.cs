@@ -59,6 +59,11 @@ public partial class SessionsTest
         Assert.True(missingOut.MissingOut);
         Assert.Null(missingOut.PunchedOut);
         var missed = Assert.Single((await manager.GetFromJsonAsync<AttendanceReview>(path + "/review"))!.Missing);
+        // A new schedule must not erase a completed shift that still needs review.
+        var replacement = new PlanInput(new Roster("Example", [], [], []), 1);
+        (await manager.PutAsJsonAsync("/api/v1/technicians/" + missed.Employee, replacement)).EnsureSuccessStatusCode();
+        NextKey(manager);
+        Assert.Equal(missed, Assert.Single((await manager.GetFromJsonAsync<AttendanceReview>(path + "/review"))!.Missing));
         var edit = new Correction(missingOut.Employee, missingOut.ShiftStart, missingOut.PunchedIn, missingOut.ShiftEnd, 1, "");
         const string endpoint = path + "/corrections";
         Assert.Equal(HttpStatusCode.BadRequest, (await manager.PostAsJsonAsync(endpoint, edit)).StatusCode);

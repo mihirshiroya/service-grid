@@ -25,7 +25,7 @@ Requires: Step 5
 
 ## Exit gate
 
-- [ ] **S06-G1** Availability explains every exclusion and a manager can correct attendance traceably.
+- [x] **S06-G1** Availability explains every exclusion and a manager can correct attendance traceably.
 
 ## Do not
 
