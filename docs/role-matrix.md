@@ -10,19 +10,19 @@ Each row applies within an active company membership. A dash means no grant in t
 | Set identity, branding, timezone, policies, calendars, tax and integrations | Yes | — | — | — |
 | Review audit log | Yes | — | — | — |
 | Read contacts and sites | Yes | Yes | Assigned minimum | Billing only |
-| Create customers, sites and tickets | Yes | Yes | D13 pending | — |
+| Create customers, sites and tickets | Yes | Yes | — | — |
 | Edit contacts, merge duplicates and manage consent | Yes | Yes | — | — |
 | Maintain staff skills, shifts, areas, breaks and leave | Yes | Yes | — | — |
 | Clock in or out | Own shift | — | Own shift | — |
 | Correct attendance | Reason | Reason | — | — |
 | Read tickets, history and attachments | Yes | Yes | Assigned visit only | Approved summary only |
 | Triage, set priority and skills, assign owner | Yes | Yes | — | — |
-| Book, move or cancel visits | Yes | Yes (D05 pending for dispatcher) | — | — |
+| Book, move or cancel visits | Yes | Yes, including dispatcher | — | — |
 | Record customer response, send update, retry failed message | Yes | Yes | — | — |
 | Add internal notes | Yes | Yes | Assigned work | — |
 | Travel, arrive, log labour, upload evidence and obtain sign-off | Yes | — | Assigned only | — |
 | Request follow-up or mark waiting | Yes | Yes | Assigned only | — |
-| Resume without booking | D08 pending | D08 pending | D08 pending | — |
+| Resume without booking | With note | With note | Assigned with note | — |
 | Review work, resolve, reopen, close or cancel ticket | Yes | Yes | — | — |
 | Manage warehouses, receive, reserve, release, transfer, adjust and reverse stock | Yes | Yes | — | — |
 | Consume parts | Allocated | — | Allocated | — |

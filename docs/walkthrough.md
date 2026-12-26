@@ -7,7 +7,7 @@ Run the [demo](../README.md). The scripted path was exercised at 360 and 1280 pi
 3. Warehouse holds one valve. Dispatch books Tuesday against the original reference. Asha fits the valve, records 45 minutes and obtains sign-off.
 4. The manager checks 75 minutes of work, resolves and closes. Finance issues INV-41 for both visits. The simulated ₹500 receipt leaves ₹680 of ₹1,180 due.
 
-The reservation and invoice illustrate the eventual release. Pilot parts handling is still subject to D10. No stock ledger or financial system runs in the demo.
+The reservation and invoice illustrate the eventual release. Pilot records part and quantity as free text without stock changes under D10. No stock ledger or financial system runs in the demo.
 
 ## Exception ownership for review
 
