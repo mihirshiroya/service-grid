@@ -49,6 +49,11 @@ public partial class SessionsTest
         NextKey(desk);
         Assert.Equal(HttpStatusCode.Conflict, (await desk.PostAsJsonAsync("/api/v1/payments", new Posting(bill, "Reserve", 400, "X", "excess", payment))).StatusCode);
         await Post("Refund", 118, "E", hold);
+        NextKey(desk); NextKey(peer);
+        var attempts = await Task.WhenAll(desk.PostAsJsonAsync("/api/v1/payments", new Posting(bill, "Reserve", 382, "race1", "request", payment)), peer.PostAsJsonAsync("/api/v1/payments", new Posting(bill, "Reserve", 382, "race2", "request", payment)));
+        Assert.Single(attempts, x => x.StatusCode == HttpStatusCode.Conflict);
+        var reserved = await Assert.Single(attempts, x => x.StatusCode == HttpStatusCode.OK).Content.ReadFromJsonAsync<Receipt>();
+        await Post("Failed", 382, "release", reserved!.Id);
         var account = Assert.Single((await desk.GetFromJsonAsync<BillingView>("/api/v1/billing"))!.Accounts);
         Assert.Equal(1062, account.Net); Assert.Equal(0, account.Balance);
         Assert.Contains("Labour minutes", account.Invoice.Snapshot);

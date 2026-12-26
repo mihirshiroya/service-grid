@@ -37,6 +37,7 @@ export type { Entry } from './models/entry';
 export type { FieldContact } from './models/field-contact';
 export type { FieldVisit } from './models/field-visit';
 export type { FollowUp } from './models/follow-up';
+export type { GatewayNotice } from './models/gateway-notice';
 export type { ImportReport } from './models/import-report';
 export type { ImportRequest } from './models/import-request';
 export type { ImportRow } from './models/import-row';

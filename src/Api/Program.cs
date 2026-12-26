@@ -72,6 +72,7 @@ app.UseAuthorization();
 app.MapSessions();
 app.MapCompanies();
 app.MapDesk();
+app.MapGateway();
 app.MapHub<InboxHub>("/hubs/inbox", options => options.CloseOnAuthenticationExpiration = true).RequireAuthorization();
 app.MapHealthChecks("/health/live");
 app.MapGet("/api/status", () => new ServiceStatus("ServiceGrid", "online"))

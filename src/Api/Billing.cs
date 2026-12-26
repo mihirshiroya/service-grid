@@ -10,6 +10,7 @@ public static partial class Desk
     private static void MapFinance(RouteGroupBuilder api)
     {
         var group = api.MapGroup("").WithMetadata(new FinanceAccess());
+        group.MapGet("/billing/gateway", GatewayHistory).WithName("GatewayHistory").Produces<GatewayNotice[]>();
         group.MapGet("/billing", Accounts).WithName("Billing").Produces<BillingView>();
         group.MapPost("/invoices", DraftBill).WithName("DraftBill").Produces<Receipt>();
         group.MapPost("/invoices/{id:guid}/issue", IssueBill).WithName("IssueBill").Produces<Receipt>();

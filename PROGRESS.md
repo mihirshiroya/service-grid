@@ -15,7 +15,7 @@ Run `python scripts/progress.py` to refresh.
 | [x] | [Step 08: Mobile field workflow and pilot notifications](docs/steps/08-field-workflow.md) | 15/15 | DONE |
 | [ ] | [Step 09: Operations pilot](docs/steps/09-pilot.md) | 5/9 | IN PROGRESS |
 | [ ] | [Step 10: Warehouses and spare parts](docs/steps/10-inventory.md) | 12/13 | IN PROGRESS |
-| [ ] | [Step 11: GST invoicing, payments and refunds](docs/steps/11-finance.md) | 6/14 | IN PROGRESS |
+| [ ] | [Step 11: GST invoicing, payments and refunds](docs/steps/11-finance.md) | 10/14 | IN PROGRESS |
 | [ ] | [Step 12: WhatsApp, SLA alerts and recurring work](docs/steps/12-messaging-and-automation.md) | 5/12 | IN PROGRESS |
 | [ ] | [Step 13: Dashboard and exports](docs/steps/13-reports.md) | 6/9 | IN PROGRESS |
 | [ ] | [Step 14: Security, performance and recovery](docs/steps/14-production-readiness.md) | 1/10 | IN PROGRESS |
@@ -94,3 +94,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-26 S03 · S03-V2 format, build, unit and isolation.sh passed including foreign company stream and CSV, evidence and record denials. CI enabled for main. Hosted run pending.
 - 2026-12-26 S04 · S04-G1 build, format, nine unit and FounderOnboards passed. Created company, selected tenant, saved hours and enrolled a technician through HTTP. Initial MFA identity synthetic.
 - 2026-12-26 S10 · S10-T8 Angular build, three tests and Playwright verified both deltas ignore unrelated bins. SQL freeze drill passed. Existing sweep runs every 12 hours.
+- 2026-12-26 S11 · S11-T3,T8,V2,V3 build, unit, targeted PostgreSQL and browser checks passed. Verified concurrent issue and refund reservations, immutable bills, signed duplicate and out-of-order notices. Manual taxable amounts, no automatic settlement.

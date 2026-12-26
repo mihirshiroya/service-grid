@@ -44,6 +44,8 @@ with sync_playwright() as playwright:
             route.fulfill(json=dict(booked=3,completed=2,backlog=4,sameDay=1,percent=50,medianMinutes=23,timezone="Asia/Kolkata",**{"from":"2026-01-01","through":"2026-01-07"}))
         elif path == "imports/customers/preview":
             route.fulfill(json=dict(total=2,ready=1,duplicates=1,invalid=0,rows=[dict(row=3,source="B",result="Contact exists")]))
+        elif path=="billing/gateway":
+            route.fulfill(json=[dict(kind="payment.captured",entity="test-ref",amountPaise=50000,recorded="2026-01-02")])
         elif path=="billing":
             route.fulfill(json={"jobs":[],"accounts":[]})
         elif path=="stock":
@@ -251,6 +253,8 @@ with sync_playwright() as playwright:
     assert export.value.suggested_filename=="cash.csv"
     assert "1062" in export.value.path().read_text()
     page.get_by_text("Invoices and payments").click()
+    page.get_by_text("Review gateway notices").click()
+    expect(page.get_by_text("test-ref · INR 500.00",exact=False)).to_be_visible()
     page.get_by_text("Refresh billing").click()
     expect(page.get_by_text("No jobs awaiting billing.")).to_be_visible()
     page.get_by_text("Warehouse and spare parts").click()

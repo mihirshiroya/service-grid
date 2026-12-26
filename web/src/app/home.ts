@@ -80,6 +80,23 @@ export class Home {
     reference: '',
     parent: '',
   });
+  readonly gateway = signal<import('./api/models').GatewayNotice[] | null>(null);
+  loadGateway() {
+    this.run(async () => {
+      this.gateway.set(
+        await firstValueFrom(
+          this.http.get<import('./api/models').GatewayNotice[]>(this.base + '/billing/gateway', {
+            headers: { 'X-Company-ID': this.active!.companyId },
+          }),
+        ),
+      );
+    });
+  }
+  sourceLines(
+    json: string,
+  ): { source: string; kind: string; quantity: number; price?: number; visit: string }[] {
+    return JSON.parse(json).lines ?? [];
+  }
   finance(path = '', body: unknown = null) {
     this.run(async () => {
       if (path) {
@@ -133,6 +150,7 @@ export class Home {
     this.staff.set([]);
     this.profile.set(null);
     this.billing.set(null);
+    this.gateway.set(null);
     this.report.set(null);
     this.workspace.set(null);
     const data = await this.api.invoke(getWorkspace);
@@ -162,6 +180,7 @@ export class Home {
     } catch (e) {
       const status = e instanceof HttpErrorResponse ? e.status : 0;
       if (status === 403) this.billing.set(null);
+      this.gateway.set(null);
       this.report.set(null);
       if (status === 401) {
         this.loggedOut.set(true);
@@ -169,6 +188,7 @@ export class Home {
         this.staff.set([]);
         this.profile.set(null);
         this.billing.set(null);
+        this.gateway.set(null);
         this.report.set(null);
       } else
         this.message.set(
@@ -209,6 +229,7 @@ export class Home {
     this.staff.set([]);
     this.profile.set(null);
     this.billing.set(null);
+    this.gateway.set(null);
     this.report.set(null);
     this.workspace.set(null);
     this.keys.clear();

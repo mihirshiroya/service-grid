@@ -125,6 +125,8 @@ export type { EditSite$Params as EditSite$Params } from './fn/desk/edit-site';
 export { editSite as editSite } from './fn/desk/edit-site';
 export type { ArchiveCustomer$Params as ArchiveCustomer$Params } from './fn/desk/archive-customer';
 export { archiveCustomer as archiveCustomer } from './fn/desk/archive-customer';
+export type { GatewayHistory$Params as GatewayHistory$Params } from './fn/desk/gateway-history';
+export { gatewayHistory as gatewayHistory } from './fn/desk/gateway-history';
 export type { Billing$Params as Billing$Params } from './fn/desk/billing';
 export { billing as billing } from './fn/desk/billing';
 export type { DraftBill$Params as DraftBill$Params } from './fn/desk/draft-bill';

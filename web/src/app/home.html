@@ -92,12 +92,34 @@
           <details>
             <summary>Invoices and payments</summary>
             <button (click)="finance()">Refresh billing</button>
+            <button (click)="loadGateway()">Review gateway notices</button>
+            @if (gateway(); as notices) {
+              <p>Latest 100 notices. Verify each reference before posting a manual settlement.</p>
+              @for (n of notices; track $index) {
+                <p>
+                  {{ n.recorded }} · {{ n.kind }} · {{ n.entity }} · INR
+                  {{ (+n.amountPaise / 100).toFixed(2) }}
+                </p>
+              } @empty {
+                <p>No gateway notices.</p>
+              }
+            }
             @if (billing(); as b) {
               <h3>Resolved jobs</h3>
               @for (j of b.jobs; track j.job) {
                 <details>
                   <summary>{{ j.ref }} · approved sources</summary>
-                  <p style="overflow-wrap: anywhere">{{ j.sourceJson }}</p>
+                  @for (line of sourceLines(j.sourceJson); track line.source) {
+                    <p>
+                      {{ line.kind }} × {{ line.quantity }}
+                      @if (line.price != null) {
+                        at INR {{ line.price }} each
+                      }
+                      · Visit {{ line.visit }}
+                    </p>
+                  } @empty {
+                    <p>No recorded labour or parts.</p>
+                  }
                 </details>
               } @empty {
                 <p>No jobs awaiting billing.</p>

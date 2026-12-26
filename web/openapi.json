@@ -2044,6 +2044,29 @@
         }
       }
     },
+    "/api/v1/billing/gateway": {
+      "get": {
+        "tags": [
+          "Desk"
+        ],
+        "operationId": "GatewayHistory",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GatewayNotice"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/billing": {
       "get": {
         "tags": [
@@ -3439,6 +3462,35 @@
             "format": "int64"
           },
           "reviewAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "GatewayNotice": {
+        "required": [
+          "kind",
+          "entity",
+          "amountPaise",
+          "recorded"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "entity": {
+            "type": "string"
+          },
+          "amountPaise": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "recorded": {
             "type": "string",
             "format": "date-time"
           }
