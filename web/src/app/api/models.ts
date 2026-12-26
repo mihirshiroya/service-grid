@@ -4,6 +4,8 @@
 export type { Accept } from './models/accept';
 export type { AnonymousTypeOfstring } from './models/anonymous-type-ofstring';
 export type { ArchiveRequest } from './models/archive-request';
+export type { Attendance } from './models/attendance';
+export type { AttendanceView } from './models/attendance-view';
 export type { Availability } from './models/availability';
 export type { CompanyChoice } from './models/company-choice';
 export type { CreatedCompany } from './models/created-company';
@@ -20,6 +22,7 @@ export type { Invite } from './models/invite';
 export type { MembershipView } from './models/membership-view';
 export type { PlanInput } from './models/plan-input';
 export type { Profile } from './models/profile';
+export type { Punch } from './models/punch';
 export type { Receipt } from './models/receipt';
 export type { Rest } from './models/rest';
 export type { Roster } from './models/roster';

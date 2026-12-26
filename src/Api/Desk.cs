@@ -21,6 +21,7 @@ public sealed partial class DeskDb(DbContextOptions<DeskDb> options) : DbContext
         Map<DeskRequest>(model, "desk_requests");
         MapTickets(model);
         MapCapacity(model);
+        Map<Attendance>(model, "attendance");
     }
 
     partial void MapTickets(ModelBuilder model);
@@ -44,6 +45,7 @@ public static partial class Desk
         api.MapGet("/customers", Search).WithName("FindCustomers");
         MapTicketRoutes(api);
         MapCapacityRoutes(api);
+        MapAttendance(api);
         api.MapPatch("/sites/{id:guid}", EditSite).WithName("EditSite").Produces<Receipt>();
         api.MapPost("/customers/{id:guid}/archive", Archive).WithName("ArchiveCustomer").Produces<Receipt>();
     }
@@ -55,8 +57,9 @@ public static partial class Desk
         var ctx = invocation.HttpContext;
         var ct = ctx.RequestAborted;
         ctx.Response.Headers.CacheControl = "no-store";
+        var personal = ctx.GetEndpoint()!.Metadata.GetMetadata<PersonalAttendance>() != null;
         if (!Guid.TryParse(ctx.User.FindFirstValue("company"), out var tenant) ||
-            !ctx.User.HasClaim("amr", "mfa")) return Results.Forbid();
+            (!personal && !ctx.User.HasClaim("amr", "mfa"))) return Results.Forbid();
         if (ctx.Request.Headers.TryGetValue("X-Company-ID", out var expected) && expected.ToString() != tenant.ToString())
             return Results.Conflict();
         var write = !HttpMethods.IsGet(ctx.Request.Method);
@@ -74,7 +77,9 @@ public static partial class Desk
             """, ct);
         if (write)
             await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({tenant.ToString()},0))", ct);
-        db.Actor = await db.Database.SqlQueryRaw<Guid>("""
+        db.Actor = personal
+            ? await db.Database.SqlQueryRaw<Guid>("""SELECT id AS "Value" FROM memberships WHERE active AND role='Technician'""").SingleOrDefaultAsync(ct)
+            : await db.Database.SqlQueryRaw<Guid>("""
             SELECT id AS "Value" FROM memberships WHERE active AND role IN ('Administrator','Manager')
             """).SingleOrDefaultAsync(ct);
         if (db.Actor == Guid.Empty) return Results.Forbid();
@@ -99,7 +104,8 @@ public static partial class Desk
             db.Add(new DeskRequest(tenant, key, db.Actor, fingerprint, receipt.Id));
             await db.SaveChangesAsync(ct);
             var action = ctx.GetEndpoint()!.Metadata.GetMetadata<IEndpointNameMetadata>()!.EndpointName;
-            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT desk_event({action},{receipt.Id})", ct);
+            if (personal) await db.Database.ExecuteSqlInterpolatedAsync($"SELECT punch_event({receipt.Id})", ct);
+            else await db.Database.ExecuteSqlInterpolatedAsync($"SELECT desk_event({action},{receipt.Id})", ct);
         }
         await tx.CommitAsync(ct);
         return result;

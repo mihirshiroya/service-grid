@@ -800,6 +800,76 @@
         }
       }
     },
+    "/api/v1/attendance/me": {
+      "get": {
+        "tags": [
+          "Desk"
+        ],
+        "operationId": "MyAttendance",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/attendance/punches": {
+      "post": {
+        "tags": [
+          "Desk"
+        ],
+        "operationId": "Punch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Punch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/attendance": {
+      "get": {
+        "tags": [
+          "Desk"
+        ],
+        "operationId": "StaffAttendance",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sites/{id}": {
       "patch": {
         "tags": [
@@ -929,6 +999,81 @@
               "string"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "Attendance": {
+        "required": [
+          "tenantId",
+          "id",
+          "employee",
+          "shiftStart",
+          "shiftEnd",
+          "punchedIn",
+          "punchedOut",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "employee": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shiftStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "shiftEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "punchedIn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "punchedOut": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "missingOut": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AttendanceView": {
+        "required": [
+          "timezone",
+          "records"
+        ],
+        "type": "object",
+        "properties": {
+          "timezone": {
+            "type": "string"
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Attendance"
+            }
           }
         }
       },
@@ -1376,6 +1521,17 @@
               "string"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "Punch": {
+        "required": [
+          "action"
+        ],
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
           }
         }
       },
