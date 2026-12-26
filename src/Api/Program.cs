@@ -1,6 +1,11 @@
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders().AddJsonConsole();
 builder.Services.AddHealthChecks();
+builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
+{
+    document.Servers = [];
+    return Task.CompletedTask;
+}));
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
 {
     var problem = context.ProblemDetails;
@@ -27,6 +32,9 @@ app.Use(async (context, next) =>
 });
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+if (app.Environment.IsDevelopment()) app.MapOpenApi();
+app.UseDefaultFiles();
+app.UseStaticFiles();
 app.MapHealthChecks("/health/live");
 app.MapGet("/api/status", () => new ServiceStatus("ServiceGrid", "online"))
     .WithName("GetStatus");

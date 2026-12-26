@@ -8,4 +8,5 @@
     <UserSecretsId>3ae15cbb-346a-4b7f-b01b-5a144ca3f56f</UserSecretsId>
   </PropertyGroup>
 
+  <ItemGroup><PackageReference Include="Microsoft.AspNetCore.OpenApi" /></ItemGroup>
 </Project>

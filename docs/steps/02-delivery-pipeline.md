@@ -17,7 +17,7 @@ Requires: Step 1 decisions
 - [x] **S02-T3** Add docker-compose for PostgreSQL; separate migration role and non-owner runtime role.
 - [x] **S02-T4** Enable nullable reference types, environment settings and secret storage (no secrets in git).
 - [x] **S02-T5** Add health checks, structured logging, request IDs and ProblemDetails handling.
-- [ ] **S02-T6** Set up OpenAPI and generated Angular client.
+- [x] **S02-T6** Set up OpenAPI and generated Angular client.
 - [ ] **S02-T7** CI on each pull request: locked restore, build, lint, test, OpenAPI diff, migrations on a fresh database.
 - [ ] **S02-T8** Minimal outbox table and worker loop handling a synthetic event.
 - [ ] **S02-T9** Record exact build, test, run and migrate commands in docs/COMMANDS.md.
