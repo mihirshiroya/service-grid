@@ -158,3 +158,11 @@ python scripts/reconcile.py "$COMPANY_UUID" "$ACCOUNT" "$DAY" "$STATEMENT_CSV" "
 ```
 
 Exit 0 means the supplied entries agree. Exit 1 lists exceptions by source line number. Exit 2 requires correcting input or independently confirming no activity. Check statement completeness and investigate missing entries, amount differences and cutoff timing with Finance. Never post or retry based on this comparison. Status lookup after timeout and automated provider retrieval remain pending.
+
+## Transport requirements outside Development
+
+Serve HTTPS through to the API, including probes and SignalR. The API rejects cleartext requests with 400 before processing user input. It does not trust a client-supplied forwarded protocol header. For a gateway, configure TLS to the backend with a verified certificate. Keep Development off deployed services.
+
+Both API and worker require PostgreSQL connection strings with `SSL Mode=VerifyFull`. Use a hostname matching the database certificate and install the issuing CA in the runtime trust store or specify a trusted root certificate file. Keep `Log Parameters` and `Include Error Detail` off. Use protected settings for credentials.
+
+In approved staging, verify rejection of an untrusted certificate and a wrong hostname. Verify backups, evidence storage, database volumes and persistent application keys have encryption at rest, restricted access and tested recovery. Preserve evidence privately. Startup validation alone cannot confirm deployed encryption.

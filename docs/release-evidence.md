@@ -52,3 +52,9 @@ SG_AXE_PATH="$tools_dir/node_modules/axe-core/axe.min.js" CONFIGURATION=Release 
 ```
 
 Before accessibility sign-off, manually traverse each workflow in both directions without a pointer, check unobscured focus, zoom and reflow, and confirm error recovery and status announcements with a screen reader. Automated checks cannot establish full conformance.
+
+## Transport and delivery follow-up
+
+Staging-mode in-memory HTTP tests reject cleartext even with a spoofed forwarded protocol, verify HSTS on a non-local host, and check cache, referrer and content-type headers on a denied workspace request. Startup tests reject permissive PostgreSQL modes and sensitive error or parameter settings. These tests exercise configuration only. Actual certificate chains, gateway routing, deployed log sinks and encryption at rest still require D16 and staging verification.
+
+The email drill verifies polling of the original operation after a lost submission, staff follow-up after a channel change and suppression after the service window. Malformed poll bodies remain pending. This does not verify WhatsApp callbacks, sender registration or real delivery.

@@ -4,6 +4,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders().AddJsonConsole();
 builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.Warning);
 builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
+if (!builder.Environment.IsDevelopment())
+{
+    TransportPolicy.ValidateDatabase(builder.Configuration.GetConnectionString("ServiceGrid"));
+    builder.Services.AddHsts(o => o.IncludeSubDomains = false);
+}
 builder.Services.AddHealthChecks();
 builder.Services.AddRateLimiter(options =>
 {
@@ -43,10 +48,28 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
 });
 
 var app = builder.Build();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+    app.Use(async (ctx, next) =>
+    {
+        if (!ctx.Request.IsHttps)
+        {
+            ctx.Response.StatusCode = StatusCodes.Status400BadRequest;
+            return;
+        }
+        await next();
+    });
+}
 app.Use(async (context, next) =>
 {
     context.Response.OnStarting(() =>
     {
+        context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+        context.Response.Headers["Referrer-Policy"] = "no-referrer";
+        if (context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/auth")
+            || context.Request.Path.StartsWithSegments("/hubs") || context.Request.Path.StartsWithSegments("/signin-oidc"))
+            context.Response.Headers.CacheControl = "no-store";
         context.Response.Headers["X-Request-ID"] = context.TraceIdentifier;
         if (context.Response.StatusCode is 401 or 403)
         {
