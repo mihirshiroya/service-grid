@@ -86,8 +86,11 @@
           <details id="reports">
             <summary><img alt="" src="/icons/chart-no-axes-combined.svg" />Company reports</summary>
             <p>Leave both dates empty for this month through today.</p>
-            <label>From date<input #from type="date" /></label
-            ><label>Through date<input #through type="date" /></label>
+            <label
+              >From date<sg-picker><input #from type="date" /></sg-picker></label
+            ><label
+              >Through date<sg-picker><input #through type="date" /></sg-picker
+            ></label>
             <label
               >Report<select #metric>
                 @if (active.role !== 'Accountant') {
@@ -208,7 +211,10 @@
                   <label>Supplier GSTIN<input required formControlName="supplierGstin" /></label>
                   <label>Recipient GSTIN<input formControlName="recipientGstin" /></label>
                   <label>Place of supply<input required formControlName="place" /></label>
-                  <label>Due date<input type="date" required formControlName="due" /></label>
+                  <label
+                    >Due date<sg-picker
+                      ><input type="date" required formControlName="due" /></sg-picker
+                  ></label>
                   <label>Pricing and adjustments<input required formControlName="reason" /></label>
                   <button [disabled]="draft.invalid">Prepare draft</button>
                 </form>

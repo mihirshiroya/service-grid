@@ -1,3 +1,4 @@
+import { Control, Picker, Dialogs, Modal } from './ui/controls';
 import { StockBook } from './api/models';
 import { DownloadGrant } from './api/models';
 import { readPhoto } from './photo';
@@ -17,11 +18,12 @@ import {
 
 @Component({
   selector: 'app-desk',
-  imports: [ReactiveFormsModule],
+  imports: [Control, Picker, Modal, ReactiveFormsModule],
   templateUrl: './desk.html',
   styleUrl: './desk.css',
 })
 export class Desk implements OnInit {
+  private readonly dialogs = inject(Dialogs);
   readonly board = signal<import('./api/models').AutomationBoard | null>(null);
   readonly unassigned = signal<import('./api/models').PendingJob[]>([]);
   readonly suggestion = signal<{ id: string; data: import('./api/models').Suggestion } | null>(
@@ -49,8 +51,11 @@ export class Desk implements OnInit {
   }
   readonly parent = signal<Ticket | null>(null);
   readonly more = signal(false);
-  linked(t: Ticket) {
-    if ((this.intake.dirty || this.note.dirty) && !confirm('Discard unsaved ticket changes?'))
+  async linked(t: Ticket) {
+    if (
+      (this.intake.dirty || this.note.dirty) &&
+      !(await this.dialogs.open('Discard unsaved ticket changes?'))
+    )
       return;
     this.run(async () => {
       const rows = await this.get<CustomerView[]>(
@@ -63,7 +68,7 @@ export class Desk implements OnInit {
       }
       this.intake.reset();
       this.note.reset();
-      this.choose(customer);
+      await this.choose(customer);
       this.parent.set(t);
       this.intake.patchValue({ siteId: t.siteId, category: t.category, skills: t.skills });
       this.intake.markAsDirty();
@@ -391,8 +396,9 @@ export class Desk implements OnInit {
       await this.get<CustomerView[]>('customers?query=' + encodeURIComponent(this.query.value)),
     );
   }
-  choose(row: CustomerView) {
-    if (this.intake.dirty && !confirm('Discard the current intake draft?')) return;
+  async choose(row: CustomerView) {
+    if (this.intake.dirty && !(await this.dialogs.open('Discard the current intake draft?')))
+      return;
     this.selected.set(row);
     this.parent.set(null);
     this.intake.reset();
@@ -408,7 +414,7 @@ export class Desk implements OnInit {
       this.customer.reset();
       await this.search();
       const row = this.customers().find((r) => r.customer.id === id);
-      if (row) this.choose(row);
+      if (row) await this.choose(row);
     } catch (e) {
       this.duplicate.set(e instanceof HttpErrorResponse && e.status === 409);
       throw e;
@@ -426,8 +432,18 @@ export class Desk implements OnInit {
     this.updated.emit();
     await this.show(id);
   }
+  async closeTicket() {
+    if (
+      this.busy() ||
+      (this.note.dirty && !(await this.dialogs.open('Discard unsaved ticket text?')))
+    )
+      return;
+    this.note.reset();
+    this.detail.set(null);
+    this.changed.emit(!!this.report() || this.customer.dirty || this.intake.dirty);
+  }
   async show(id: string) {
-    if (this.note.dirty && !confirm('Discard unsaved ticket text?')) return;
+    if (this.note.dirty && !(await this.dialogs.open('Discard unsaved ticket text?'))) return;
     this.note.reset();
     this.detail.set(null);
     this.history.set([]);

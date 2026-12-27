@@ -30,13 +30,14 @@
         <button class="secondary" (click)="shift(-days.length)" aria-label="Previous dates">
           ←
         </button>
-        <input
-          type="date"
-          aria-label="Board date"
-          #date
-          [value]="b.start"
-          (change)="refresh(date.value)"
-        />
+        <sg-picker
+          ><input
+            type="date"
+            aria-label="Board date"
+            #date
+            [value]="b.start"
+            (change)="refresh(date.value)"
+        /></sg-picker>
         <button class="secondary" (click)="shift(days.length)" aria-label="Next dates">→</button>
         <button [attr.aria-pressed]="days.length === 1" (click)="refresh(b.start, 1)">Day</button>
         <button [attr.aria-pressed]="days.length === 7" (click)="refresh(b.start, 7)">Week</button>
@@ -125,7 +126,10 @@
             <label
               >Field instructions<input formControlName="instructions" maxlength="2000"
             /></label>
-            <label>Visit start<input type="datetime-local" formControlName="start" /></label>
+            <label
+              >Visit start<sg-picker
+                ><input type="datetime-local" formControlName="start" /></sg-picker
+            ></label>
             <label
               >Assign technician<select formControlName="technicianId">
                 <option value="">Select technician</option>

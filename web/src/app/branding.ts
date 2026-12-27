@@ -1,3 +1,4 @@
+import { Control } from './ui/controls';
 import { Component, inject, input, output, signal, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Profile } from './api/models';
@@ -12,7 +13,7 @@ export function ink(hex: string) {
 }
 @Component({
   selector: 'app-branding',
-  imports: [ReactiveFormsModule],
+  imports: [Control, ReactiveFormsModule],
   templateUrl: './branding.html',
 })
 export class Branding implements OnInit {

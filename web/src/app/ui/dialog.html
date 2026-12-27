@@ -1,0 +1,129 @@
+<dialog
+  #panel
+  sgModal
+  data-slot="dialog-content"
+  aria-labelledby="dialog-title"
+  (cancel)="$event.preventDefault(); finish(null)"
+>
+  <div class="dialog-heading">
+    @if (!field) {
+      <img src="/icons/triangle-alert.svg" alt="" class="warning-icon" />
+    }
+    <h2 id="dialog-title">{{ request().title }}</h2>
+    <button type="button" class="icon-btn" aria-label="Close dialog" (click)="finish(null)">
+      <img alt="" src="/icons/x.svg" />
+    </button>
+  </div>
+  @if (field) {
+    @if (hasDay) {
+      <div data-slot="calendar">
+        <div class="month-nav">
+          <button class="icon-btn" aria-label="Previous month" (click)="changeMonth(-1)">
+            <img src="/icons/chevron-left.svg" alt="" />
+          </button>
+          <select
+            aria-label="Month"
+            #month
+            (change)="changeMonth(+month.value - cursor().getMonth())"
+          >
+            @for (m of months; track m) {
+              <option [value]="$index" [selected]="$index === cursor().getMonth()">{{ m }}</option>
+            }
+          </select>
+          <input
+            type="number"
+            min="1"
+            max="9999"
+            aria-label="Year"
+            #year
+            [value]="cursor().getFullYear()"
+            (change)="
+              year.validity.valid &&
+                year.value &&
+                changeMonth((+year.value - cursor().getFullYear()) * 12);
+              year.value = cursor().getFullYear().toString()
+            "
+          />
+          <button class="icon-btn" aria-label="Next month" (click)="changeMonth(1)">
+            <img src="/icons/chevron-right.svg" alt="" />
+          </button>
+        </div>
+        <div class="days" (keydown)="key($event)">
+          @for (label of weekdays; track label) {
+            <span>{{ label }}</span>
+          }
+          @for (day of days; track day) {
+            <button
+              type="button"
+              [attr.data-day]="day"
+              [attr.aria-label]="day"
+              [attr.aria-current]="day === today ? 'date' : null"
+              [attr.aria-pressed]="day === selected()"
+              [class.outside]="day.slice(0, 7) !== focusDay.slice(0, 7)"
+              [tabIndex]="day === focusDay ? 0 : -1"
+              (click)="choose(day)"
+            >
+              {{ +day.slice(-2) }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+    @if (hasTime) {
+      <div class="clock">
+        <strong>Time</strong>
+        @for (
+          label of seconds ? ['Hour', 'Minute', 'Second'] : ['Hour', 'Minute'];
+          track label;
+          let part = $index
+        ) {
+          @if (part) {
+            <span>:</span>
+          }
+          <select [attr.aria-label]="label" #partSelect (change)="setTime(part, partSelect.value)">
+            @for (n of part === 0 ? hours : minutes; track n) {
+              <option [selected]="n === (clock().split(':')[part] || '00')">{{ n }}</option>
+            }
+          </select>
+        }
+      </div>
+    }
+    <footer>
+      @if (hasDay) {
+        <button class="quiet" (click)="choose(today)">Today</button>
+      }
+      <button class="secondary" (click)="finish(null)">Cancel</button>
+      <button (click)="apply()">Apply</button>
+    </footer>
+  } @else {
+    @if (request().reason) {
+      <label
+        >Reason for cancellation<textarea
+          autofocus
+          rows="3"
+          #text
+          (input)="reason.set(text.value.trim())"
+          required
+        ></textarea>
+      </label>
+    } @else {
+      <p>Your unsaved edits will be lost. This cannot be undone.</p>
+    }
+    <footer>
+      <button
+        class="secondary"
+        [attr.autofocus]="request().reason ? null : ''"
+        (click)="finish(null)"
+      >
+        {{ request().reason ? 'Keep booking' : 'Keep editing' }}
+      </button>
+      <button
+        class="destructive"
+        [disabled]="request().reason && !reason()"
+        (click)="finish(reason() || 'discard')"
+      >
+        {{ request().reason ? 'Cancel booking' : 'Discard changes' }}
+      </button>
+    </footer>
+  }
+</dialog>

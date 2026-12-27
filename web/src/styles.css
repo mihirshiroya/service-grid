@@ -1,3 +1,4 @@
+@import './app/ui/controls.css';
 @font-face {
   font-family: 'DM Sans';
   src: url('/dm.woff2') format('woff2');

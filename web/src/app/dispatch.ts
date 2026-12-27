@@ -1,3 +1,4 @@
+import { Control, Picker, Dialogs } from './ui/controls';
 import { Component, inject, input, output, signal, OnInit, OnDestroy } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -13,15 +14,16 @@ function plusDays(date: string, n: number) {
 
 @Component({
   selector: 'app-dispatch',
-  imports: [ReactiveFormsModule],
+  imports: [Control, Picker, ReactiveFormsModule],
   templateUrl: './dispatch.html',
   styleUrl: './dispatch.css',
 })
 export class Dispatch implements OnInit, OnDestroy {
-  cancelVisit() {
+  private readonly dialogs = inject(Dialogs);
+  async cancelVisit() {
     const visit = this.job()?.visit;
     if (!visit) return;
-    const text = prompt('Reason for canceling this booking')?.trim();
+    const text = await this.dialogs.open('Cancel this booking?', true);
     if (!text) return;
     this.run(async () => {
       const body = { version: visit.version, action: 'Cancel', text };
@@ -157,8 +159,8 @@ export class Dispatch implements OnInit, OnDestroy {
     this.form.reset();
     this.retry = undefined;
   }
-  choose(job: Assignment, tech?: string, day?: string) {
-    if (this.form.dirty && !confirm('Discard unsaved booking changes?')) return;
+  async choose(job: Assignment, tech?: string, day?: string) {
+    if (this.form.dirty && !(await this.dialogs.open('Discard unsaved booking changes?'))) return;
     this.clear();
     this.job.set(job);
     this.changed.emit(true);

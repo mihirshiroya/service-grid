@@ -1,1 +1,5 @@
 <router-outlet />
+<!-- A close and reopen can share a render frame. Each request needs fresh modal state. -->
+@for (req of dialogs.requests(); track req) {
+  <sg-dialog [request]="req" />
+}

@@ -1,3 +1,4 @@
+import { Control, Picker, Dialogs } from './ui/controls';
 import { BillingView } from './api/models';
 import { Dispatch } from './dispatch';
 import { Team } from './team';
@@ -13,10 +14,11 @@ import { getStatus, getWorkspace } from './api/functions';
 import { Employee, Workspace, Receipt, CreatedCompany } from './api/models';
 
 @Component({
-  imports: [ReactiveFormsModule, Branding, Desk, Team, Dispatch],
+  imports: [Control, Picker, ReactiveFormsModule, Branding, Desk, Team, Dispatch],
   templateUrl: './home.html',
 })
 export class Home {
+  private readonly dialogs = inject(Dialogs);
   readonly report = signal<import('./api/models').Report | null>(null);
   readonly byTechnician = computed(() => {
     const report = this.report();
@@ -290,14 +292,14 @@ export class Home {
       await this.load();
     }
   }
-  switchTo(id: string) {
+  async switchTo(id: string) {
     if (
       (this.dispatchDirty() ||
         this.teamDirty() ||
         this.deskDirty() ||
         this.editing() ||
         this.forms.some((f) => f.dirty)) &&
-      !confirm('Discard unsaved company and invitation details?')
+      !(await this.dialogs.open('Discard unsaved company and invitation details?'))
     )
       return;
     this.run(() => this.select(id));

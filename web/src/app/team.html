@@ -84,9 +84,8 @@
               /></label>
               @if (v.status === 'On site') {
                 <label
-                  >Completed at (leave empty for now)<input
-                    type="datetime-local"
-                    formControlName="finishedAt" /></label
+                  >Completed at (leave empty for now)<sg-picker
+                    ><input type="datetime-local" formControlName="finishedAt" /></sg-picker></label
                 ><label
                   >Work summary<textarea formControlName="summary" maxlength="4000"></textarea>
                 </label>
@@ -104,10 +103,9 @@
                   maxlength="1000"
               /></label>
               <label
-                >Review time for follow-up or no access<input
-                  type="datetime-local"
-                  formControlName="review"
-              /></label>
+                >Review time for follow-up or no access<sg-picker
+                  ><input type="datetime-local" formControlName="review" /></sg-picker
+              ></label>
               @if (v.status === 'On site') {
                 <button type="button" (click)="advance(v, 'Completed')">Complete visit</button>
                 <button type="button" (click)="advance(v, 'Follow-up needed')">
@@ -141,8 +139,9 @@
                 <article [formGroupName]="i">
                   <label>Skill name<input formControlName="name" /></label>
                   <label
-                    >Valid through (optional)<input type="date" formControlName="through"
-                  /></label>
+                    >Valid through (optional)<sg-picker
+                      ><input type="date" formControlName="through" /></sg-picker
+                  ></label>
                   <button
                     type="button"
                     class="secondary"
@@ -166,8 +165,12 @@
                       }
                     </select></label
                   >
-                  <label>Start<input type="time" formControlName="start" /></label
-                  ><label>End<input type="time" formControlName="end" /></label>
+                  <label
+                    >Start<sg-picker
+                      ><input type="time" formControlName="start" /></sg-picker></label
+                  ><label
+                    >End<sg-picker><input type="time" formControlName="end" /></sg-picker
+                  ></label>
                   <label
                     >Breaks<input placeholder="12:00-13:00, 15:00-15:15" formControlName="rests"
                   /></label>
@@ -195,8 +198,14 @@
               <p>{{ time(l.start) }} – {{ time(l.end) }}</p>
             }
             <form [formGroup]="leave" (ngSubmit)="approve()" (input)="changed.emit(true)">
-              <label>Leave starts<input type="datetime-local" formControlName="start" /></label>
-              <label>Leave ends<input type="datetime-local" formControlName="end" /></label>
+              <label
+                >Leave starts<sg-picker
+                  ><input type="datetime-local" formControlName="start" /></sg-picker
+              ></label>
+              <label
+                >Leave ends<sg-picker
+                  ><input type="datetime-local" formControlName="end" /></sg-picker
+              ></label>
               <button [disabled]="leave.invalid || profile.dirty">Approve leave</button>
             </form>
           }
@@ -208,8 +217,11 @@
           <label>Required skill<input formControlName="skill" /></label
           ><label>Service area<input formControlName="area" /></label>
           <label>Visit minutes<input type="number" formControlName="duration" /></label>
-          <label>From date<input type="date" formControlName="from" /></label
-          ><label>Through date<input type="date" formControlName="through" /></label>
+          <label
+            >From date<sg-picker><input type="date" formControlName="from" /></sg-picker></label
+          ><label
+            >Through date<sg-picker><input type="date" formControlName="through" /></sg-picker
+          ></label>
           <button [disabled]="query.invalid">Find windows</button>
         </form>
         @if (matches(); as result) {
@@ -260,11 +272,13 @@
           <h3>Correct {{ name(row.employee) }}</h3>
           <form [formGroup]="correction" (ngSubmit)="submit()" (input)="changed.emit(true)">
             <label
-              >Actual arrival<input type="datetime-local" step="1" formControlName="arrived"
-            /></label>
+              >Actual arrival<sg-picker
+                ><input type="datetime-local" step="1" formControlName="arrived" /></sg-picker
+            ></label>
             <label
-              >Actual departure<input type="datetime-local" step="1" formControlName="left"
-            /></label>
+              >Actual departure<sg-picker
+                ><input type="datetime-local" step="1" formControlName="left" /></sg-picker
+            ></label>
             <label>Correction reason<input formControlName="reason" /></label>
             <button [disabled]="correction.invalid">Save correction</button>
           </form>

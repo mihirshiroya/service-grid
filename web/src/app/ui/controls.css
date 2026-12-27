@@ -1,0 +1,347 @@
+/* shadcn/ui New York slots, adapted for Angular and the ServiceGrid palette. */
+:root {
+  --input: #82867c;
+  --ring: #536628;
+  --destructive: #a6261d;
+  --popover: #fff;
+  --field-radius: 11px;
+  --shadow-xs: 0 1px 2px #141b0c0d;
+}
+:is(input, textarea, select)[data-slot] {
+  border-color: var(--input);
+  border-radius: var(--field-radius);
+  box-shadow: var(--shadow-xs);
+  font-weight: 480;
+  line-height: 1.4;
+  transition:
+    border-color 0.14s,
+    box-shadow 0.14s;
+}
+[data-slot]::placeholder {
+  color: #64685e;
+}
+:is(input, textarea, select)[data-slot]:hover:enabled {
+  border-color: var(--ink);
+}
+:is(input, textarea, select)[data-slot]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+  border-color: var(--ring);
+  box-shadow: 0 0 0 5px var(--wash);
+}
+:is(input, textarea, select)[data-slot]:is([aria-invalid='true'], .ng-invalid.ng-touched) {
+  border-color: var(--destructive);
+  box-shadow: 0 0 0 3px #a6261d19;
+}
+:is(input, textarea, select)[data-slot]:disabled {
+  background: var(--canvas);
+  cursor: not-allowed;
+  color: var(--muted);
+}
+[data-slot]::selection {
+  background: var(--lime);
+  color: var(--ink);
+}
+input[data-slot][type='checkbox'] {
+  appearance: none;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 6px;
+  padding: 0;
+  width: 21px;
+  height: 21px;
+  cursor: pointer;
+}
+input[data-slot][type='checkbox']:checked {
+  background: var(--lime) url('/icons/check.svg') center/16px no-repeat;
+  border-color: var(--ink);
+}
+input[data-slot][type='file'] {
+  font-size: 14px;
+  padding: 6px;
+}
+input[data-slot][type='file']::file-selector-button {
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  background: var(--canvas);
+  font: inherit;
+  font-weight: 650;
+  padding: 7px 11px;
+  margin-right: 10px;
+}
+input[data-slot][type='file']::file-selector-button:hover {
+  background: var(--wash);
+}
+input[data-slot][type='color'] {
+  cursor: pointer;
+}
+input[data-slot][type='color']::-webkit-color-swatch {
+  border-radius: 6px;
+  border: none;
+}
+select[data-slot] {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 36px;
+  background: white url('/icons/chevron-down.svg') right 11px center/17px no-repeat;
+}
+@supports (appearance: base-select) {
+  select[data-slot],
+  select[data-slot]::picker(select) {
+    appearance: base-select;
+  }
+  select[data-slot]::picker-icon {
+    display: none;
+  }
+  select[data-slot]::picker(select) {
+    background: var(--popover);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 5px;
+    margin-block: 4px;
+    box-shadow: 0 8px 30px #13161120;
+    max-height: min(42svh, 340px);
+    font: inherit;
+  }
+  select[data-slot] option {
+    padding: 9px 11px;
+    border-radius: 9px;
+    gap: 8px;
+    min-height: 38px;
+    white-space: normal;
+  }
+  select[data-slot] option:checked {
+    background: var(--wash);
+  }
+  select[data-slot] option:is(:hover, :focus-visible) {
+    background: var(--canvas);
+    outline: 1px solid var(--ring);
+    outline-offset: -1px;
+  }
+}
+sg-picker {
+  display: block;
+  position: relative;
+  max-width: 100%;
+}
+sg-picker input[data-slot] {
+  padding-right: 44px;
+  min-height: 46px;
+  font-variant-numeric: tabular-nums;
+}
+sg-picker input::-webkit-calendar-picker-indicator {
+  display: none;
+}
+sg-picker [data-slot='picker-trigger'],
+dialog button.icon-btn {
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  width: 36px;
+  padding: 0;
+  background: var(--canvas);
+  border-radius: 9px;
+  margin: 0;
+}
+sg-picker [data-slot='picker-trigger'] {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+sg-picker img,
+.icon-btn img {
+  width: 18px;
+  height: 18px;
+}
+body:has(dialog:modal) {
+  overflow: hidden;
+}
+dialog[data-slot] {
+  background: var(--popover);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 24px;
+  box-shadow: 0 20px 80px #10130a30;
+  max-height: calc(100dvh - 28px);
+  max-width: calc(100vw - 24px);
+  width: 420px;
+  overscroll-behavior: contain;
+}
+dialog[data-slot]::backdrop {
+  background: #0a0e0680;
+  backdrop-filter: blur(4px);
+}
+dialog[data-slot='sheet-content'] {
+  width: 510px;
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  padding: 0;
+  margin: 0 0 0 auto;
+  border-radius: 24px 0 0 24px;
+}
+dialog aside > .line {
+  position: sticky;
+  top: -24px;
+  background: var(--paper);
+  padding-block: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  z-index: 1;
+}
+.dialog-heading,
+dialog footer,
+.clock,
+.month-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dialog-heading {
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.dialog-heading h2 {
+  font-size: 23px;
+}
+.dialog-heading button {
+  flex: none;
+}
+dialog footer {
+  margin-top: 20px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+dialog footer button {
+  padding-inline: 15px;
+}
+dialog button.destructive {
+  background: var(--destructive);
+  color: white;
+}
+dialog button.destructive:enabled:hover {
+  background: #811d16;
+  color: white;
+}
+dialog button.quiet {
+  background: transparent;
+  margin-right: auto;
+  color: var(--ink);
+  padding-inline: 6px;
+}
+.month-nav {
+  justify-content: space-between;
+  gap: 6px;
+}
+.month-nav button {
+  flex: none;
+}
+.month-nav select,
+.month-nav input,
+.clock select {
+  min-height: 38px;
+  padding-block: 6px;
+  padding-left: 9px;
+  font-size: 14px;
+}
+.month-nav select {
+  flex: 1;
+}
+.month-nav input {
+  width: 81px;
+  margin: 0;
+  padding-right: 5px;
+}
+.days {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  text-align: center;
+}
+.days span {
+  font-size: 13px;
+  color: var(--muted);
+  padding-block: 6px;
+}
+.days button[data-day] {
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+  padding: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  width: 100%;
+  border-radius: 11px;
+  font-weight: 520;
+}
+.days button.outside {
+  color: #666960;
+  font-weight: 400;
+}
+.days button[aria-current] {
+  border-color: var(--ring);
+}
+.days button[data-day][aria-pressed='true'] {
+  background: var(--lime);
+  color: var(--ink);
+  font-weight: 760;
+}
+.days button[data-day]:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.clock {
+  margin-top: 16px;
+  gap: 5px;
+}
+.clock strong {
+  margin-right: auto;
+  font-size: 14px;
+}
+.clock select {
+  padding-right: 26px;
+  background-position: right 5px center;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 460px) {
+  dialog[data-slot='dialog-content'] {
+    padding: 16px;
+  }
+  dialog footer button {
+    padding-inline: 10px;
+    font-size: 14px;
+  }
+  .days {
+    gap: 1px;
+  }
+  .clock {
+    flex-wrap: wrap;
+  }
+  .month-nav {
+    gap: 3px;
+  }
+  .month-nav input {
+    width: 65px;
+  }
+}
+@media (forced-colors: active) {
+  input[data-slot][type='checkbox'],
+  select[data-slot] {
+    appearance: auto;
+  }
+}
+.dialog-heading .warning-icon {
+  background: #fff0ea;
+  padding: 9px;
+  border-radius: 50%;
+  width: 40px;
+  flex: none;
+}
+.dialog-heading h2 {
+  flex: 1;
+}

@@ -8,8 +8,12 @@
           Use the site selected in ticket intake. New jobs are unassigned with a 60-minute estimate.
         </p>
         <label>Plan description<input #description /></label>
-        <label>First date<input type="date" #start /></label>
-        <label>Last date<input type="date" #end /></label>
+        <label
+          >First date<sg-picker><input type="date" #start /></sg-picker
+        ></label>
+        <label
+          >Last date<sg-picker><input type="date" #end /></sg-picker
+        ></label>
         <label>Interval in months<input type="number" value="1" #months /></label>
         <label>Lead days<input type="number" value="0" #lead /></label>
         <button
@@ -165,8 +169,9 @@
               >
               @if (stockForm.value.kind === 'Reserve') {
                 <label
-                  >Review by (UTC)<input required type="datetime-local" formControlName="reviewAt"
-                /></label>
+                  >Review by (UTC)<sg-picker
+                    ><input required type="datetime-local" formControlName="reviewAt" /></sg-picker
+                ></label>
               }
             }
             @if (stockForm.value.kind === 'Transfer') {
@@ -323,7 +328,9 @@
       <h2 id="queue">Work queue</h2>
       <details id="metrics">
         <summary><img alt="" src="/icons/chart-no-axes-combined.svg" />Pilot metrics</summary>
-        <label>Week ending (defaults to today)<input type="date" #through /></label>
+        <label
+          >Week ending (defaults to today)<sg-picker><input type="date" #through /></sg-picker
+        ></label>
         <button (click)="measure(through.value)">Review week</button>
         @if (metrics(); as m) {
           <p>{{ m.from }} – {{ m.through }} · {{ m.timezone }}</p>
@@ -360,77 +367,89 @@
     }
   </section>
   @if (detail(); as t) {
-    <aside aria-label="Ticket details">
-      <div class="line">
-        <h2>{{ t.reference }}</h2>
-        <button class="secondary" (click)="detail.set(null)">Close</button>
-      </div>
-      <b>{{ t.state }} · {{ t.priority }}</b>
-      <h3>{{ t.issue }}</h3>
-      @if (t.state === 'Closed') {
-        <button (click)="linked(t)">Log repeat issue</button>
-      }
-      @if (t.repeatOf) {
-        <button (click)="inspect(t.repeatOf)">Original ticket</button>
-      }
-      @if (t.proposed) {
-        <p>Work complete · resolution awaiting review</p>
-      }
-      <p>{{ t.address }}</p>
-      <p>
-        {{ t.owner ? 'Assigned' : 'Unassigned' }} ·
-        {{ t.responded ? 'Resolution' : 'Response' }} due {{ deadline(t) }}
-      </p>
-      <form [formGroup]="note" (ngSubmit)="submit()">
-        <label
-          >Action<select formControlName="action">
-            @for (action of t.actions; track action) {
-              <option>{{ action }}</option>
-            }
-            <option value="Private">Private note</option>
-            <option value="Reply">Record sent reply</option>
-            <option value="Connected">Connected call</option>
-            <option value="Missed">Missed call</option>
-          </select></label
-        >
-        <label
-          >{{
-            note.controls.action.value === 'Triage'
-              ? 'Required skills'
-              : 'Notes, reason or message'
-          }}<input formControlName="text"
-        /></label>
-        <button [disabled]="note.invalid">Save action</button>
-      </form>
-      <h3>Recent activity</h3>
-      @if (deliveries().length) {
-        <h3>Customer notifications</h3>
-        @for (d of deliveries(); track d.id) {
-          <p>
-            {{ d.action }} · {{ d.channel }} · {{ d.recipient || 'No email' }} · {{ d.status }}
-            @if (d.status === 'Failed' || d.status === 'Follow up') {
-              <button class="secondary" (click)="retryDelivery(d)">Retry email</button>
-            }
-          </p>
+    <dialog
+      sgModal
+      data-slot="sheet-content"
+      aria-label="Ticket details"
+      (cancel)="$event.preventDefault(); closeTicket()"
+    >
+      <aside aria-label="Ticket details">
+        @if (error()) {
+          <p role="alert">{{ error() }}</p>
         }
-      }
-      <label
-        >Ticket photo · JPEG or PNG, up to 3 MiB<input
-          #photoFile
-          type="file"
-          accept="image/jpeg,image/png" /></label
-      ><button (click)="attach(photoFile)">Attach photo</button>
-      @for (photo of evidence(); track photo) {
-        <button class="secondary" (click)="download(photo)">Download photo {{ $index + 1 }}</button>
-      }
-      @for (entry of history(); track entry.id) {
-        <article>
-          <b>{{ entry.kind }}</b> {{ entry.body }}
-        </article>
-      }
-      @if (more()) {
-        <button (click)="older()">Earlier activity</button>
-      }
-    </aside>
+        <div class="line">
+          <h2>{{ t.reference }}</h2>
+          <button class="secondary" (click)="closeTicket()">Close</button>
+        </div>
+        <b>{{ t.state }} · {{ t.priority }}</b>
+        <h3>{{ t.issue }}</h3>
+        @if (t.state === 'Closed') {
+          <button (click)="linked(t)">Log repeat issue</button>
+        }
+        @if (t.repeatOf) {
+          <button (click)="inspect(t.repeatOf)">Original ticket</button>
+        }
+        @if (t.proposed) {
+          <p>Work complete · resolution awaiting review</p>
+        }
+        <p>{{ t.address }}</p>
+        <p>
+          {{ t.owner ? 'Assigned' : 'Unassigned' }} ·
+          {{ t.responded ? 'Resolution' : 'Response' }} due {{ deadline(t) }}
+        </p>
+        <form [formGroup]="note" (ngSubmit)="submit()">
+          <label
+            >Action<select formControlName="action">
+              @for (action of t.actions; track action) {
+                <option>{{ action }}</option>
+              }
+              <option value="Private">Private note</option>
+              <option value="Reply">Record sent reply</option>
+              <option value="Connected">Connected call</option>
+              <option value="Missed">Missed call</option>
+            </select></label
+          >
+          <label
+            >{{
+              note.controls.action.value === 'Triage'
+                ? 'Required skills'
+                : 'Notes, reason or message'
+            }}<input formControlName="text"
+          /></label>
+          <button [disabled]="note.invalid">Save action</button>
+        </form>
+        <h3>Recent activity</h3>
+        @if (deliveries().length) {
+          <h3>Customer notifications</h3>
+          @for (d of deliveries(); track d.id) {
+            <p>
+              {{ d.action }} · {{ d.channel }} · {{ d.recipient || 'No email' }} · {{ d.status }}
+              @if (d.status === 'Failed' || d.status === 'Follow up') {
+                <button class="secondary" (click)="retryDelivery(d)">Retry email</button>
+              }
+            </p>
+          }
+        }
+        <label
+          >Ticket photo · JPEG or PNG, up to 3 MiB<input
+            #photoFile
+            type="file"
+            accept="image/jpeg,image/png" /></label
+        ><button (click)="attach(photoFile)">Attach photo</button>
+        @for (photo of evidence(); track photo) {
+          <button class="secondary" (click)="download(photo)">
+            Download photo {{ $index + 1 }}
+          </button>
+        }
+        @for (entry of history(); track entry.id) {
+          <article>
+            <b>{{ entry.kind }}</b> {{ entry.body }}
+          </article>
+        }
+        @if (more()) {
+          <button (click)="older()">Earlier activity</button>
+        }
+      </aside>
+    </dialog>
   }
 </fieldset>

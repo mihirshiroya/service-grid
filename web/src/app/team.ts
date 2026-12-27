@@ -1,3 +1,4 @@
+import { Control, Picker } from './ui/controls';
 import { Allocation } from './api/models';
 import { readPhoto } from './photo';
 import { Inbox } from './inbox';
@@ -48,7 +49,7 @@ export function instant(value: string, zone: string) {
 
 @Component({
   selector: 'app-team',
-  imports: [ReactiveFormsModule, Inbox],
+  imports: [Control, Picker, ReactiveFormsModule, Inbox],
   templateUrl: './team.html',
   styleUrl: './team.css',
 })
