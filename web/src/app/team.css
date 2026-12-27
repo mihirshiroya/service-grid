@@ -56,3 +56,38 @@ article label {
   font-size: 23px;
   letter-spacing: -0.04em;
 }
+.checks {
+  background: var(--paper);
+  border-radius: 16px;
+  padding: 16px;
+  font-size: 14px;
+}
+.outcome {
+  display: flex;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.outcome span {
+  font-weight: 650;
+}
+.outcome ul {
+  flex: 2 1 230px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+}
+.outcome mark {
+  padding: 3px 10px;
+  background: var(--lime);
+  color: var(--ink);
+  border-radius: 12px;
+}
+@media (max-width: 560px) {
+  .visit form > label {
+    flex-basis: 100%;
+  }
+}

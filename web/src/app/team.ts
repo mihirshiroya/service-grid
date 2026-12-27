@@ -47,6 +47,58 @@ export function instant(value: string, zone: string) {
   throw new Error('Check the local date and time.');
 }
 
+type CompletionDraft = {
+  summary: string;
+  minutes: number | null;
+  parts: string;
+  signed: boolean;
+  reason: string;
+  review: string;
+  finishedAt: string;
+};
+
+export function closeoutChecks(
+  data: CompletionDraft,
+  status: string,
+  zone: string,
+  now = Date.now(),
+) {
+  const waiting = status === 'No access' || status === 'Follow-up needed';
+  const items: string[] = [];
+  if (status !== 'No access' && !data.summary.trim()) items.push('Describe the work performed.');
+  if (data.minutes == null || !Number.isInteger(data.minutes) || data.minutes < 0)
+    items.push('Enter whole labour minutes, zero or more.');
+  if ((waiting || !data.signed) && !data.reason.trim())
+    items.push(
+      waiting
+        ? 'Enter the reason for the return visit.'
+        : 'Confirm a signature or explain why it is missing.',
+    );
+  if (waiting) {
+    try {
+      if (!data.review || Date.parse(instant(data.review, zone)) <= now)
+        items.push('Set a future review time.');
+    } catch {
+      items.push('Enter a valid local review time.');
+    }
+  } else if (data.finishedAt) {
+    try {
+      if (Date.parse(instant(data.finishedAt, zone)) > now)
+        items.push('Completion cannot be in the future.');
+    } catch {
+      items.push('Enter a valid local completion time.');
+    }
+  }
+  return items;
+}
+
+export function withParts(summary: string, parts: string) {
+  const line = 'Parts · ' + parts.trim();
+  if (!summary.trim() || !parts.trim() || summary.split('\n').includes(line)) return null;
+  const draft = summary.trimEnd() + '\n' + line;
+  return draft.length <= 4000 ? draft : null;
+}
+
 @Component({
   selector: 'app-team',
   imports: [Control, Picker, ReactiveFormsModule, Inbox],
@@ -83,6 +135,19 @@ export class Team implements OnInit {
     reason: '',
     review: '',
   });
+  checklist(status: string) {
+    return closeoutChecks(this.work.getRawValue(), status, this.zone());
+  }
+  get partsDraft() {
+    return withParts(this.work.controls.summary.value, this.work.controls.parts.value);
+  }
+  addParts() {
+    const draft = this.partsDraft;
+    if (!draft) return;
+    this.work.controls.summary.setValue(draft);
+    this.work.controls.summary.markAsDirty();
+    this.changed.emit(true);
+  }
   begin(v: FieldVisit) {
     this.work.reset();
     this.working.set(v);
@@ -100,17 +165,12 @@ export class Team implements OnInit {
       const data = this.work.getRawValue();
       const finishing = this.working() !== null;
       const waiting = status === 'Follow-up needed' || status === 'No access';
-      if (
-        finishing &&
-        ((status !== 'No access' && !data.summary.trim()) ||
-          ((waiting || !data.signed) && !data.reason.trim()) ||
-          (waiting && !data.review) ||
-          data.minutes == null ||
-          data.minutes < 0 ||
-          !Number.isInteger(data.minutes))
-      ) {
-        this.message.set('Check the summary, whole labour minutes, reason and review date.');
-        return;
+      if (finishing) {
+        const missing = this.checklist(status);
+        if (missing.length) {
+          this.message.set(missing.join(' '));
+          return;
+        }
       }
       const body: Work = {
         photos: await Promise.all(this.photos.map((p) => readPhoto(p))),

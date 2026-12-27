@@ -313,8 +313,8 @@
             </button>
           } @else if (examples.hasValue()) {
             <p aria-live="polite">
-              {{ similar().length }} similar issues · {{ examples.value().length }} recent site
-              tickets checked locally
+              Similar issues · {{ similar().length }} · Recent site tickets checked locally ·
+              {{ examples.value().length }}
             </p>
             @for (match of similar(); track match.row.id) {
               @let source = match.row;

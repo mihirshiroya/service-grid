@@ -33,8 +33,8 @@ Run `python scripts/progress.py` to refresh.
 - [x] F02 Suggest category, skill requirements and estimated minutes with source evidence and review before saving.
 - [x] F03 Generate a local extractive handover from ticket history with source positions.
 - [x] F03 Show the current response or resolution deadline and next review in the handover.
-- [ ] F04 Provide live visit closeout checks and actionable feedback for missing information.
-- [ ] F04 Reuse recorded parts in a technician-reviewed work summary without changing stock.
+- [x] F04 Provide live visit closeout checks and actionable feedback for missing information.
+- [x] F04 Reuse recorded parts in a technician-reviewed work summary without changing stock.
 
 
 ## Release hold and remaining evidence
@@ -143,3 +143,4 @@ The local implementation exception in [DECISIONS.md](docs/DECISIONS.md) covers s
 - 2026-12-27 F01 · Angular production build, formatting, five unit tests and Release smoke with axe passed. Playwright checked multiple terms, owner, priority and reset.
 - 2026-12-27 F02 · Release API build, tenant and role isolation test, generated client, Angular build, eight tests, formatting, Playwright and axe passed. Local nearest-neighbor suggestions are advisory.
 - 2026-12-27 F03 · Angular build, eleven unit tests, formatting and Release browser smoke passed. Private notes excluded and activity focus verified.
+- 2026-12-27 F04 · Release build, 14 backend and 13 Angular unit tests, 44 integration tests on rerun, 17 accessibility scans and worker replay passed. Initial list p95 miss recorded in release evidence.

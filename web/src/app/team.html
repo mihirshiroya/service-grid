@@ -95,6 +95,11 @@
                 <label
                   >Parts and quantities<input formControlName="parts" maxlength="2000"
                 /></label>
+                @if (partsDraft) {
+                  <button type="button" class="secondary" (click)="addParts()">
+                    Append parts to summary
+                  </button>
+                }
                 <label><input type="checkbox" formControlName="signed" /> Customer signed</label>
               }
               <label
@@ -106,6 +111,29 @@
                 >Review time for follow-up or no access<sg-picker
                   ><input type="datetime-local" formControlName="review" /></sg-picker
               ></label>
+              <div class="checks" aria-live="polite">
+                <b>Before submitting · {{ zone() }}</b>
+                @for (
+                  outcome of v.status === 'On site'
+                    ? ['Completed', 'Follow-up needed', 'No access']
+                    : ['No access'];
+                  track outcome
+                ) {
+                  @let missing = checklist(outcome);
+                  <div class="outcome">
+                    <span>{{ outcome }}</span>
+                    @if (!missing.length) {
+                      <mark>Fields ready</mark>
+                    } @else {
+                      <ul>
+                        @for (item of missing; track item) {
+                          <li>{{ item }}</li>
+                        }
+                      </ul>
+                    }
+                  </div>
+                }
+              </div>
               @if (v.status === 'On site') {
                 <button type="button" (click)="advance(v, 'Completed')">Complete visit</button>
                 <button type="button" (click)="advance(v, 'Follow-up needed')">

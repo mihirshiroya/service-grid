@@ -58,3 +58,7 @@ Before accessibility sign-off, manually traverse each workflow in both direction
 Staging-mode in-memory HTTP tests reject cleartext even with a spoofed forwarded protocol, verify HSTS on a non-local host, and check cache, referrer and content-type headers on a denied workspace request. Startup tests reject permissive PostgreSQL modes and sensitive error or parameter settings. These tests exercise configuration only. Actual certificate chains, gateway routing, deployed log sinks and encryption at rest still require D16 and staging verification.
 
 The email drill verifies polling of the original operation after a lost submission, staff follow-up after a channel change and suppression after the service window. Malformed poll bodies remain pending. This does not verify WhatsApp callbacks, sender registration or real delivery.
+
+## Field service enhancements
+
+The Release build passed 14 .NET and 13 Angular unit tests. The first 100-user run measured list p95 546.8 ms against 500 ms, booking 916.7 ms and alerts 1414.3 ms. An isolated rerun of the same Release binaries passed 44 integration tests including site history, company isolation, role denial and the unchanged performance limits. The rerun measured 411.7 ms list, 792.7 ms booking and 1355.0 ms alerts. Both recovery drills passed. The variation leaves a capacity risk to check on dedicated staging hardware. No pilot throughput or staff time savings have been measured.
