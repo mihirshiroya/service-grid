@@ -487,9 +487,31 @@
         }
         <p>{{ t.address }}</p>
         <p>
-          {{ t.owner ? 'Assigned' : 'Unassigned' }} ·
-          {{ t.responded ? 'Resolution' : 'Response' }} due {{ deadline(t) }}
+          {{ t.owner ? 'Assigned' : 'Unassigned' }}
         </p>
+        <details class="assist" open>
+          <summary>Internal handover</summary>
+          @if (!['Closed', 'Canceled', 'Resolved'].includes(t.state)) {
+            <b>{{ t.responded ? 'Resolution' : 'Response' }} due {{ deadline(t) }}</b>
+            @if (t.reviewAt) {
+              <p>Next review · {{ displayTime(t, t.reviewAt) }}</p>
+            }
+          } @else {
+            <b>{{ t.state }} · No active deadline</b>
+          }
+          @for (item of brief(); track item.entry.id) {
+            <p>{{ item.excerpt }}</p>
+            <button type="button" class="secondary" (click)="revealEntry(item.entry.id)">
+              {{ item.entry.kind }} · Activity #{{ item.entry.position }}
+            </button>
+          } @empty {
+            <p>No contact or outcome excerpts available.</p>
+          }
+          <small
+            >Latest eligible update and up to two related excerpts from the last 30 events. Private
+            notes excluded.</small
+          >
+        </details>
         <form [formGroup]="note" (ngSubmit)="submit()">
           <label
             >Action<select formControlName="action">
@@ -535,8 +557,8 @@
           </button>
         }
         @for (entry of history(); track entry.id) {
-          <article>
-            <b>{{ entry.kind }}</b> {{ entry.body }}
+          <article tabindex="-1" [id]="'activity-' + entry.id">
+            <b>#{{ entry.position }} · {{ entry.kind }}</b> {{ entry.body }}
           </article>
         }
         @if (more()) {

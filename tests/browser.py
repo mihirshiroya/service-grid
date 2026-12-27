@@ -39,7 +39,7 @@ with sync_playwright() as playwright:
     punches = []
     technicians = [{"employee":"tech-id","version":0,"schedule":None,"leave":[]}]
     tickets = []
-    entries = []
+    entries = [dict(id="call",kind="Connected",body="Customer confirmed AC leak",ticketId="1",tenantId="a",position=2)]
     jobs = [dict(ticketId="job",reference="SG-0042",issue="Leak",skills="HVAC",
                  duration=60,ticketVersion=2,visit=None)]
     attempts = []
@@ -129,7 +129,7 @@ with sync_playwright() as playwright:
             data = route.request.post_data_json
             assert data["siteId"] == "s" and data["customerId"] == "c"
             assert data["category"]=="Repair" and data["skills"]=="HVAC" and data["duration"]==75
-            tickets.append(dict(data, id="1", reference="SG-00001", address="South Road", state="New",
+            tickets.append(dict(data, tenantId="a", id="1", reference="SG-00001", address="South Road", state="New",
                                 actions=["Triage","Cancel"], version=1, responseDue="2026-01-05T05:00:00Z",
                                 policy='{"calendar":{"Timezone":"Asia/Kolkata"}}'))
             route.fulfill(json={"id":"1"})
@@ -155,7 +155,7 @@ with sync_playwright() as playwright:
                 route.fulfill(json=entries)
             else:
                 data = route.request.post_data_json
-                entries.append({"id":"1","kind":data["action"],"body":data["text"]})
+                entries.insert(0,{"id":"1","tenantId":"a","ticketId":"1","position":3,"kind":data["action"],"body":data["text"]})
                 route.fulfill(json={"id":"1"})
         elif path == "settings":
             route.fulfill(json={"displayName":"Orchid","legalName":"Orchid Ltd","support":"help@example.invalid","accent":"#ffffff","timezone":"Asia/Kolkata","logo":None,"hours":{},"holidays":[],"version":1})
@@ -278,7 +278,13 @@ with sync_playwright() as playwright:
     expect(drawer).to_contain_text("Triaged")
     drawer.get_by_label("Notes, reason or message").fill("Internal only")
     drawer.get_by_role("button",name="Save action").click()
-    expect(drawer.locator("article")).to_contain_text("Internal only")
+    expect(drawer.locator("#activity-1")).to_contain_text("Internal only")
+    handover = drawer.locator("details.assist")
+    expect(handover).not_to_contain_text("Internal only")
+    expect(handover).to_contain_text("Customer confirmed AC leak")
+    expect(handover).to_contain_text("Response due")
+    handover.get_by_role("button",name="Connected · Activity #2").click()
+    expect(drawer.locator("#activity-call")).to_be_focused()
     drawer.get_by_role("button",name="Close").click()
     search = page.get_by_label("Search loaded tickets")
     search.fill("SOUTH leak")

@@ -31,8 +31,8 @@ Run `python scripts/progress.py` to refresh.
 - [x] F02 Retrieve recent service history scoped to the current company and site.
 - [x] F02 Rank similar issues locally and flag possible open duplicates.
 - [x] F02 Suggest category, skill requirements and estimated minutes with source evidence and review before saving.
-- [ ] F03 Generate a local extractive handover from ticket history with source positions.
-- [ ] F03 Show the current response or resolution deadline and next review in the handover.
+- [x] F03 Generate a local extractive handover from ticket history with source positions.
+- [x] F03 Show the current response or resolution deadline and next review in the handover.
 - [ ] F04 Provide live visit closeout checks and actionable feedback for missing information.
 - [ ] F04 Reuse recorded parts in a technician-reviewed work summary without changing stock.
 
@@ -142,3 +142,4 @@ The local implementation exception in [DECISIONS.md](docs/DECISIONS.md) covers s
 - 2026-12-27 F00 · Checked public sources and verified the progress table.
 - 2026-12-27 F01 · Angular production build, formatting, five unit tests and Release smoke with axe passed. Playwright checked multiple terms, owner, priority and reset.
 - 2026-12-27 F02 · Release API build, tenant and role isolation test, generated client, Angular build, eight tests, formatting, Playwright and axe passed. Local nearest-neighbor suggestions are advisory.
+- 2026-12-27 F03 · Angular build, eleven unit tests, formatting and Release browser smoke passed. Private notes excluded and activity focus verified.

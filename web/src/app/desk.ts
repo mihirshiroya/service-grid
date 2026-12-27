@@ -1,3 +1,4 @@
+import { handover } from './handover';
 import { httpResource } from '@angular/common/http';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { SiteExample } from './api/models';
@@ -153,13 +154,16 @@ export class Desk implements OnInit {
     });
   }
   deadline(t: Ticket) {
+    return this.displayTime(t, t.responded ? t.resolutionDue : t.responseDue);
+  }
+  displayTime(t: Ticket, instant: string) {
     const zone = JSON.parse(t.policy).calendar.Timezone;
     return (
       new Intl.DateTimeFormat('en-IN', {
         timeZone: zone,
         dateStyle: 'medium',
         timeStyle: 'short',
-      }).format(new Date(t.responded ? t.resolutionDue : t.responseDue)) +
+      }).format(new Date(instant)) +
       ' · ' +
       zone
     );
@@ -265,6 +269,15 @@ export class Desk implements OnInit {
   }
   readonly tickets = signal<Ticket[]>([]);
   readonly detail = signal<Ticket | null>(null);
+  readonly brief = computed(() => {
+    const ticket = this.detail();
+    return ticket ? handover(ticket, this.history()) : [];
+  });
+  revealEntry(id: string) {
+    const target = document.getElementById('activity-' + id);
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'center' });
+  }
   readonly history = signal<Entry[]>([]);
   readonly deliveries = signal<Delivery[]>([]);
   retryDelivery(item: Delivery) {
