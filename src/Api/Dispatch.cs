@@ -101,6 +101,7 @@ public static partial class Desk
 
     private static int Buffer(IConfiguration config) => Math.Clamp(config.GetValue<int>("Scheduling:BufferMinutes"), 0, 240);
 
+    private record AssignmentProfile(string? Schedule, string Calendar, string Absences);
     private static async Task<IResult> SaveVisit(Guid ticketId, Booking input, Visit? previous, DeskDb db, IConfiguration config, CancellationToken ct)
     {
         var ticket = await db.Tickets.SingleOrDefaultAsync(t => t.Id == ticketId, ct);
@@ -114,12 +115,15 @@ public static partial class Desk
             end - start != TimeSpan.FromMinutes(ticket.Duration) || string.IsNullOrWhiteSpace(input.Area) || input.Area.Length > 100)
             return Results.BadRequest();
 
-        await LockTechnician(db, input.TechnicianId, ct);
-        var directory = await Directory(db, ct);
-        var tech = directory.Staff.SingleOrDefault(t => t.Employee == input.TechnicianId);
-        if (tech is null) return Results.NotFound();
-        if (tech.Schedule is null) return Results.Problem(statusCode: 409, title: "Technician profile missing.");
-        var calendar = await db.Calendar(ct);
+        var profile = await db.Database.SqlQuery<AssignmentProfile>($"""
+            SELECT schedule AS "Schedule",calendar AS "Calendar",absences AS "Absences"
+            FROM booking_profile({input.TechnicianId},{start},{end})
+            """).SingleOrDefaultAsync(ct);
+        if (profile == null) return Results.NotFound();
+        if (profile.Schedule == null) return Results.Problem(statusCode: 409, title: "Technician profile missing.");
+        var roster = JsonSerializer.Deserialize<Roster>(profile.Schedule)!;
+        var leave = JsonSerializer.Deserialize<Window[]>(profile.Absences)!;
+        var calendar = JsonSerializer.Deserialize<Service.BusinessClock>(profile.Calendar)!;
         var zone = TimeZoneInfo.FindSystemTimeZoneById(calendar.Timezone);
         var from = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(start, zone).DateTime);
         var through = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(end, zone).DateTime);
@@ -127,18 +131,18 @@ public static partial class Desk
         if (skills.Length == 0) return Results.Problem(statusCode: 409, title: "Triage must specify skills.");
         foreach (var skill in skills)
         {
-            var capacity = Capacity.Find(tech.Employee, tech.Schedule, skill, input.Area, ticket.Duration, from, through,
-                zone, calendar.Holidays, tech.Leave);
+            var capacity = Capacity.Find(input.TechnicianId, roster, skill, input.Area, ticket.Duration, from, through,
+                zone, calendar.Holidays, leave);
             if (!capacity.Windows.Any(w => w.Start <= start && w.End >= end))
                 return Results.Problem(statusCode: 409, title: capacity.Reason ?? "Outside eligible hours.");
         }
-        var visit = new Visit(ticket.TenantId, previous?.Id ?? Guid.NewGuid(), ticket.Id, tech.Employee, start, end,
+        var visit = new Visit(ticket.TenantId, previous?.Id ?? Guid.NewGuid(), ticket.Id, input.TechnicianId, start, end,
             Buffer(config), input.Area.Trim(), ticket.Address, "Booked", (previous?.Version ?? 0) + 1, null, input.Parts ?? previous?.Parts ?? "", input.Instructions ?? previous?.Instructions ?? "");
         if (previous is null) db.Add(visit);
         else db.Entry(previous).CurrentValues.SetValues(visit);
         var updated = ticket with { State = "Scheduled", ReviewAt = null, Version = ticket.Version + 1 };
         db.Entry(ticket).CurrentValues.SetValues(updated);
-        Record(db, updated, previous is null ? "Booked" : "Rescheduled", $"{tech.Schedule.Name} · {start:O} – {end:O}");
+        Record(db, updated, previous is null ? "Booked" : "Rescheduled", $"{roster.Name} · {start:O} – {end:O}");
         return Confirm(new(visit, updated.Version), previous != null);
     }
 }

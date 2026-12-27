@@ -131,3 +131,18 @@ summary {
   cursor: pointer;
   font-weight: 600;
 }
+
+:where(button, a, input, select, textarea, summary):focus-visible {
+  outline: 3px solid #153e88;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px white;
+}
+input,
+select,
+textarea {
+  border-color: #617882;
+  max-width: 100%;
+}
+summary {
+  min-height: 32px;
+}

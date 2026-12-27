@@ -29,6 +29,5 @@ jobs:
           npm --prefix web audit --omit=dev
           dotnet package list --vulnerable --include-transitive --no-restore --format json > "$RUNNER_TEMP/nuget.json"
           python -c 'import json, os; data=json.load(open(os.environ["RUNNER_TEMP"]+"/nuget.json")); assert data["projects"] and not any(project.get("frameworks") for project in data["projects"])'
-      - name: Report build tool advisories
-        continue-on-error: true
+      - name: Audit development tooling
         run: npm --prefix web audit

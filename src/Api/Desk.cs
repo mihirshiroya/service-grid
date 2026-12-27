@@ -91,22 +91,14 @@ public static partial class Desk
         if (write && !await ctx.RequestServices.GetRequiredService<IAntiforgery>().IsRequestValidAsync(ctx))
             return Results.BadRequest();
 
+        using var queue = write ? await CompanyWrite.Enter(tenant, ct) : null;
         var db = ctx.RequestServices.GetRequiredService<DeskDb>();
         db.Tenant = tenant;
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
-            SELECT set_config('app.issuer',{ctx.User.FindFirstValue("iss")!},true),
-                   set_config('app.subject',{ctx.User.FindFirstValue("sub")!},true),
-                   set_config('app.tenant_id',{tenant.ToString()},true),
-                   set_config('app.lookup','off',true)
-            """, ct);
-        if (write)
-            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({tenant.ToString()},0))", ct);
-        db.Actor = finance ? await db.Database.SqlQueryRaw<Guid>("""SELECT id AS "Value" FROM memberships WHERE active AND role IN ('Administrator','Accountant')""").SingleOrDefaultAsync(ct) : personal
-            ? await db.Database.SqlQueryRaw<Guid>("""SELECT id AS "Value" FROM memberships WHERE active AND role='Technician'""").SingleOrDefaultAsync(ct)
-            : await db.Database.SqlQueryRaw<Guid>("""
-            SELECT id AS "Value" FROM memberships WHERE active AND role IN ('Administrator','Manager')
-            """).SingleOrDefaultAsync(ct);
+        var access = finance ? "finance" : personal ? "personal" : "desk";
+        db.Actor = await db.Database.SqlQuery<Guid>($"""
+            SELECT begin_desk({tenant},{ctx.User.FindFirstValue("iss")!},{ctx.User.FindFirstValue("sub")!},{write},{access}) AS "Value"
+            """).SingleAsync(ct);
         if (db.Actor == Guid.Empty) return Results.Forbid();
         if (ctx.GetEndpoint()!.Metadata.GetMetadata<BookingOperation>() is { } operation)
         {

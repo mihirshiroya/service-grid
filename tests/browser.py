@@ -76,7 +76,7 @@ with sync_playwright() as playwright:
                 punches[0]["punchedOut"]="2026-01-02T21:00:00Z"
             route.fulfill(json={"id":"p"})
         elif path == "technicians":
-            assert selected[0] == "a"
+            assert selected[0] in ("a","m")
             route.fulfill(json={"timezone":"Asia/Kolkata","staff":technicians})
         elif path == "technicians/tech-id":
             plan = route.request.post_data_json["schedule"]
@@ -84,7 +84,7 @@ with sync_playwright() as playwright:
             technicians[0].update(schedule=plan,version=1)
             route.fulfill(json={"id":"tech-id"})
         elif path.startswith("dispatch?"):
-            assert selected[0] == "a"
+            assert selected[0] in ("a","m")
             route.fulfill(json=dict(timezone="Asia/Kolkata",start="2030-01-01",
                 days=7 if "days=7" in path else 1,staff=[{"id":"t","name":"Dev"}],jobs=jobs))
         elif path in ("tickets/job/visits","visits/v"):
@@ -276,4 +276,26 @@ with sync_playwright() as playwright:
     page.get_by_label("Preview CSV").set_input_files(dict(name="pilot.csv",mimeType="text/csv",buffer=b"source,name"))
     expect(page.get_by_text("Row 3 · B · Contact exists")).to_be_visible()
     expect(page.get_by_text("Correct the flagged rows",exact=False)).to_be_visible()
+    companies.extend([dict(companyId="m",name="Cedar",role="Manager"),dict(companyId="f",name="Birch",role="Accountant")])
+    selected[0]="m"
+    page.reload()
+    expect(page.get_by_role("heading",name="Cedar")).to_be_visible()
+    expect(page.locator("app-dispatch")).to_be_visible()
+    expect(page.get_by_text("Invoices and payments")).to_have_count(0)
+    expect(page.get_by_label("Microsoft subject ID")).to_have_count(0)
+    reports=page.get_by_text("Company reports",exact=True)
+    reports.focus()
+    reports.press("Enter")
+    page.keyboard.press("Tab")
+    expect(page.locator("details").filter(has=page.get_by_text("Company reports",exact=True)).get_by_label("From date",exact=True)).to_be_focused()
+    assert page.locator("details").filter(has=page.get_by_text("Company reports",exact=True)).get_by_label("From date",exact=True).evaluate("el=>getComputedStyle(el).outlineStyle")!="none"
+    expect(page.locator('option[value="cash"]')).to_have_count(0)
+    page.get_by_role("button", name="Birch").click()
+    expect(page.get_by_role("heading",name="Birch")).to_be_visible()
+    expect(page.locator("app-dispatch")).to_have_count(0)
+    expect(page.locator("app-desk")).to_have_count(0)
+    expect(page.locator('option[value="completion"]')).to_have_count(0)
+    page.get_by_text("Invoices and payments").click()
+    page.get_by_text("Refresh billing").click()
+    expect(page.get_by_text("No jobs awaiting billing.")).to_be_visible()
     browser.close()

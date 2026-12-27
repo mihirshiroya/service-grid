@@ -18,7 +18,7 @@ Run `python scripts/progress.py` to refresh.
 | [ ] | [Step 11: GST invoicing, payments and refunds](docs/steps/11-finance.md) | 10/14 | IN PROGRESS |
 | [ ] | [Step 12: WhatsApp, SLA alerts and recurring work](docs/steps/12-messaging-and-automation.md) | 6/12 | IN PROGRESS |
 | [ ] | [Step 13: Dashboard and exports](docs/steps/13-reports.md) | 8/9 | IN PROGRESS |
-| [ ] | [Step 14: Security, performance and recovery](docs/steps/14-production-readiness.md) | 1/10 | IN PROGRESS |
+| [ ] | [Step 14: Security, performance and recovery](docs/steps/14-production-readiness.md) | 5/10 | IN PROGRESS |
 | [ ] | [Step 15: Rollout and support](docs/steps/15-rollout.md) | 5/8 | IN PROGRESS |
 <!-- status:end -->
 
@@ -97,3 +97,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-26 S11 · S11-T3,T8,V2,V3 build, unit, targeted PostgreSQL and browser checks passed. Verified concurrent issue and refund reservations, immutable bills, signed duplicate and out-of-order notices. Manual taxable amounts, no automatic settlement.
 - 2026-12-27 S12 · S12-T7 build, format, nine unit tests, three focused PostgreSQL cases and browser smoke passed. Confirmed disabled default, stable tie-break, duplicate assignment replay and interrupted delivery recovery. Provider and dispatcher review remain open.
 - 2026-12-27 S13 · S13-T2,V1 format, build, nine unit tests, PostgreSQL TwoVisits, Angular tests and browser smoke passed. Mixed canceled, overdue, reopened and refunded work verified across six metrics. Finance sign-off pending.
+- 2026-12-27 S14 · S14-T3,T6,T7,V1 Release build and 9 unit, 37 integration, 3 Angular tests passed. Browser, PITR, logical restore, incremental migration, format, full npm audit passed. Local list, booking and SignalR p95 292.1, 802.6 and 1329.5 ms. No production approval.

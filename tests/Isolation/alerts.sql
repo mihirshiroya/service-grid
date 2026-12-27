@@ -18,5 +18,9 @@ BEGIN
  UPDATE stock SET on_hand=on_hand+1 WHERE id=job;
  IF reconcile_stock()<>1 THEN RAISE EXCEPTION 'stock mismatch not detected'; END IF;
  IF NOT EXISTS(SELECT FROM operational_alarms() WHERE issue='inventory') THEN RAISE EXCEPTION 'frozen stock alarm missing'; END IF;
+ SELECT tenant_id INTO STRICT company FROM gateway_events LIMIT 1;
+ PERFORM set_config('app.tenant_id',company::text,true);
+ UPDATE gateway_events SET recorded=now()-interval '2 days' WHERE tenant_id=company;
+ IF NOT EXISTS(SELECT FROM operational_alarms() WHERE issue='settlement-mismatch') THEN RAISE EXCEPTION 'settlement alarm missing'; END IF;
 END $$;
 ROLLBACK;
