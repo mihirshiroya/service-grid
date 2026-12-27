@@ -21,6 +21,21 @@ Run `python scripts/progress.py` to refresh.
 | [ ] | [Step 14: Security, performance and recovery](docs/steps/14-production-readiness.md) | 5/10 | IN PROGRESS |
 | [ ] | [Step 15: Rollout and support](docs/steps/15-rollout.md) | 5/8 | IN PROGRESS |
 <!-- status:end -->
+## Field service enhancements
+
+[Research and rationale](docs/automation-research.md). These additions use existing permissions and do not authorize any live activation.
+
+- [x] F00 Compare three public implementations and identify repeated manual work.
+- [ ] F01 Search loaded tickets by reference, issue or address.
+- [ ] F01 Filter by priority and ownership with counts and one-click reset.
+- [ ] F02 Retrieve recent service history scoped to the current company and site.
+- [ ] F02 Rank similar issues locally and flag possible open duplicates.
+- [ ] F02 Suggest category, skill requirements and estimated minutes with source evidence and review before saving.
+- [ ] F03 Generate a local extractive handover from ticket history with source positions.
+- [ ] F03 Show the current response or resolution deadline and next review in the handover.
+- [ ] F04 Provide live visit closeout checks and actionable feedback for missing information.
+- [ ] F04 Reuse recorded parts in a technician-reviewed work summary without changing stock.
+
 
 ## Release hold and remaining evidence
 
@@ -124,3 +139,4 @@ The local implementation exception in [DECISIONS.md](docs/DECISIONS.md) covers s
 - 2026-12-27 S14-T4 · dotnet format and sh scripts/release-test.sh passed. Local p95 list 420.3 ms, booking 817.3 ms, alerts 1259.9 ms. Deployed TLS and storage encryption unverified.
 - 2026-12-27 UI redesign · Production Angular build, Prettier, three Angular tests, Release smoke with 14 axe scans and four role journeys passed. Reviewed 30 synthetic screens and sign-in widths from 320 to 1440 px. Manual accessibility sign-off remains open.
 - 2026-12-27 UI controls · Angular port of shadcn/ui field, calendar, dialog and sheet patterns. Prettier, production build, five unit tests and Release smoke with 16 axe scans passed. Checked the calendar at 320 px. Manual screen-reader and cross-browser checks remain open.
+- 2026-12-27 F00 · Checked public sources and verified the progress table.
