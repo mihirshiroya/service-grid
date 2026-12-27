@@ -46,7 +46,10 @@ public sealed class AzureMail(HttpClient http, string host, string sender, byte[
             };
             if (!response.IsSuccessStatusCode) return "Submitted";
             using var json = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(ct));
-            return json.RootElement.GetProperty("status").GetString() switch
+            if (json.RootElement.ValueKind != JsonValueKind.Object ||
+                !json.RootElement.TryGetProperty("status", out var status) || status.ValueKind != JsonValueKind.String)
+                return "Submitted";
+            return status.GetString() switch
             {
                 "Succeeded" => "Accepted",
                 "Failed" or "Canceled" => "Failed",

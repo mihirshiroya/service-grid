@@ -120,3 +120,4 @@ The local implementation exception in [DECISIONS.md](docs/DECISIONS.md) covers s
 - 2026-12-27 S14 · S14-T2 sh scripts/release-test.sh passed. Release smoke with SG_AXE_PATH passed all 14 scans. Manual review open.
 - 2026-12-27 S15 · S15-G1 python scripts/progress.py --check and local document links passed. Reviewed all 29 open items. Release held.
 - 2026-12-27 S11-T10 · python tests/reconcile.py passed 3 tests. Manual export comparison only. Provider retrieval and timeout checks pending.
+- 2026-12-27 S12-V3 · Release build, format, 14 unit tests and 38 isolation tests plus synthetic email outage and both recovery drills passed. Booking p95 first missed at 1021.4 ms and reran at 825.9 ms. WhatsApp awaits D17.
