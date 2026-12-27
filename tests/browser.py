@@ -35,6 +35,8 @@ with sync_playwright() as playwright:
             route.fulfill(json=[dict(id="test",reference="SG-0088",state="New",due="2027-01-01")])
         elif path == "automation":
             route.fulfill(json={"plans":[dict(id="p",description="Filter service",preview=["2027-02-28","2027-03-31"],paused=False)],"alerts":[dict(id="a",ticketId="SG-42",stage="Warning",target="Resolution")]})
+        elif path.startswith("reports/visits"):
+            route.fulfill(json={"metric":"visits","total":3,"zone":"Asia/Kolkata","from":"2026-01-01","through":"2026-01-07","cutoff":"2026-01-07T12:00:00Z","rows":[dict(id=str(n),technician=t,minutes=n,value=1,label="Completed") for t,n in [("abc",15),("abc",30),("def",50)]]})
         elif path.startswith("reports/cash"):
             assert route.request.headers["x-company-id"]=="a"
             if "csv=true" in path:
@@ -248,6 +250,9 @@ with sync_playwright() as playwright:
     expect(page.get_by_text("Dispatch needed · SG-0088")).to_be_visible()
     expect(page.get_by_text("Warning · Resolution",exact=False)).to_be_visible()
     page.get_by_text("Company reports").click()
+    page.get_by_role("combobox",name="Report",exact=True).select_option("visits")
+    page.get_by_text("Refresh report",exact=True).click()
+    expect(page.get_by_text("Technician abc · 2 completed · median minutes on site 22.50")).to_be_visible()
     page.get_by_role("combobox",name="Report",exact=True).select_option("cash")
     page.get_by_text("Refresh report",exact=True).click()
     expect(page.get_by_text("cash · 1062")).to_be_visible()

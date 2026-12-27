@@ -279,6 +279,7 @@ public partial class SessionsTest
         var linked = (await desk.PostAsJsonAsync(Jobs, repeat)).EnsureSuccessStatusCode();
         var newId = (await linked.Content.ReadFromJsonAsync<Receipt>())!.Id;
         Assert.Equal(resolved.Id, (await desk.GetFromJsonAsync<Ticket>(Jobs + newId))!.RepeatOf);
+        await VerifyReportCohort(desk, tenant, newId);
         var messages = (await tech.GetFromJsonAsync<Notice[]>("/api/v1/notifications"))!;
         await CheckStream(tech, tenant, messages[^2].Position, messages.Last().Position, async () =>
         {

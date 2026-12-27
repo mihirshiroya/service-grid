@@ -69,6 +69,16 @@
               @if (r.metric === 'visits') {
                 <p>Median minutes on site {{ r.medianMinutes ?? 'Unavailable' }}</p>
               }
+              @for (group of byTechnician(); track group.id) {
+                <p>
+                  Technician {{ group.id }} ·
+                  @if (r.metric === 'visits') {
+                    {{ group.count }} completed · median minutes on site {{ group.median }}
+                  } @else {
+                    {{ group.success }} of {{ group.count }} resolved on first visit
+                  }
+                </p>
+              }
               <button (click)="showReport(r.metric, r.from, r.through, r.cutoff)">
                 Download CSV
               </button>

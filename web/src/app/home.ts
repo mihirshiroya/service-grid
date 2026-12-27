@@ -4,7 +4,7 @@ import { Team } from './team';
 import { Desk } from './desk';
 import { Branding } from './branding';
 import { Profile } from './api/models';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -18,6 +18,27 @@ import { Employee, Workspace, Receipt, CreatedCompany } from './api/models';
 })
 export class Home {
   readonly report = signal<import('./api/models').Report | null>(null);
+  readonly byTechnician = computed(() => {
+    const report = this.report();
+    if (!report || !['first-visit', 'visits'].includes(report.metric)) return [];
+    const groups = new Map<string, { minutes: number[]; count: number; success: number }>();
+    for (const row of report.rows) {
+      if (!row.technician) continue;
+      const group = groups.get(row.technician) ?? { minutes: [] as number[], count: 0, success: 0 };
+      group.count++;
+      group.success += Number(row.value);
+      if (row.minutes != null) group.minutes.push(Number(row.minutes));
+      groups.set(row.technician, group);
+    }
+    return Array.from(groups, ([id, group]) => {
+      const sorted = group.minutes.sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      const median = sorted.length
+        ? ((sorted[mid] + sorted[Math.floor((sorted.length - 1) / 2)]) / 2).toFixed(2)
+        : 'Unavailable';
+      return { id, count: group.count, success: group.success, median };
+    });
+  });
   showReport(metric: string, from: string, through: string, cutoff?: string) {
     this.run(async () => {
       const headers = { 'X-Company-ID': this.active!.companyId };
