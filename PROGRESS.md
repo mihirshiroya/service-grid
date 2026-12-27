@@ -144,3 +144,4 @@ The local implementation exception in [DECISIONS.md](docs/DECISIONS.md) covers s
 - 2026-12-27 F02 · Release API build, tenant and role isolation test, generated client, Angular build, eight tests, formatting, Playwright and axe passed. Local nearest-neighbor suggestions are advisory.
 - 2026-12-27 F03 · Angular build, eleven unit tests, formatting and Release browser smoke passed. Private notes excluded and activity focus verified.
 - 2026-12-27 F04 · Release build, 14 backend and 13 Angular unit tests, 44 integration tests on rerun, 17 accessibility scans and worker replay passed. Initial list p95 miss recorded in release evidence.
+- 2026-12-27 CI · Full Debug and Release verification passed locally. Default verification to Release and report failed stages and load timings in GitHub Actions. Hosted failure logs unavailable.
