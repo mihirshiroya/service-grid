@@ -33,6 +33,8 @@ export type { FollowUps$Params as FollowUps$Params } from './fn/api/follow-ups';
 export { followUps as followUps } from './fn/api/follow-ups';
 export type { ResumeFollowUp$Params as ResumeFollowUp$Params } from './fn/api/resume-follow-up';
 export { resumeFollowUp as resumeFollowUp } from './fn/api/resume-follow-up';
+export type { SiteHistory$Params as SiteHistory$Params } from './fn/api/site-history';
+export { siteHistory as siteHistory } from './fn/api/site-history';
 export type { GetTicket$Params as GetTicket$Params } from './fn/api/get-ticket';
 export { getTicket as getTicket } from './fn/api/get-ticket';
 export type { TicketTimeline$Params as TicketTimeline$Params } from './fn/api/ticket-timeline';

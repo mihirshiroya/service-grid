@@ -473,6 +473,40 @@
         }
       }
     },
+    "/api/v1/sites/{siteId}/history": {
+      "get": {
+        "tags": [
+          "Api"
+        ],
+        "operationId": "SiteHistory",
+        "parameters": [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SiteExample"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tickets": {
       "post": {
         "tags": [
@@ -4692,6 +4726,52 @@
               "string"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "SiteExample": {
+        "required": [
+          "id",
+          "reference",
+          "issue",
+          "category",
+          "skills",
+          "duration",
+          "state",
+          "opened"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "issue": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "skills": {
+            "type": "string"
+          },
+          "duration": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "state": {
+            "type": "string"
+          },
+          "opened": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

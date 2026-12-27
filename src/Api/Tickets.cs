@@ -14,11 +14,18 @@ public sealed partial class DeskDb
     }
 }
 
+public record SiteExample(Guid Id, string Reference, string Issue, string Category, string Skills, int Duration, string State, DateTimeOffset Opened);
+
 public static partial class Desk
 {
     static partial void MapTicketRoutes(RouteGroupBuilder api)
     {
         MapFollowUps(api);
+        api.MapGet("/sites/{siteId:guid}/history", async (Guid siteId, DeskDb db, CancellationToken ct) =>
+            await db.Tickets.AsNoTracking().Where(t => t.SiteId == siteId && t.State != "Canceled")
+                .OrderByDescending(t => t.Opened).ThenBy(t => t.Id).Take(100)
+                .Select(t => new SiteExample(t.Id, t.Reference, t.Issue, t.Category, t.Skills, t.Duration, t.State, t.Opened))
+                .ToArrayAsync(ct)).WithName("SiteHistory").Produces<SiteExample[]>();
         api.MapPost("/tickets", Open).WithName("OpenTicket").Produces<Receipt>();
         api.MapGet("/tickets/{id:guid}", async (Guid id, DeskDb db, CancellationToken ct) =>
             await db.Tickets.SingleOrDefaultAsync(t => t.Id == id, ct) is Ticket t ? Results.Ok(t) : Results.NotFound())

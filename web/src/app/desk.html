@@ -301,8 +301,60 @@
             <option>WhatsApp</option>
           </select></label
         >
+        <label>Issue<input formControlName="issue" maxlength="2000" /></label>
+        <div class="assist">
+          <strong>Intake assistant</strong>
+          @if (examples.isLoading()) {
+            <p>Checking site history…</p>
+          } @else if (examples.error()) {
+            <p>Site history unavailable. Enter the details manually.</p>
+            <button type="button" class="secondary" (click)="examples.reload()">
+              Retry history
+            </button>
+          } @else if (examples.hasValue()) {
+            <p aria-live="polite">
+              {{ similar().length }} similar issues · {{ examples.value().length }} recent site
+              tickets checked locally
+            </p>
+            @for (match of similar(); track match.row.id) {
+              @let source = match.row;
+              <article>
+                <span>
+                  @if (source.state !== 'Closed' && source.state !== 'Resolved') {
+                    <b>Possible duplicate · </b>
+                  }
+                  {{ source.reference }} · {{ source.state }} · {{ source.issue }} <br />{{
+                    source.category
+                  }}
+                  · {{ source.skills || 'No skills listed' }} · {{ source.duration }} min
+                </span>
+                <button type="button" class="secondary" (click)="inspect(source.id)">
+                  View {{ source.reference }}
+                </button>
+                <button type="button" (click)="applyExample(source)">
+                  Use details from {{ source.reference }}
+                </button>
+              </article>
+            }
+            @if (similar().length) {
+              <small
+                >Using details replaces category, skills and minutes only. Review before
+                logging.</small
+              >
+            }
+            @if (examples.value().length) {
+              <details>
+                <summary>Recent site history</summary>
+                @for (item of examples.value(); track item.id) {
+                  <button class="secondary" type="button" (click)="inspect(item.id)">
+                    {{ item.reference }} · {{ item.state }} · {{ item.issue }}
+                  </button>
+                }
+              </details>
+            }
+          }
+        </div>
         <label>Category<input formControlName="category" /></label>
-        <label>Issue<input formControlName="issue" /></label>
         <label
           >Priority<select formControlName="priority">
             <option>High</option>

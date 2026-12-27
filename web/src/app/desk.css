@@ -46,3 +46,20 @@ aside form {
   flex-grow: 2;
   flex-basis: 290px;
 }
+.assist {
+  padding: 18px;
+  border-radius: 16px;
+  background: var(--canvas);
+  margin-block: 5px;
+}
+.assist > strong {
+  background: var(--lime);
+  border-radius: 7px;
+  padding: 3px 8px;
+}
+.assist article {
+  border-top: 1px solid var(--line);
+}
+.assist .secondary {
+  background: white;
+}

@@ -122,9 +122,13 @@ with sync_playwright() as playwright:
         elif path.startswith("customers?"):
             route.fulfill(json=[{"customer":{"id":"c","name":"Lotus","contact":"Maya"},
                                  "sites":[{"id":"s","name":"South","address":"South Road"}]}])
+        elif path == "sites/s/history":
+            assert route.request.headers["x-company-id"]=="a"
+            route.fulfill(json=[dict(id="existing",reference="SG-00012",issue="AC leak",state="Triaged",category="Repair",skills="HVAC",duration=75)])
         elif path == "tickets" and route.request.method == "POST":
             data = route.request.post_data_json
             assert data["siteId"] == "s" and data["customerId"] == "c"
+            assert data["category"]=="Repair" and data["skills"]=="HVAC" and data["duration"]==75
             tickets.append(dict(data, id="1", reference="SG-00001", address="South Road", state="New",
                                 actions=["Triage","Cancel"], version=1, responseDue="2026-01-05T05:00:00Z",
                                 policy='{"calendar":{"Timezone":"Asia/Kolkata"}}'))
@@ -252,8 +256,15 @@ with sync_playwright() as playwright:
     page.get_by_label("Customer or ticket").fill("Lotus")
     page.get_by_role("button", name="Search", exact=True).click()
     page.get_by_role("button", name="Lotus · Maya").click()
-    page.get_by_label("Category").fill("Repair")
+
     page.get_by_label("Issue", exact=True).fill("AC leak")
+    expect(page.get_by_text("Possible duplicate",exact=False)).to_be_visible()
+    expect(page.get_by_label("Category",exact=True)).to_have_value("")
+    page.get_by_role("button",name="Use details from SG-00012").click()
+    expect(page.get_by_label("Category",exact=True)).to_have_value("Repair")
+    expect(page.get_by_label("Minutes",exact=True)).to_have_value("75")
+    expect(page.get_by_label("Issue",exact=True)).to_have_value("AC leak")
+    audit(page)
     page.get_by_role("button",name="Log ticket").click()
     drawer = page.locator("aside")
     expect(drawer).to_contain_text("South Road")

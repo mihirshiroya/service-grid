@@ -69,6 +69,7 @@ export type { SetupCompany } from './models/setup-company';
 export type { Shift } from './models/shift';
 export type { Site } from './models/site';
 export type { SiteEdit } from './models/site-edit';
+export type { SiteExample } from './models/site-example';
 export type { SiteInput } from './models/site-input';
 export type { Skill } from './models/skill';
 export type { SlaAlert } from './models/sla-alert';

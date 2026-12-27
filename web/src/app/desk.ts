@@ -1,3 +1,7 @@
+import { httpResource } from '@angular/common/http';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { SiteExample } from './api/models';
+import { intakeMatches } from './similarity';
 import { Control, Picker, Dialogs, Modal } from './ui/controls';
 import { StockBook } from './api/models';
 import { DownloadGrant } from './api/models';
@@ -342,6 +346,26 @@ export class Desk implements OnInit {
     duration: [60, [Validators.min(1), Validators.max(1440), Validators.required]],
     takeOwnership: false,
   });
+  private readonly site = toSignal(this.intake.controls.siteId.valueChanges);
+  private readonly issue = toSignal(this.intake.controls.issue.valueChanges);
+  readonly examples = httpResource<SiteExample[]>(() => {
+    const id = this.site();
+    if (!id || !this.selected()) return undefined;
+    return { url: '/api/v1/sites/' + encodeURIComponent(id) + '/history', headers: this.headers() };
+  });
+  readonly similar = computed(() =>
+    this.examples.hasValue() ? intakeMatches(this.issue() ?? '', this.examples.value()) : [],
+  );
+  applyExample(row: SiteExample) {
+    if (!this.similar().some((match) => match.row.id === row.id)) return;
+    this.intake.patchValue({
+      category: row.category,
+      skills: row.skills,
+      duration: Number(row.duration),
+    });
+    this.intake.markAsDirty();
+    this.changed.emit(true);
+  }
   readonly note = this.fb.group({ action: 'Private', text: ['', Validators.required] });
   newSite() {
     return this.fb.group({ name: ['', Validators.required], address: ['', Validators.required] });
