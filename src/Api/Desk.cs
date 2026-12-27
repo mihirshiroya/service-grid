@@ -63,6 +63,7 @@ public static partial class Desk
         MapStock(api);
         MapFinance(api);
         MapAutomation(api);
+        MapPlanDispatch(api);
         api.MapGet("/reports/{metric}", ReadReport).WithName("ReadReport").Produces<Reporting.Report>();
         MapEvidence(api);
         api.MapGet("/pilot/metrics", Pilot).WithName("PilotMetrics").Produces<PilotMetrics>();

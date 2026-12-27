@@ -31,6 +31,40 @@
         <p>Select a customer and site to add a plan.</p>
       }
       @if (board(); as data) {
+        @for (job of unassigned(); track job.id) {
+          <article>
+            <strong>Dispatch needed · {{ job.reference }}</strong> · due {{ job.due }}
+            @if (job.state === 'New') {
+              <p>Triage this ticket with the required skills before scheduling.</p>
+            } @else {
+              <label>Service area<input #area (input)="suggestion.set(null)" /></label>
+              <button [disabled]="!area.value.trim()" (click)="suggest(job.id, area.value)">
+                Preview assignment
+              </button>
+              @if (suggestion(); as preview) {
+                @if (preview.id === job.id) {
+                  <p>{{ preview.data.technician }} {{ preview.data.slot?.startsAt }}</p>
+                  @if (preview.data.slot; as slot) {
+                    @if (preview.data.enabled) {
+                      <button
+                        (click)="
+                          automation('maintenance/' + job.id + '/assign', {
+                            area: slot.area,
+                            version: slot.ticketVersion,
+                          })
+                        "
+                      >
+                        Book best available slot after rechecking
+                      </button>
+                    } @else {
+                      <p>Preview only. Use the dispatch board to book manually.</p>
+                    }
+                  }
+                }
+              }
+            }
+          </article>
+        }
         @for (alert of data.alerts; track alert.id) {
           <p>{{ alert.stage }} · {{ alert.target }} · Ticket {{ alert.ticketId }}</p>
         } @empty {

@@ -16,7 +16,7 @@ Run `python scripts/progress.py` to refresh.
 | [ ] | [Step 09: Operations pilot](docs/steps/09-pilot.md) | 5/9 | IN PROGRESS |
 | [ ] | [Step 10: Warehouses and spare parts](docs/steps/10-inventory.md) | 12/13 | IN PROGRESS |
 | [ ] | [Step 11: GST invoicing, payments and refunds](docs/steps/11-finance.md) | 10/14 | IN PROGRESS |
-| [ ] | [Step 12: WhatsApp, SLA alerts and recurring work](docs/steps/12-messaging-and-automation.md) | 5/12 | IN PROGRESS |
+| [ ] | [Step 12: WhatsApp, SLA alerts and recurring work](docs/steps/12-messaging-and-automation.md) | 6/12 | IN PROGRESS |
 | [ ] | [Step 13: Dashboard and exports](docs/steps/13-reports.md) | 6/9 | IN PROGRESS |
 | [ ] | [Step 14: Security, performance and recovery](docs/steps/14-production-readiness.md) | 1/10 | IN PROGRESS |
 | [ ] | [Step 15: Rollout and support](docs/steps/15-rollout.md) | 5/8 | IN PROGRESS |
@@ -95,3 +95,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-26 S04 · S04-G1 build, format, nine unit and FounderOnboards passed. Created company, selected tenant, saved hours and enrolled a technician through HTTP. Initial MFA identity synthetic.
 - 2026-12-26 S10 · S10-T8 Angular build, three tests and Playwright verified both deltas ignore unrelated bins. SQL freeze drill passed. Existing sweep runs every 12 hours.
 - 2026-12-26 S11 · S11-T3,T8,V2,V3 build, unit, targeted PostgreSQL and browser checks passed. Verified concurrent issue and refund reservations, immutable bills, signed duplicate and out-of-order notices. Manual taxable amounts, no automatic settlement.
+- 2026-12-27 S12 · S12-T7 build, format, nine unit tests, three focused PostgreSQL cases and browser smoke passed. Confirmed disabled default, stable tie-break, duplicate assignment replay and interrupted delivery recovery. Provider and dispatcher review remain open.

@@ -23,11 +23,28 @@ import {
 })
 export class Desk implements OnInit {
   readonly board = signal<import('./api/models').AutomationBoard | null>(null);
+  readonly unassigned = signal<import('./api/models').PendingJob[]>([]);
+  readonly suggestion = signal<{ id: string; data: import('./api/models').Suggestion } | null>(
+    null,
+  );
+  suggest(id: string, area: string) {
+    this.run(async () => {
+      this.suggestion.set(null);
+      const data = await this.get<import('./api/models').Suggestion>(
+        'maintenance/' + id + '/preview?area=' + encodeURIComponent(area),
+      );
+      this.suggestion.set({ id, data });
+    });
+  }
   automation(path?: string, body: unknown = {}) {
     this.run(async () => {
       if (path) await this.post(path, body);
       this.board.set(await this.get<import('./api/models').AutomationBoard>('automation'));
-      if (path?.endsWith('/run')) await this.refresh();
+      this.suggestion.set(null);
+      this.unassigned.set(
+        await this.get<import('./api/models').PendingJob[]>('maintenance/pending'),
+      );
+      if (path?.endsWith('/run') || path?.endsWith('/assign')) await this.refresh();
     });
   }
   readonly parent = signal<Ticket | null>(null);

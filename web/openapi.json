@@ -1570,6 +1570,109 @@
         }
       }
     },
+    "/api/v1/maintenance/pending": {
+      "get": {
+        "tags": [
+          "Api"
+        ],
+        "operationId": "PendingMaintenance",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PendingJob"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/maintenance/{id}/preview": {
+      "get": {
+        "tags": [
+          "Api"
+        ],
+        "operationId": "PreviewMaintenance",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "area",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Suggestion"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/maintenance/{id}/assign": {
+      "post": {
+        "tags": [
+          "Desk"
+        ],
+        "operationId": "AssignMaintenance",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DispatchChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/reports/{metric}": {
       "get": {
         "tags": [
@@ -3162,6 +3265,26 @@
           }
         }
       },
+      "DispatchChoice": {
+        "required": [
+          "area",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "area": {
+            "type": "string"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "DispatchStaff": {
         "required": [
           "id",
@@ -3810,6 +3933,31 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "PendingJob": {
+        "required": [
+          "id",
+          "reference",
+          "state",
+          "due"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "due": {
+            "type": "string",
+            "format": "date"
           }
         }
       },
@@ -4904,6 +5052,32 @@
               "string"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "Suggestion": {
+        "required": [
+          "technician",
+          "slot",
+          "enabled"
+        ],
+        "type": "object",
+        "properties": {
+          "technician": {
+            "type": "string"
+          },
+          "slot": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Booking"
+              }
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
           }
         }
       },

@@ -31,6 +31,8 @@ with sync_playwright() as playwright:
         path = route.request.url.split("/api/v1/")[1]
         if path == "workspace":
             route.fulfill(json={"companies": companies, "selected": selected[0]})
+        elif path=="maintenance/pending":
+            route.fulfill(json=[dict(id="test",reference="SG-0088",state="New",due="2027-01-01")])
         elif path == "automation":
             route.fulfill(json={"plans":[dict(id="p",description="Filter service",preview=["2027-02-28","2027-03-31"],paused=False)],"alerts":[dict(id="a",ticketId="SG-42",stage="Warning",target="Resolution")]})
         elif path.startswith("reports/cash"):
@@ -243,6 +245,7 @@ with sync_playwright() as playwright:
     page.get_by_text("Maintenance plans and SLA alerts").click()
     page.get_by_text("Refresh plans and alerts").click()
     expect(page.get_by_text("2027-02-28, 2027-03-31",exact=False)).to_be_visible()
+    expect(page.get_by_text("Dispatch needed · SG-0088")).to_be_visible()
     expect(page.get_by_text("Warning · Resolution",exact=False)).to_be_visible()
     page.get_by_text("Company reports").click()
     page.get_by_role("combobox",name="Report",exact=True).select_option("cash")

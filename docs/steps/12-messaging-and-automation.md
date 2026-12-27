@@ -18,7 +18,7 @@ Requires: Step 11; D11, D17
 - [x] **S12-T4** SLA warning at 80% and escalation at breach, once per ticket per target.
 - [x] **S12-T5** Maintenance plans: start, frequency, lead days, end; preview next three dates; month-end clamp keeping anchor; pause.
 - [x] **S12-T6** Unique occurrence per plan and local due date; catch-up after outage.
-- [ ] **S12-T7** Optional auto-booking with ranking, stable tie-break, conflict retry; otherwise leave unassigned and alert.
+- [x] **S12-T7** Optional auto-booking with ranking, stable tie-break, conflict retry; otherwise leave unassigned and alert.
 - [ ] **S12-T8** Preview mode against pilot data; review suggestions with dispatchers.
 
 ## Required tests

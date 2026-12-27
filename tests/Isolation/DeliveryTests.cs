@@ -45,6 +45,7 @@ public partial class SessionsTest
         Assert.Empty((await outside.GetFromJsonAsync<Delivery[]>(history))!);
         await using var connection = new NpgsqlConnection(Environment.GetEnvironmentVariable("ConnectionStrings__ServiceGrid"));
         await connection.OpenAsync();
+        Guid? interrupted = null;
         async Task Attempt(string outcome)
         {
             await using var tx = await connection.BeginTransactionAsync();
@@ -64,12 +65,22 @@ public partial class SessionsTest
                 Assert.Contains("help@example.invalid", row.GetString(4));
                 Assert.DoesNotContain("PRIVATE", row.GetString(4));
             }
+            if (outcome == "Interrupted")
+            {
+                interrupted = operation;
+                await tx.RollbackAsync();
+                await connection.CloseAsync();
+                await connection.OpenAsync();
+                return;
+            }
+            if (interrupted != null) { Assert.Equal(interrupted, operation); interrupted = null; }
             cmd.CommandText = "SELECT finish_mail($1,$2)";
             cmd.Parameters.AddWithValue(operation);
             cmd.Parameters.AddWithValue(outcome);
             await cmd.ExecuteNonQueryAsync();
             await tx.CommitAsync();
         }
+        await Attempt("Interrupted");
         await Attempt("Failed");
         NextKey(desk);
         var retry = "/api/v1/deliveries/" + queued.Id + "/retry";
