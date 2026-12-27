@@ -2,7 +2,7 @@ import { Control, Picker, Dialogs, Modal } from './ui/controls';
 import { StockBook } from './api/models';
 import { DownloadGrant } from './api/models';
 import { readPhoto } from './photo';
-import { Component, inject, input, output, signal, OnInit } from '@angular/core';
+import { Component, computed, inject, input, output, signal, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
@@ -238,6 +238,27 @@ export class Desk implements OnInit {
   readonly duplicate = signal(false);
   readonly customers = signal<CustomerView[]>([]);
   readonly selected = signal<CustomerView | null>(null);
+  readonly term = signal('');
+  readonly priorityFilter = signal('');
+  readonly ownerFilter = signal('');
+  readonly matches = computed(() => {
+    const terms = this.term().toLowerCase().trim().split(/\s+/);
+    const priority = this.priorityFilter(),
+      owner = this.ownerFilter();
+    return this.tickets().filter((t) => {
+      if (priority && t.priority !== priority) return false;
+      if (owner && Boolean(t.owner) !== (owner === 'assigned')) return false;
+      const fields = [t.reference, t.issue, t.address, t.category, t.skills]
+        .join(' ')
+        .toLowerCase();
+      return terms.every((word) => fields.includes(word));
+    });
+  });
+  resetFilters() {
+    this.term.set('');
+    this.priorityFilter.set('');
+    this.ownerFilter.set('');
+  }
   readonly tickets = signal<Ticket[]>([]);
   readonly detail = signal<Ticket | null>(null);
   readonly history = signal<Entry[]>([]);
@@ -477,6 +498,7 @@ export class Desk implements OnInit {
     this.run(() => this.open());
   }
   reload() {
+    this.resetFilters();
     this.run(() => this.refresh());
   }
   inspect(id: string) {

@@ -35,3 +35,14 @@ form > div {
 aside form {
   display: grid;
 }
+.queue-tools {
+  display: flex;
+  align-items: end;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 18px 0 0;
+}
+.queue-tools label:first-child {
+  flex-grow: 2;
+  flex-basis: 290px;
+}

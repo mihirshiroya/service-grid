@@ -26,8 +26,8 @@ Run `python scripts/progress.py` to refresh.
 [Research and rationale](docs/automation-research.md). These additions use existing permissions and do not authorize any live activation.
 
 - [x] F00 Compare three public implementations and identify repeated manual work.
-- [ ] F01 Search loaded tickets by reference, issue or address.
-- [ ] F01 Filter by priority and ownership with counts and one-click reset.
+- [x] F01 Search loaded tickets by reference, issue or address.
+- [x] F01 Filter by priority and ownership with counts and one-click reset.
 - [ ] F02 Retrieve recent service history scoped to the current company and site.
 - [ ] F02 Rank similar issues locally and flag possible open duplicates.
 - [ ] F02 Suggest category, skill requirements and estimated minutes with source evidence and review before saving.
@@ -140,3 +140,4 @@ The local implementation exception in [DECISIONS.md](docs/DECISIONS.md) covers s
 - 2026-12-27 UI redesign · Production Angular build, Prettier, three Angular tests, Release smoke with 14 axe scans and four role journeys passed. Reviewed 30 synthetic screens and sign-in widths from 320 to 1440 px. Manual accessibility sign-off remains open.
 - 2026-12-27 UI controls · Angular port of shadcn/ui field, calendar, dialog and sheet patterns. Prettier, production build, five unit tests and Release smoke with 16 axe scans passed. Checked the calendar at 320 px. Manual screen-reader and cross-browser checks remain open.
 - 2026-12-27 F00 · Checked public sources and verified the progress table.
+- 2026-12-27 F01 · Angular production build, formatting, five unit tests and Release smoke with axe passed. Playwright checked multiple terms, owner, priority and reset.

@@ -355,14 +355,55 @@
         <option value="history">All states including closed</option>
       </select>
     </div>
-    @for (ticket of tickets(); track ticket.id) {
+    <div class="queue-tools">
+      <label
+        >Search loaded tickets<input
+          type="search"
+          placeholder="Reference, issue, address or skill"
+          #queryText
+          [value]="term()"
+          (input)="term.set(queryText.value)"
+      /></label>
+      <label
+        >Filter priority<select
+          #urgency
+          [value]="priorityFilter()"
+          (change)="priorityFilter.set(urgency.value)"
+        >
+          <option value="">All priorities</option>
+          <option>High</option>
+          <option>Normal</option>
+          <option>Low</option>
+        </select></label
+      >
+      <label
+        >Ticket owner<select
+          #ownerChoice
+          [value]="ownerFilter()"
+          (change)="ownerFilter.set(ownerChoice.value)"
+        >
+          <option value="">Any owner</option>
+          <option value="assigned">Assigned</option>
+          <option value="unassigned">Unassigned</option>
+        </select></label
+      >
+      <button class="secondary" type="button" (click)="resetFilters()">Reset filters</button>
+    </div>
+    <p aria-live="polite">{{ matches().length }} of {{ tickets().length }} loaded tickets</p>
+    @for (ticket of matches(); track ticket.id) {
       <button class="ticket" (click)="inspect(ticket.id)">
-        <b>{{ ticket.reference }} · {{ ticket.state }}</b
+        <b>{{ ticket.reference }} · {{ ticket.state }} · {{ ticket.priority }}</b
         >{{ ticket.issue }}<span>Due {{ deadline(ticket) }}</span>
       </button>
     } @empty {
       @if (!busy()) {
-        <p>No tickets in this queue.</p>
+        <p>
+          {{
+            tickets().length
+              ? 'No matching tickets. Try resetting the filters.'
+              : 'No tickets in this queue.'
+          }}
+        </p>
       }
     }
   </section>
