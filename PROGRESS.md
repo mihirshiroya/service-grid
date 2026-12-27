@@ -7,7 +7,7 @@ Run `python scripts/progress.py` to refresh.
 |---|---|---|---|
 | [ ] | [Step 01: Confirm rules and prototype](docs/steps/01-rules-and-prototype.md) | 4/7 | IN PROGRESS |
 | [ ] | [Step 02: Solution skeleton and delivery pipeline](docs/steps/02-delivery-pipeline.md) | 11/13 | IN PROGRESS |
-| [ ] | [Step 03: Sign-in and company isolation](docs/steps/03-tenancy-and-isolation.md) | 13/15 | IN PROGRESS |
+| [ ] | [Step 03: Sign-in and company isolation](docs/steps/03-tenancy-and-isolation.md) | 14/15 | IN PROGRESS |
 | [x] | [Step 04: Company setup, staff and branding](docs/steps/04-company-admin.md) | 13/13 | DONE |
 | [x] | [Step 05: Customers, sites and ticket intake](docs/steps/05-customers-and-intake.md) | 18/18 | DONE |
 | [x] | [Step 06: Technician capacity and attendance](docs/steps/06-technician-capacity.md) | 8/8 | DONE |
@@ -98,3 +98,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-27 S12 · S12-T7 build, format, nine unit tests, three focused PostgreSQL cases and browser smoke passed. Confirmed disabled default, stable tie-break, duplicate assignment replay and interrupted delivery recovery. Provider and dispatcher review remain open.
 - 2026-12-27 S13 · S13-T2,V1 format, build, nine unit tests, PostgreSQL TwoVisits, Angular tests and browser smoke passed. Mixed canceled, overdue, reopened and refunded work verified across six metrics. Finance sign-off pending.
 - 2026-12-27 S14 · S14-T3,T6,T7,V1 Release build and 9 unit, 37 integration, 3 Angular tests passed. Browser, PITR, logical restore, incremental migration, format, full npm audit passed. Local list, booking and SignalR p95 292.1, 802.6 and 1329.5 ms. No production approval.
+- 2026-12-27 S03 · S03-G1 GitHub Actions run 52060472690 on 9ab6d21 completed scripts/verify.sh successfully, including isolation.sh. Latest local 37-test suite passed.

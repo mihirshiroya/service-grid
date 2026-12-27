@@ -32,7 +32,7 @@ Requires: Step 2; D05, D14
 
 ## Exit gate
 
-- [ ] **S03-G1** Isolation suite runs in CI. Any cross-company access blocks all further work.
+- [x] **S03-G1** Isolation suite runs in CI. Any cross-company access blocks all further work.
 
 ## Do not
 
