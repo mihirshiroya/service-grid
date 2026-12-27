@@ -156,6 +156,31 @@ export class Home {
     invitationId: ['', Validators.required],
   });
   readonly forms = [this.setup, this.invite, this.accept, this.payment, this.draft];
+  readonly shortcuts = computed(() => {
+    const role = this.active?.role;
+    const reports = ['reports', 'chart-no-axes-combined', 'Reports'];
+    const join = ['join', 'mail-plus', 'Join company'];
+    if (role === 'Technician')
+      return [['agenda', 'truck', 'Visits'], ['attendance', 'clock-3', 'Attendance'], join];
+    if (role === 'Accountant') return [['billing', 'receipt-text', 'Billing'], reports, join];
+    return [
+      ['dispatch', 'calendar-days', 'Dispatch'],
+      ['customers', 'contact-round', 'Customers'],
+      ['queue', 'clipboard-list', 'Tickets'],
+      ['team', 'users-round', 'Team'],
+      ['stock', 'boxes', 'Inventory'],
+      reports,
+    ];
+  });
+  jump(id: string) {
+    const target = document.getElementById(id);
+    if (!target) return;
+    if (target instanceof HTMLDetailsElement) target.open = true;
+    const focus = target.querySelector<HTMLElement>('summary, h2') ?? target;
+    focus.tabIndex = focus.tagName === 'SUMMARY' ? 0 : -1;
+    focus.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'start' });
+  }
   get active() {
     return this.workspace()?.companies.find((c) => c.companyId === this.workspace()?.selected);
   }

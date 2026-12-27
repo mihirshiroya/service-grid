@@ -1,6 +1,6 @@
 <section>
-  <details>
-    <summary>Company settings and branding</summary>
+  <details id="branding">
+    <summary><img alt="" src="/icons/settings-2.svg" />Company settings and branding</summary>
     <form [formGroup]="form" (input)="changed.emit()" (ngSubmit)="submit()">
       <label>Display name<input formControlName="displayName" /></label>
       <label>Legal name<input formControlName="legalName" /></label>

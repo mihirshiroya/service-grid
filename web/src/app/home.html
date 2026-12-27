@@ -1,14 +1,25 @@
-<header>
+<header id="top">
   <h1>ServiceGrid</h1>
-  <span role="status">API {{ state() }}</span>
+  <span role="status" [class.online]="state() === 'online'">API {{ state() }}</span>
 </header>
 <main>
   @if (loggedOut()) {
-    <section>
-      <small>OPERATIONS</small>
-      <h2>Company workspace</h2>
-      <p>Sign in to set up a company, join your team or manage staff.</p>
-      <a href="/auth/login">Sign in with Microsoft →</a>
+    <section class="welcome">
+      <div class="intro">
+        <h2>Field service.<br />In sync.</h2>
+        <p>Manage tickets, dispatch your team and track every visit in one workspace.</p>
+        <a href="/auth/login"
+          ><i aria-hidden="true"></i>Sign in with Microsoft<img
+            alt=""
+            src="/icons/arrow-up-right.svg"
+        /></a>
+      </div>
+      <img
+        class="fleet"
+        src="/van.webp"
+        fetchpriority="high"
+        alt="A service van on the road to a workshop"
+      />
     </section>
   }
   @if (message()) {
@@ -19,27 +30,61 @@
   }
   <fieldset [disabled]="busy()">
     @if (workspace(); as work) {
-      <section>
-        <small>ACTIVE COMPANY</small>
-        <h2>{{ active?.name ?? 'Choose a company' }}</h2>
-        @if (active) {
-          <p>{{ active.role }} · {{ active.companyId }}</p>
-        }
-        <nav aria-label="Switch company">
-          @for (company of work.companies; track company.companyId) {
-            <button
-              [attr.aria-pressed]="company.companyId === work.selected"
-              (click)="switchTo(company.companyId)"
-            >
-              {{ company.name }}
+      <section class="company">
+        <div class="identity">
+          <span>{{ active?.role ?? 'Workspace' }}</span>
+          <h2>{{ active?.name ?? 'Choose a company' }}</h2>
+          @if (active) {
+            <p>Company ID · {{ active.companyId }}</p>
+          }
+          <nav aria-label="Switch company">
+            @for (company of work.companies; track company.companyId) {
+              <button
+                [attr.aria-pressed]="company.companyId === work.selected"
+                (click)="switchTo(company.companyId)"
+              >
+                {{ company.name }}
+              </button>
+            }
+          </nav>
+        </div>
+        <img src="/van.webp" alt="" />
+      </section>
+      @if (active) {
+        <nav class="shortcuts" aria-label="Quick access">
+          @for (link of shortcuts(); track link[0]) {
+            <button type="button" (click)="jump(link[0])">
+              <img alt="" [src]="'/icons/' + link[1] + '.svg'" />{{ link[2] }}
             </button>
           }
         </nav>
-      </section>
+      }
+      @if (active && (active.role === 'Manager' || active.role === 'Administrator')) {
+        <app-dispatch
+          id="dispatch"
+          #dispatch
+          [company]="active.companyId"
+          (changed)="dispatchDirty.set($event)"
+          (booked)="desk.reload()"
+        /><app-desk
+          #desk
+          (updated)="dispatch.refresh()"
+          [company]="active.companyId"
+          (changed)="deskDirty.set($event)"
+        />
+      }
+      @if (active && active.role !== 'Accountant') {
+        <app-team
+          id="team"
+          [company]="active.companyId"
+          [personal]="active.role === 'Technician'"
+          (changed)="teamDirty.set($event)"
+        />
+      }
       @if (active && ['Manager', 'Accountant', 'Administrator'].includes(active.role)) {
         <section>
-          <details>
-            <summary>Company reports</summary>
+          <details id="reports">
+            <summary><img alt="" src="/icons/chart-no-axes-combined.svg" />Company reports</summary>
             <p>Leave both dates empty for this month through today.</p>
             <label>From date<input #from type="date" /></label
             ><label>Through date<input #through type="date" /></label>
@@ -99,8 +144,8 @@
       }
       @if (active?.role === 'Administrator' || active?.role === 'Accountant') {
         <section>
-          <details>
-            <summary>Invoices and payments</summary>
+          <details id="billing">
+            <summary><img alt="" src="/icons/receipt-text.svg" />Invoices and payments</summary>
             <button (click)="finance()">Refresh billing</button>
             <button (click)="loadGateway()">Review gateway notices</button>
             @if (gateway(); as notices) {
@@ -244,26 +289,6 @@
           </details>
         </section>
       }
-      @if (active && active.role !== 'Accountant') {
-        <app-team
-          [company]="active.companyId"
-          [personal]="active.role === 'Technician'"
-          (changed)="teamDirty.set($event)"
-        />
-      }
-      @if (active && (active.role === 'Manager' || active.role === 'Administrator')) {
-        <app-dispatch
-          #dispatch
-          [company]="active.companyId"
-          (changed)="dispatchDirty.set($event)"
-          (booked)="desk.reload()"
-        /><app-desk
-          #desk
-          (updated)="dispatch.refresh()"
-          [company]="active.companyId"
-          (changed)="deskDirty.set($event)"
-        />
-      }
       @if (active?.role === 'Administrator') {
         @if (profile(); as data) {
           <app-branding
@@ -273,7 +298,7 @@
           />
         }
         <section>
-          <h2>Staff</h2>
+          <h2 id="staff">Staff</h2>
           @for (person of staff(); track person.id) {
             <article>
               <span>{{ person.id }} · {{ person.active ? 'Active' : 'Revoked' }}</span>
@@ -303,8 +328,8 @@
         </section>
       }
       <section>
-        <details>
-          <summary>Create company</summary>
+        <details id="create">
+          <summary><img alt="" src="/icons/building-2.svg" />Create company</summary>
           <form [formGroup]="setup" (ngSubmit)="create()">
             <label
               >Display name<input required maxlength="120" formControlName="displayName"
@@ -313,8 +338,8 @@
             <button [disabled]="setup.invalid">Create and switch</button>
           </form>
         </details>
-        <details>
-          <summary>Join by invitation</summary>
+        <details id="join">
+          <summary><img alt="" src="/icons/mail-plus.svg" />Join by invitation</summary>
           <form [formGroup]="accept" (ngSubmit)="join()">
             <label>Company ID<input required formControlName="companyId" /></label>
             <label>Invitation ID<input required formControlName="invitationId" /></label>

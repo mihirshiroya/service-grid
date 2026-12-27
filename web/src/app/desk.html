@@ -1,7 +1,7 @@
 <fieldset [disabled]="busy()" (input)="changed.emit(true)">
   <section>
-    <details>
-      <summary>Maintenance plans and SLA alerts</summary>
+    <details id="maintenance">
+      <summary><img alt="" src="/icons/wrench.svg" />Maintenance plans and SLA alerts</summary>
       <button (click)="automation()">Refresh plans and alerts</button>
       @if (selected(); as row) {
         <p>
@@ -83,8 +83,8 @@
         }
       }
     </details>
-    <details>
-      <summary>Warehouse and spare parts</summary>
+    <details id="stock">
+      <summary><img alt="" src="/icons/boxes.svg" />Warehouse and spare parts</summary>
       <button (click)="loadStock()">Refresh inventory</button>
       @if (stock(); as book) {
         @for (i of book.items; track i.id) {
@@ -201,9 +201,9 @@
   </section>
   <section>
     <small>SERVICE DESK</small>
-    <h2>Customer intake</h2>
-    <details>
-      <summary>Import customers and sites</summary>
+    <h2 id="customers">Customer intake</h2>
+    <details id="import">
+      <summary><img alt="" src="/icons/file-up.svg" />Import customers and sites</summary>
       <p>Choose a CSV with up to 500 rows and one site per customer. Use this header.</p>
       <code style="overflow-wrap: anywhere"
         >source,name,contact,phone,email,preference,billing,site,address</code
@@ -245,8 +245,8 @@
         {{ row.customer.archived ? '(archived)' : '' }}
       </button>
     }
-    <details>
-      <summary>Add customer</summary>
+    <details id="add">
+      <summary><img alt="" src="/icons/user-round-plus.svg" />Add customer</summary>
       <form [formGroup]="customer" (ngSubmit)="saveCustomer()" (input)="duplicate.set(false)">
         <label>Name<input formControlName="name" /></label>
         <label>Primary contact<input formControlName="contact" /></label>
@@ -320,9 +320,9 @@
   }
   <section>
     <div class="line">
-      <h2>Work queue</h2>
-      <details>
-        <summary>Pilot metrics</summary>
+      <h2 id="queue">Work queue</h2>
+      <details id="metrics">
+        <summary><img alt="" src="/icons/chart-no-axes-combined.svg" />Pilot metrics</summary>
         <label>Week ending (defaults to today)<input type="date" #through /></label>
         <button (click)="measure(through.value)">Review week</button>
         @if (metrics(); as m) {

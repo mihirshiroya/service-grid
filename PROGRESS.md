@@ -122,3 +122,4 @@ The local implementation exception in [DECISIONS.md](docs/DECISIONS.md) covers s
 - 2026-12-27 S11-T10 · python tests/reconcile.py passed 3 tests. Manual export comparison only. Provider retrieval and timeout checks pending.
 - 2026-12-27 S12-V3 · Release build, format, 14 unit tests and 38 isolation tests plus synthetic email outage and both recovery drills passed. Booking p95 first missed at 1021.4 ms and reran at 825.9 ms. WhatsApp awaits D17.
 - 2026-12-27 S14-T4 · dotnet format and sh scripts/release-test.sh passed. Local p95 list 420.3 ms, booking 817.3 ms, alerts 1259.9 ms. Deployed TLS and storage encryption unverified.
+- 2026-12-27 UI redesign · Production Angular build, Prettier, three Angular tests, Release smoke with 14 axe scans and four role journeys passed. Reviewed 30 synthetic screens and sign-in widths from 320 to 1440 px. Manual accessibility sign-off remains open.

@@ -9,17 +9,17 @@
 .ticket {
   width: 100%;
   background: white;
-  color: #113a44;
+  color: var(--ink);
   text-align: left;
   padding: 16px 0;
   border-radius: 0;
-  border-top: 1px solid #dce4e7;
+  border-top: 1px solid var(--line);
 }
 .ticket:hover {
-  background: #eef7f5;
+  background: var(--wash);
 }
 .ticket span {
-  color: #4c6167;
+  color: var(--muted);
   font-weight: 400;
 }
 aside {
@@ -31,7 +31,7 @@ aside {
   box-sizing: border-box;
   overflow: auto;
   z-index: 5;
-  box-shadow: 0 0 60px #112d4033;
+  box-shadow: 0 0 60px #12150a30;
 }
 input[type='checkbox'] {
   display: inline;

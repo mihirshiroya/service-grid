@@ -20,7 +20,7 @@
 .scroll {
   overflow: auto;
   max-height: 460px;
-  border: 1px solid #dce4e7;
+  border: 1px solid var(--line);
   border-radius: 10px;
 }
 table {
@@ -32,11 +32,11 @@ th,
 td {
   padding: 10px;
   min-width: 130px;
-  border: 1px solid #e2e9ea;
+  border: 1px solid var(--line);
   text-align: left;
 }
 th {
-  background: #f3f7f8;
+  background: var(--canvas);
   position: sticky;
   left: 0;
   z-index: 1;
@@ -47,17 +47,17 @@ thead th {
 }
 td {
   height: 58px;
-  color: #62757b;
+  color: var(--muted);
 }
 td:hover {
-  background: #f0faf8;
+  background: var(--wash);
 }
 .job,
 .slot {
   display: block;
-  background: #e4f4ef;
-  border-left: 4px solid #007968;
-  color: #154d46;
+  background: var(--lime);
+  border-left: 4px solid var(--ink);
+  color: var(--ink);
   text-align: left;
   cursor: grab;
   max-width: 100%;
@@ -87,13 +87,13 @@ b {
   margin-top: 0;
 }
 .editor {
-  background: #f3f6f8;
+  background: var(--canvas);
 }
 .editor h3 {
   margin: 0;
 }
 button:focus-visible,
 .scroll:focus-visible {
-  outline: 3px solid #1b64cb;
+  outline: 3px solid #3753cc;
   outline-offset: 2px;
 }

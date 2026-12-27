@@ -32,10 +32,12 @@
           </article>
         }
       }
-      <h2>My visits</h2>
+      <h2 id="agenda">My visits</h2>
       @for (v of agenda(); track v.id) {
-        <article>
-          <h3>{{ time(v.startsAt) }} – {{ time(v.endsAt).slice(11) }} · {{ v.status }}</h3>
+        <article class="visit">
+          <h3>
+            {{ time(v.startsAt) }} – {{ time(v.endsAt).slice(11) }} <span>{{ v.status }}</span>
+          </h3>
           <p>{{ v.address }} · {{ v.details.contact }} {{ v.details.phone || v.details.email }}</p>
           <strong>{{ v.details.issue }}</strong>
           <p>Parts · {{ v.parts || 'None listed' }}</p>
@@ -123,8 +125,8 @@
         }
       }
     } @else {
-      <details>
-        <summary>Profiles, shifts and leave</summary>
+      <details id="profiles">
+        <summary><img alt="" src="/icons/users-round.svg" />Profiles, shifts and leave</summary>
         @for (t of directory(); track t.employee) {
           <button class="secondary" (click)="edit(t)">{{ name(t.employee) }}</button>
         } @empty {
@@ -200,8 +202,8 @@
           }
         }
       </details>
-      <details>
-        <summary>Check availability</summary>
+      <details id="availability">
+        <summary><img alt="" src="/icons/calendar-clock.svg" />Check availability</summary>
         <form [formGroup]="query" (ngSubmit)="find()">
           <label>Required skill<input formControlName="skill" /></label
           ><label>Service area<input formControlName="area" /></label>
@@ -224,8 +226,8 @@
         }
       </details>
     }
-    <details [open]="personal()">
-      <summary>Attendance records</summary>
+    <details id="attendance" [open]="personal()">
+      <summary><img alt="" src="/icons/clock-3.svg" />Attendance records</summary>
       @for (row of records(); track row.id) {
         <article>
           @if (!personal()) {
