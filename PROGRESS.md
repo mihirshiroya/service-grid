@@ -101,3 +101,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-27 S03 · S03-G1 GitHub Actions run 52060472690 on 9ab6d21 completed scripts/verify.sh successfully, including isolation.sh. Latest local 37-test suite passed.
 - 2026-12-27 S15 · S15-V1 sh scripts/rehearse-rollback.sh 8baf260 passed locally only. Staging awaits D16 and approval.
 - 2026-12-27 S03 · S03-T2 Release build, format, unit and seven isolated authentication and onboarding tests passed. Synthetic signed code flow with PKCE and logout. Entra registration and live MFA verification remain open.
+- 2026-12-27 S14 · S14-T2 sh scripts/release-test.sh passed. Release smoke with SG_AXE_PATH passed all 14 scans. Manual review open.

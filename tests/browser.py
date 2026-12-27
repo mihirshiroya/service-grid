@@ -1,5 +1,22 @@
+from os import environ
 from playwright.sync_api import sync_playwright, expect
 from shutil import which
+
+
+def audit(page):
+    script = environ.get("SG_AXE_PATH")
+    if not script:
+        return
+    if not page.evaluate("() => !!window.axe"):
+        page.add_script_tag(path=script)
+    violations = page.evaluate("""async () => {
+        const result = await axe.run({runOnly: {type: 'tag', values: [
+            'wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'
+        ]}});
+        return result.violations.map(v => [v.id, v.nodes.map(n => n.target)]);
+    }""")
+    assert not violations, violations
+
 
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=which("chromium"))
@@ -9,6 +26,7 @@ with sync_playwright() as playwright:
     assert request.value.status == 200
     expect(page.get_by_role("status")).to_have_text("API online")
     expect(page.get_by_text("Sign in with Microsoft", exact=False)).to_be_visible()
+    audit(page)
 
     # Deterministic browser fixture. Real cookies, permissions and PostgreSQL
     # membership boundaries are tested separately in tests/Isolation.
@@ -152,6 +170,7 @@ with sync_playwright() as playwright:
     page.route("**/api/v1/**", workspace)
     page.reload()
     expect(page.get_by_text("orchid-only", exact=False)).to_be_visible()
+    audit(page)
     board=page.locator("app-dispatch")
     board.get_by_role("button",name="Week",exact=True).click()
     expect(board.locator("td")).to_have_count(7)
@@ -162,7 +181,8 @@ with sync_playwright() as playwright:
     board.get_by_label("Visit start").fill("2030-01-01T09:00")
     board.get_by_label("Assign technician").select_option("t")
     board.get_by_role("button",name="Confirm booking").press("Enter")
-    expect(board.get_by_text("Slot unavailable",exact=False)).to_be_visible()
+    expect(board.get_by_role("alert").filter(has_text="Slot unavailable")).to_be_visible()
+    audit(page)
     expect(board.get_by_label("Dispatch area")).to_have_value("North")
     expect(board.get_by_label("Visit start")).to_have_value("2030-01-01T09:00")
     board.get_by_role("button",name="2030-01-01 10:00",exact=False).click()
@@ -192,9 +212,11 @@ with sync_playwright() as playwright:
     team.get_by_label("Through date").fill("2026-01-03")
     team.get_by_role("button",name="Find windows").click()
     expect(team.get_by_text("Approved leave")).to_be_visible()
+    audit(page)
     page.get_by_text("Company settings and branding").click()
     expect(page.get_by_role("heading", name="Email preview")).to_be_visible()
     expect(page.get_by_text("Orchid Ltd · Sample invoice", exact=False)).to_be_visible()
+    audit(page)
     expect(page.locator("app-branding strong").first).to_have_css("color", "rgb(0, 0, 0)")
     page.get_by_label("Customer or ticket").fill("Lotus")
     page.get_by_role("button", name="Search", exact=True).click()
@@ -228,6 +250,7 @@ with sync_playwright() as playwright:
     expect(team.get_by_text("Check availability")).to_have_count(0)
     page.set_viewport_size({"width":390,"height":844})
     expect(team.get_by_text("Side entrance")).to_be_visible()
+    audit(page)
     team.get_by_role("button",name="Clock in").click()
     expect(team).to_contain_text("On shift since 2026-01-03 02:00:00")
     team.get_by_role("button",name="Clock out").click()
@@ -236,10 +259,12 @@ with sync_playwright() as playwright:
     team.get_by_label("Work summary").fill("Replaced valve")
     team.get_by_label("Customer signed").check()
     team.get_by_text("Complete visit").click()
-    expect(team).to_contain_text("Update unconfirmed")
+    expect(team.get_by_role("alert").filter(has_text="Update unconfirmed")).to_contain_text("Update unconfirmed")
+    audit(page)
     expect(team.get_by_label("Work summary")).to_have_value("Replaced valve")
     team.get_by_text("Complete visit").click()
     expect(team.get_by_text("Saved.",exact=True)).to_be_visible()
+    audit(page)
     expect(team.get_by_text("Record work")).to_have_count(0)
     assert len(field_attempts)==2 and field_attempts[0]==field_attempts[1]
     page.get_by_role("button", name="Orchid").click()
@@ -249,6 +274,7 @@ with sync_playwright() as playwright:
     expect(page.get_by_text("2027-02-28, 2027-03-31",exact=False)).to_be_visible()
     expect(page.get_by_text("Dispatch needed · SG-0088")).to_be_visible()
     expect(page.get_by_text("Warning · Resolution",exact=False)).to_be_visible()
+    audit(page)
     page.get_by_text("Company reports").click()
     page.get_by_role("combobox",name="Report",exact=True).select_option("visits")
     page.get_by_text("Refresh report",exact=True).click()
@@ -256,6 +282,7 @@ with sync_playwright() as playwright:
     page.get_by_role("combobox",name="Report",exact=True).select_option("cash")
     page.get_by_text("Refresh report",exact=True).click()
     expect(page.get_by_text("cash · 1062")).to_be_visible()
+    audit(page)
     with page.expect_download() as export:
         page.get_by_text("Download CSV",exact=True).click()
     assert export.value.suggested_filename=="cash.csv"
@@ -269,6 +296,7 @@ with sync_playwright() as playwright:
     page.get_by_text("Refresh inventory").click()
     expect(page.get_by_text("North · Valve")).to_be_visible()
     expect(page.get_by_text("Recorded balance minus ledger · 1 on hand · 1 reserved")).to_be_visible()
+    audit(page)
     page.get_by_text("Pilot metrics").click()
     page.get_by_text("Review week").click()
     expect(page.get_by_text("Same-day documentation",exact=False)).to_contain_text("50%")
@@ -276,11 +304,13 @@ with sync_playwright() as playwright:
     page.get_by_label("Preview CSV").set_input_files(dict(name="pilot.csv",mimeType="text/csv",buffer=b"source,name"))
     expect(page.get_by_text("Row 3 · B · Contact exists")).to_be_visible()
     expect(page.get_by_text("Correct the flagged rows",exact=False)).to_be_visible()
+    audit(page)
     companies.extend([dict(companyId="m",name="Cedar",role="Manager"),dict(companyId="f",name="Birch",role="Accountant")])
     selected[0]="m"
     page.reload()
     expect(page.get_by_role("heading",name="Cedar")).to_be_visible()
     expect(page.locator("app-dispatch")).to_be_visible()
+    audit(page)
     expect(page.get_by_text("Invoices and payments")).to_have_count(0)
     expect(page.get_by_label("Microsoft subject ID")).to_have_count(0)
     reports=page.get_by_text("Company reports",exact=True)
@@ -298,4 +328,5 @@ with sync_playwright() as playwright:
     page.get_by_text("Invoices and payments").click()
     page.get_by_text("Refresh billing").click()
     expect(page.get_by_text("No jobs awaiting billing.")).to_be_visible()
+    audit(page)
     browser.close()

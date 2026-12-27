@@ -38,3 +38,17 @@ The recovery rehearsal runs only in a disposable PostgreSQL container. It stream
 The final local Release isolation run passed 37 tests. The combined p95 measurements were **292.1 ms list**, **802.6 ms booking** and **1,329.5 ms alert**. Targets remained 500 ms, 1,000 ms and 5,000 ms respectively. Results varied with host load in earlier runs. The physical recovery test recorded one second of WAL archive wait and one second for replay and scoped checks after the base backup. The separate logical restore took three seconds. No production recovery claim is made.
 
 Local rollback drill, predecessor 8baf260 against schema 039. Four integration tests passed, the old worker recovered an expired claim once and logical restore passed. No staging traffic or infrastructure was exercised. S15-V1 stays open.
+
+## Authentication and accessibility regression checks
+
+On 36d27ca the Release rehearsal passed 9 unit, 38 PostgreSQL integration and 3 Angular tests plus browser smoke, worker and recovery checks. List, booking and alert p95 were 302.1, 936.7 and 1420.7 ms. A signed local OIDC fixture exercised PKCE, nonce, issuer retention, MFA-backed company creation, CSRF and logout. Live Entra behavior remains unverified.
+
+Playwright verified alert semantics for booking conflicts and unconfirmed field updates. The optional axe-core 4.10.3 scan reported no automated WCAG A or AA violations in 14 states across sign-in, administration, technician mobile, management and accounting. To repeat after the Release build, use an isolated tool directory and the synthetic local smoke environment.
+
+```sh
+tools_dir=$(mktemp -d)
+npm install --prefix "$tools_dir" --ignore-scripts --no-audit axe-core@4.10.3
+SG_AXE_PATH="$tools_dir/node_modules/axe-core/axe.min.js" CONFIGURATION=Release sh scripts/smoke.sh
+```
+
+Before accessibility sign-off, manually traverse each workflow in both directions without a pointer, check unobscured focus, zoom and reflow, and confirm error recovery and status announcements with a screen reader. Automated checks cannot establish full conformance.
