@@ -42,6 +42,9 @@ public static class Sessions
             o.ResponseType = "code";
             o.UsePkce = true;
             o.MapInboundClaims = false;
+            // Default claim actions delete the validated issuer after OnTokenValidated.
+            // Keep only the session claims explicitly rebuilt by our handler.
+            o.ClaimActions.Clear();
             o.SignInScheme = Cookie;
             o.Events.OnTokenValidated = context =>
             {
