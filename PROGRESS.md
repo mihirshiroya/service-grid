@@ -22,6 +22,22 @@ Run `python scripts/progress.py` to refresh.
 | [ ] | [Step 15: Rollout and support](docs/steps/15-rollout.md) | 5/8 | IN PROGRESS |
 <!-- status:end -->
 
+## Release hold and remaining evidence
+
+The local implementation exception in [DECISIONS.md](docs/DECISIONS.md) covers synthetic engineering only. Keep staging, live delivery, stock consumption, payments and auto-booking disabled. Use [release evidence](docs/release-evidence.md) and the [rollout checklist](docs/rollout.md) for verification.
+
+| Step | What must still happen |
+|---|---|
+| 01 | Pilot leads supply observations and anonymized forms, begin registrations and approve exception ownership. D01–D13 are approved. |
+| 02–04 | Resolve D16, obtain deployment approval, verify staging and revisit the estimate. Register Entra, verify real MFA claims, invitation onboarding and revocation against live sessions. |
+| 08–09 | Register the sender and verify real receipt with consent. Agree retention, collect four weeks of baseline data, train both pilots, review incidents and obtain written acceptance. |
+| 10 | Reconcile a physical count before enabling consumption. |
+| 11 | D18 requires adviser examples and approved invoice fields before private PDF generation and secure billing delivery. D17 requires a confirmed provider for status lookup before retry and daily statement reconciliation. Signed notice intake alone cannot settle funds. Obtain tax and finance approval. |
+| 12 | Confirm D17, company senders, templates, allowed fields, consent evidence and fallback permissions. Implement and verify WhatsApp preview, send-time consent, callback history and outage recovery. Test ranking on approved pilot data with dispatchers before enabling automatic bookings. |
+| 13 | Finance must approve billed and cash totals separately. |
+| 14 | Approve Testcontainers adoption for the real PostgreSQL suite, complete manual accessibility checks, verify deployed encryption, logging, access revocation and alert routing, and settle D19 including financial exceptions before implementing deletion. Resolve outstanding CI failures and critical defects before clearance. |
+| 15 | Rehearse rollback in approved staging, obtain written sign-off, then monitor one authorized company for a full business day before expansion. |
+
 ## Work log
 - 2026-12-26 S01-T3 · awk matrix column check and PRD review passed
 - 2026-12-26 S01-T4 · awk transition table check and lifecycle review passed
@@ -102,3 +118,4 @@ Run `python scripts/progress.py` to refresh.
 - 2026-12-27 S15 · S15-V1 sh scripts/rehearse-rollback.sh 8baf260 passed locally only. Staging awaits D16 and approval.
 - 2026-12-27 S03 · S03-T2 Release build, format, unit and seven isolated authentication and onboarding tests passed. Synthetic signed code flow with PKCE and logout. Entra registration and live MFA verification remain open.
 - 2026-12-27 S14 · S14-T2 sh scripts/release-test.sh passed. Release smoke with SG_AXE_PATH passed all 14 scans. Manual review open.
+- 2026-12-27 S15 · S15-G1 python scripts/progress.py --check and local document links passed. Reviewed all 29 open items. Release held.
