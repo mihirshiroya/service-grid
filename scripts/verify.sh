@@ -2,6 +2,7 @@
 set -eu
 export NG_CLI_ANALYTICS=false
 python scripts/progress.py --check
+python tests/reconcile.py
 dotnet restore --locked-mode
 dotnet build --no-restore -m:3
 dotnet format whitespace --verify-no-changes --no-restore

@@ -141,3 +141,20 @@ Use Company reports for completion, first-visit outcomes, completed visits, SLA 
 ## Release rehearsal
 
 Run `sh scripts/release-test.sh` from a disposable checkout with local credentials. This uses Release binaries and a production Angular build. The local API uses the Development environment for OpenAPI comparison. See [release evidence](release-evidence.md) and the [rollout runbook](rollout.md). No command in this rehearsal promotes a build.
+
+## Daily settlement review
+
+Finance should obtain independent, complete exports of the provider statement and corresponding gateway ledger entries for the same company, account and company-local day. Keep both outside Git. Exclude manual cash, credits and pending reservations. Normalize both files to this exact CSV header.
+
+```csv
+company,account,day,kind,reference,amount_paise,currency
+00000000-0000-0000-0000-000000000001,acct_a,2026-01-01,Payment,pay_example,106200,INR
+```
+
+Use the provider entity ID once per final outcome. Map captured payments to Payment, processed refunds to Refund and failed refunds to Failed. Use positive integer paise for each. Run from the repository root.
+
+```sh
+python scripts/reconcile.py "$COMPANY_UUID" "$ACCOUNT" "$DAY" "$STATEMENT_CSV" "$LEDGER_CSV"
+```
+
+Exit 0 means the supplied entries agree. Exit 1 lists exceptions by source line number. Exit 2 requires correcting input or independently confirming no activity. Check statement completeness and investigate missing entries, amount differences and cutoff timing with Finance. Never post or retry based on this comparison. Status lookup after timeout and automated provider retrieval remain pending.

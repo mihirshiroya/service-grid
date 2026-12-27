@@ -119,3 +119,4 @@ The local implementation exception in [DECISIONS.md](docs/DECISIONS.md) covers s
 - 2026-12-27 S03 · S03-T2 Release build, format, unit and seven isolated authentication and onboarding tests passed. Synthetic signed code flow with PKCE and logout. Entra registration and live MFA verification remain open.
 - 2026-12-27 S14 · S14-T2 sh scripts/release-test.sh passed. Release smoke with SG_AXE_PATH passed all 14 scans. Manual review open.
 - 2026-12-27 S15 · S15-G1 python scripts/progress.py --check and local document links passed. Reviewed all 29 open items. Release held.
+- 2026-12-27 S11-T10 · python tests/reconcile.py passed 3 tests. Manual export comparison only. Provider retrieval and timeout checks pending.
