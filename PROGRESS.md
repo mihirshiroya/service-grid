@@ -37,6 +37,21 @@ Run `python scripts/progress.py` to refresh.
 - [x] F04 Reuse recorded parts in a technician-reviewed work summary without changing stock.
 
 
+## Dispatch planning
+
+[Research and scope](docs/dispatch-research.md)
+
+- [x] F05 Review public calendar and field-service implementations against the dispatch workflow.
+- [ ] F06 Search unassigned jobs and booked visits across reference, issue, skill and area without hiding reassignment alerts.
+- [ ] F06 Show unassigned demand, booked minutes and distinct bookings in the selected range.
+- [ ] F06 Compare technician workloads and sort by booked minutes.
+- [ ] F07 Switch between the grid and a chronological agenda with local day totals and overnight splits.
+- [ ] F07 Open a visit from the agenda and move it using the existing protected booking form.
+- [ ] F07 Jump to the current company date and clear dispatch filters.
+- [ ] F08 Compare openings chronologically across technicians and narrow to one technician.
+- [ ] F08 Pick the first or last fitting start and preview the actual visit end.
+- [ ] F08 Invalidate outdated suggestions when inputs change and explain empty results.
+
 ## Release hold and remaining evidence
 
 The local implementation exception in [DECISIONS.md](docs/DECISIONS.md) covers synthetic engineering only. Keep staging, live delivery, stock consumption, payments and auto-booking disabled. Use [release evidence](docs/release-evidence.md) and the [rollout checklist](docs/rollout.md) for verification.
@@ -145,3 +160,4 @@ The local implementation exception in [DECISIONS.md](docs/DECISIONS.md) covers s
 - 2026-12-27 F03 · Angular build, eleven unit tests, formatting and Release browser smoke passed. Private notes excluded and activity focus verified.
 - 2026-12-27 F04 · Release build, 14 backend and 13 Angular unit tests, 44 integration tests on rerun, 17 accessibility scans and worker replay passed. Initial list p95 miss recorded in release evidence.
 - 2026-12-27 CI · Full Debug and Release verification passed locally. Default verification to Release and report failed stages and load timings in GitHub Actions. Hosted failure logs unavailable.
+- 2026-12-29 F05 · Reviewed three public implementations and checked dispatch scope against Board.cs and CapacityRoutes.cs. Progress check passed.
