@@ -13,6 +13,7 @@
     <small>Updating dispatch…</small>
   }
   @if (board(); as b) {
+    @let view = summary()!;
     <fieldset [disabled]="busy()">
       <small>{{ b.timezone }} · LOCAL TIME</small>
       @if (alerts.length) {
@@ -41,16 +42,55 @@
         <button class="secondary" (click)="shift(days.length)" aria-label="Next dates">→</button>
         <button [attr.aria-pressed]="days.length === 1" (click)="refresh(b.start, 1)">Day</button>
         <button [attr.aria-pressed]="days.length === 7" (click)="refresh(b.start, 7)">Week</button>
-        <select aria-label="Filter technician" [formControl]="nameFilter">
+        <select
+          aria-label="Filter technician"
+          #person
+          [value]="employee()"
+          (change)="employee.set(person.value)"
+        >
           <option value="">All technicians</option>
           @for (tech of b.staff; track tech.id) {
             <option [value]="tech.id">{{ tech.name }}</option>
           }
         </select>
       </div>
-      <h3>Unassigned · {{ waiting.length }}</h3>
+      <div class="line filters">
+        <label
+          >Search dispatch<input
+            type="search"
+            placeholder="Reference, issue, skill or area"
+            #search
+            [value]="query()"
+            (input)="query.set(search.value)"
+        /></label>
+        <label
+          >Technician order<select
+            #sort
+            [value]="byLoad() ? 'load' : 'default'"
+            (change)="byLoad.set(sort.value === 'load')"
+          >
+            <option value="default">Default order</option>
+            <option value="load">Least booked first</option>
+          </select></label
+        >
+        <button class="secondary" (click)="resetFilters()">Clear filters</button>
+      </div>
+      <div class="totals" role="status" aria-label="Dispatch totals">
+        <span
+          >Unassigned <strong>{{ view.waiting.length }}</strong>{{ view.demand }} min
+          requested</span
+        >
+        <span
+          >Booked visits <strong>{{ view.count }}</strong>{{ view.minutes }} min booked</span
+        >
+      </div>
+      <small
+        >Totals reflect matches. Technician selection affects booked visits only. Travel and work in
+        progress are excluded.</small
+      >
+      <h3>Unassigned · {{ view.waiting.length }}</h3>
       <div class="line">
-        @for (item of waiting; track item.ticketId) {
+        @for (item of view.waiting; track item.ticketId) {
           <button
             class="job"
             draggable="true"
@@ -62,7 +102,7 @@
             {{ item.skills }}
           </button>
         } @empty {
-          <p>No requests awaiting dispatch.</p>
+          <p>{{ query().trim() ? 'No unassigned matches.' : 'No requests awaiting dispatch.' }}</p>
         }
       </div>
       <p>Select a ticket or visit, or drag it to a technician’s date. Confirm in the form below.</p>
@@ -77,12 +117,17 @@
             </tr>
           </thead>
           <tbody>
-            @for (tech of staff; track tech.id) {
+            @for (tech of view.rows; track tech.id) {
               <tr>
-                <th scope="row">{{ tech.name }}</th>
-                @for (day of days; track day) {
-                  <td (dragover)="$event.preventDefault()" (drop)="drop($event, tech.id, day)">
-                    @for (item of visits(tech.id, day); track item.visit!.id) {
+                <th scope="row">
+                  {{ tech.name }}<br /><small>{{ tech.minutes }} min booked</small>
+                </th>
+                @for (column of view.schedule; track column.date) {
+                  <td
+                    (dragover)="$event.preventDefault()"
+                    (drop)="drop($event, tech.id, column.date)"
+                  >
+                    @for (item of jobsFor(column.slots, tech.id); track item.visit!.id) {
                       <button
                         class="slot"
                         [class.flag]="item.visit!.reassignReason"

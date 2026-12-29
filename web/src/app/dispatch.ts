@@ -1,17 +1,21 @@
 import { Control, Picker, Dialogs } from './ui/controls';
-import { Component, inject, input, output, signal, OnInit, OnDestroy } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  OnInit,
+  OnDestroy,
+} from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { Assignment, Availability, Booking, Confirmation, DispatchBoard } from './api/models';
 import { instant, localTime } from './team';
 
-function plusDays(date: string, n: number) {
-  const day = new Date(date + 'T00:00:00Z');
-  day.setUTCDate(day.getUTCDate() + n);
-  return day.toISOString().slice(0, 10);
-}
-
+import { plan, plusDays } from './planning';
 @Component({
   selector: 'app-dispatch',
   imports: [Control, Picker, ReactiveFormsModule],
@@ -58,7 +62,18 @@ export class Dispatch implements OnInit, OnDestroy {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly notice = signal('');
-  readonly nameFilter = this.fb.control('');
+  readonly query = signal('');
+  readonly employee = signal('');
+  readonly byLoad = signal(false);
+  readonly summary = computed(() => {
+    const board = this.board();
+    return board ? plan(board, this.query(), this.employee(), this.byLoad()) : null;
+  });
+  resetFilters() {
+    this.employee.set('');
+    this.query.set('');
+    this.byLoad.set(false);
+  }
   readonly form = this.fb.group({
     technicianId: ['', Validators.required],
     area: ['', Validators.required],
@@ -80,27 +95,11 @@ export class Dispatch implements OnInit, OnDestroy {
   get alerts() {
     return this.board()?.jobs.filter((j) => j.visit?.reassignReason) ?? [];
   }
-  get waiting() {
-    return this.board()?.jobs.filter((j) => !j.visit) ?? [];
-  }
-  get staff() {
-    return (
-      this.board()?.staff.filter((t) => !this.nameFilter.value || t.id === this.nameFilter.value) ??
-      []
-    );
-  }
   stamp(date: string) {
     return localTime(date, this.board()!.timezone).slice(0, 16);
   }
-  visits(id: string, date: string) {
-    return this.board()!
-      .jobs.filter(
-        (j) =>
-          j.visit?.technicianId === id &&
-          this.stamp(j.visit.startsAt) < plusDays(date, 1) + 'T00:00' &&
-          this.stamp(j.visit.endsAt) > date + 'T00:00',
-      )
-      .sort((a, b) => a.visit!.startsAt.localeCompare(b.visit!.startsAt));
+  jobsFor(slots: ReturnType<typeof plan>['schedule'][number]['slots'], id: string) {
+    return slots.filter((slot) => slot.technician === id).map((slot) => slot.job);
   }
   ngOnInit() {
     this.refresh();

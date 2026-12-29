@@ -97,3 +97,24 @@ button:focus-visible,
   outline: 3px solid #3753cc;
   outline-offset: 2px;
 }
+.filters {
+  align-items: flex-end;
+  margin: 16px 0;
+}
+.totals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 16px;
+  font-size: 14px;
+}
+.totals span {
+  padding: 16px;
+}
+.totals strong {
+  display: block;
+  letter-spacing: -0.05em;
+  font-size: 32px;
+  color: var(--lime);
+}
