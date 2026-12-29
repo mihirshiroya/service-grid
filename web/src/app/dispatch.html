@@ -106,7 +106,7 @@
           <p>{{ query().trim() ? 'No unassigned matches.' : 'No requests awaiting dispatch.' }}</p>
         }
       </div>
-      <div class="line" role="group" aria-label="Schedule layout">
+      <div class="line layout" role="group" aria-label="Schedule layout">
         <button [attr.aria-pressed]="!agenda()" (click)="agenda.set(false)">Grid</button>
         <button [attr.aria-pressed]="agenda()" (click)="agenda.set(true)">Agenda</button>
       </div>

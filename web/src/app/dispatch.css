@@ -153,3 +153,33 @@ button:focus-visible,
   text-align: left;
   flex: 1 1 210px;
 }
+.layout {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.openings label {
+  display: block;
+  margin-top: 8px;
+}
+.openings article {
+  align-items: center;
+  border-top: 1px solid var(--line);
+}
+.openings article > b {
+  flex: 0 1 140px;
+  overflow-wrap: anywhere;
+}
+.openings button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 580px) {
+  .openings article > b {
+    flex-basis: 100%;
+  }
+  .editor,
+  .openings {
+    padding: 12px;
+  }
+}

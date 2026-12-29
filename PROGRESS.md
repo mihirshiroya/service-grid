@@ -51,6 +51,7 @@ Run `python scripts/progress.py` to refresh.
 - [x] F08 Compare openings chronologically across technicians and narrow to one technician.
 - [x] F08 Pick the first or last fitting start and preview the actual visit end.
 - [x] F08 Invalidate outdated suggestions when inputs change and explain empty results.
+- [x] F09 Separate layout controls and opening filters, and verify narrow-screen appointment choices.
 
 ## Release hold and remaining evidence
 
@@ -164,3 +165,4 @@ The local implementation exception in [DECISIONS.md](docs/DECISIONS.md) covers s
 - 2026-12-29 F06 · Search dispatch and compare booked workloads. Angular build, Prettier, npm test and sh scripts/smoke.sh with axe passed.
 - 2026-12-29 F07 · Add a company-local agenda with daily totals and keyboard rescheduling. Angular build, Prettier, npm test and sh scripts/smoke.sh with axe passed.
 - 2026-12-29 F08 · Compare fitting appointments and invalidate stale suggestions. Angular build, Prettier, npm test and sh scripts/smoke.sh with axe passed.
+- 2026-12-29 F09 · Separate dispatch controls and verify narrow appointment layouts. Angular build, Prettier, npm test and sh scripts/smoke.sh with axe passed.

@@ -62,3 +62,17 @@ The email drill verifies polling of the original operation after a lost submissi
 ## Field service enhancements
 
 The Release build passed 14 .NET and 13 Angular unit tests. The first 100-user run measured list p95 546.8 ms against 500 ms, booking 916.7 ms and alerts 1414.3 ms. An isolated rerun of the same Release binaries passed 44 integration tests including site history, company isolation, role denial and the unchanged performance limits. The rerun measured 411.7 ms list, 792.7 ms booking and 1355.0 ms alerts. Both recovery drills passed. The variation leaves a capacity risk to check on dedicated staging hardware. No pilot throughput or staff time savings have been measured.
+
+### Dispatch planning, 2026-12-29
+
+The new planner uses the existing dispatch and availability responses. No server, database or threshold changes were made. [F06](https://github.com/mihirshiroya/service-grid/actions/runs/52485409403), [F07](https://github.com/mihirshiroya/service-grid/actions/runs/52485718009) and [F08](https://github.com/mihirshiroya/service-grid/actions/runs/52486109052) passed hosted verification. The [research-only run](https://github.com/mihirshiroya/service-grid/actions/runs/52484941397) missed the booking budget at 1,001.2 ms.
+
+Two local Release runs of the same 100-session test on F08 passed 43 of 44 integration tests each. The load test failed both times.
+
+| p95 in ms | List | Booking | Alert |
+|---|---:|---:|---:|
+| Target below | 500 | 1,000 | 5,000 |
+| Local 1 | 1,091.9 | 2,755.9 | 4,232.0 |
+| Local 2 | 1,224.1 | 1,996.3 | 3,255.1 |
+
+Performance remains unresolved across environments. Profile the list and booking paths under representative pilot load before rollout. The local script stopped at the load failure, so recovery evidence for these changes comes from hosted verification. Browser journeys use synthetic API responses. They verify the user interaction and request payloads separately from PostgreSQL integration tests.
