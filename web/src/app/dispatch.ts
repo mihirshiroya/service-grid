@@ -62,6 +62,7 @@ export class Dispatch implements OnInit, OnDestroy {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly notice = signal('');
+  readonly agenda = signal(false);
   readonly query = signal('');
   readonly employee = signal('');
   readonly byLoad = signal(false);

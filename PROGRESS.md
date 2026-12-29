@@ -45,9 +45,9 @@ Run `python scripts/progress.py` to refresh.
 - [x] F06 Search unassigned jobs and booked visits across reference, issue, skill and area without hiding reassignment alerts.
 - [x] F06 Show unassigned demand, booked minutes and distinct bookings in the selected range.
 - [x] F06 Compare technician workloads and sort by booked minutes.
-- [ ] F07 Switch between the grid and a chronological agenda with local day totals and overnight splits.
-- [ ] F07 Open a visit from the agenda and move it using the existing protected booking form.
-- [ ] F07 Jump to the current company date and clear dispatch filters.
+- [x] F07 Switch between the grid and a chronological agenda with local day totals and overnight splits.
+- [x] F07 Open a visit from the agenda and move it using the existing protected booking form.
+- [x] F07 Jump to the current company date and clear dispatch filters.
 - [ ] F08 Compare openings chronologically across technicians and narrow to one technician.
 - [ ] F08 Pick the first or last fitting start and preview the actual visit end.
 - [ ] F08 Invalidate outdated suggestions when inputs change and explain empty results.
@@ -162,3 +162,4 @@ The local implementation exception in [DECISIONS.md](docs/DECISIONS.md) covers s
 - 2026-12-27 CI · Full Debug and Release verification passed locally. Default verification to Release and report failed stages and load timings in GitHub Actions. Hosted failure logs unavailable.
 - 2026-12-29 F05 · Reviewed three public implementations and checked dispatch scope against Board.cs and CapacityRoutes.cs. Progress check passed.
 - 2026-12-29 F06 · Search dispatch and compare booked workloads. Angular build, Prettier, npm test and sh scripts/smoke.sh with axe passed.
+- 2026-12-29 F07 · Add a company-local agenda with daily totals and keyboard rescheduling. Angular build, Prettier, npm test and sh scripts/smoke.sh with axe passed.

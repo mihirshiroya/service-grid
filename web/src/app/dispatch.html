@@ -31,6 +31,7 @@
         <button class="secondary" (click)="shift(-days.length)" aria-label="Previous dates">
           ←
         </button>
+        <button class="secondary" (click)="refresh('')">Today</button>
         <sg-picker
           ><input
             type="date"
@@ -105,56 +106,94 @@
           <p>{{ query().trim() ? 'No unassigned matches.' : 'No requests awaiting dispatch.' }}</p>
         }
       </div>
-      <p>Select a ticket or visit, or drag it to a technician’s date. Confirm in the form below.</p>
-      <div class="scroll" tabindex="0" aria-label="Visit calendar">
-        <table>
-          <thead>
-            <tr>
-              <th>Technician</th>
-              @for (day of days; track day) {
-                <th scope="col">{{ day }}</th>
+      <div class="line" role="group" aria-label="Schedule layout">
+        <button [attr.aria-pressed]="!agenda()" (click)="agenda.set(false)">Grid</button>
+        <button [attr.aria-pressed]="agenda()" (click)="agenda.set(true)">Agenda</button>
+      </div>
+      @if (agenda()) {
+        <div class="agenda" role="region" aria-label="Visit agenda">
+          @if (!view.count) {
+            <p>No booked visits match these dates and filters.</p>
+          }
+          @for (day of view.schedule; track day.date) {
+            @if (day.entries.length) {
+              <h3>{{ day.date }} · {{ day.minutes }} min booked</h3>
+              @for (entry of day.entries; track entry.job.visit!.id) {
+                <button
+                  class="slot"
+                  [class.flag]="entry.job.visit!.reassignReason"
+                  (click)="choose(entry.job)"
+                >
+                  <b>{{ entry.from }} – {{ entry.to }} · {{ entry.name }}</b>
+                  {{ entry.job.reference }} · {{ entry.job.visit!.area }} · {{ entry.job.issue }}
+                  @if (entry.continued) {
+                    <span> · From previous day</span>
+                  }
+                  @if (entry.continues) {
+                    <span> · Continues tomorrow</span>
+                  }
+                  @if (entry.job.visit!.reassignReason) {
+                    <span> · Reassignment required</span>
+                  }
+                </button>
               }
-            </tr>
-          </thead>
-          <tbody>
-            @for (tech of view.rows; track tech.id) {
+            }
+          }
+        </div>
+      } @else {
+        <p>
+          Select a ticket or visit, or drag it to a technician’s date. Confirm in the form below.
+        </p>
+        <div class="scroll" tabindex="0" aria-label="Visit calendar">
+          <table>
+            <thead>
               <tr>
-                <th scope="row">
-                  {{ tech.name }}<br /><small>{{ tech.minutes }} min booked</small>
-                </th>
-                @for (column of view.schedule; track column.date) {
-                  <td
-                    (dragover)="$event.preventDefault()"
-                    (drop)="drop($event, tech.id, column.date)"
-                  >
-                    @for (item of jobsFor(column.slots, tech.id); track item.visit!.id) {
-                      <button
-                        class="slot"
-                        [class.flag]="item.visit!.reassignReason"
-                        draggable="true"
-                        (dragstart)="drag($event, item)"
-                        (dragend)="endDrag()"
-                        (click)="choose(item)"
-                      >
-                        <b>{{ item.reference }}</b>
-                        {{ stamp(item.visit!.startsAt).slice(11) }} –
-                        {{ stamp(item.visit!.endsAt).slice(11) }} <br />{{ item.visit!.area }} ·
-                        {{ item.issue }}
-                      </button>
-                    } @empty {
-                      <span>—</span>
-                    }
-                  </td>
+                <th>Technician</th>
+                @for (day of days; track day) {
+                  <th scope="col">{{ day }}</th>
                 }
               </tr>
-            } @empty {
-              <tr>
-                <td>No technicians</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              @for (tech of view.rows; track tech.id) {
+                <tr>
+                  <th scope="row">
+                    {{ tech.name }}<br /><small>{{ tech.minutes }} min booked</small>
+                  </th>
+                  @for (column of view.schedule; track column.date) {
+                    <td
+                      (dragover)="$event.preventDefault()"
+                      (drop)="drop($event, tech.id, column.date)"
+                    >
+                      @for (item of jobsFor(column.slots, tech.id); track item.visit!.id) {
+                        <button
+                          class="slot"
+                          [class.flag]="item.visit!.reassignReason"
+                          draggable="true"
+                          (dragstart)="drag($event, item)"
+                          (dragend)="endDrag()"
+                          (click)="choose(item)"
+                        >
+                          <b>{{ item.reference }}</b>
+                          {{ stamp(item.visit!.startsAt).slice(11) }} –
+                          {{ stamp(item.visit!.endsAt).slice(11) }} <br />{{ item.visit!.area }} ·
+                          {{ item.issue }}
+                        </button>
+                      } @empty {
+                        <span>—</span>
+                      }
+                    </td>
+                  }
+                </tr>
+              } @empty {
+                <tr>
+                  <td>No technicians</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
       @if (job(); as j) {
         <div class="editor">
           <h3>{{ j.visit ? 'Move' : 'Book' }} {{ j.reference }} · {{ j.duration }} min</h3>

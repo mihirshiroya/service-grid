@@ -118,3 +118,18 @@ button:focus-visible,
   font-size: 32px;
   color: var(--lime);
 }
+.agenda .slot {
+  cursor: pointer;
+  background: var(--canvas);
+  border-color: var(--lime);
+  font-size: 15px;
+  padding: 16px;
+  margin-bottom: 8px;
+}
+.agenda .slot.flag {
+  background: #fff3d9;
+  border-color: #a86505;
+}
+.agenda .slot:hover {
+  background: var(--wash);
+}

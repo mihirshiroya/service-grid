@@ -1,5 +1,5 @@
 import { DispatchBoard } from './api/models';
-import { instant } from './team';
+import { instant, localTime } from './team';
 
 export function plusDays(date: string, n: number) {
   const day = new Date(date + 'T00:00:00Z');
@@ -38,9 +38,30 @@ export function plan(board: DispatchBoard, query: string, employee: string, byLo
     .sort((a, b) => a.start - b.start);
   const rows = staff.map((person) => ({ ...person, minutes: loads.get(person.id) ?? 0 }));
   if (byLoad) rows.sort((a, b) => a.minutes - b.minutes || a.name.localeCompare(b.name));
+  const names = new Map(staff.map((person) => [person.id, person.name]));
+  const clock = (time: number) =>
+    localTime(new Date(time).toISOString(), board.timezone).slice(11, 16);
   const schedule = days.map((date, i) => {
     const slots = visits.filter((v) => v.start < edges[i + 1] && v.end > edges[i]);
-    return { date, slots };
+    const entries = slots.map((slot) => {
+      const start = Math.max(slot.start, edges[i]);
+      const end = Math.min(slot.end, edges[i + 1]);
+      return {
+        job: slot.job,
+        name: names.get(slot.technician) ?? 'Technician unavailable',
+        from: clock(start),
+        to: end === edges[i + 1] ? '24:00' : clock(end),
+        continued: start > slot.start,
+        continues: end < slot.end,
+        minutes: (end - start) / 60000,
+      };
+    });
+    return {
+      date,
+      slots,
+      entries,
+      minutes: entries.reduce((total, entry) => total + entry.minutes, 0),
+    };
   });
   return {
     waiting,

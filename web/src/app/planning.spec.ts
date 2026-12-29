@@ -56,3 +56,26 @@ it('matches terms across fields without treating unassigned work as assigned', (
   expect(plan(board, 'North', '', false).waiting).toHaveLength(0);
   expect(plan(board, 'leak', 'u', false)).toMatchObject({ demand: 60, count: 0 });
 });
+it('splits an overnight visit without counting it twice in a week', () => {
+  const view = plan({ ...board, start: '2030-01-01', days: 7, jobs: [overnight] }, '', '', false);
+  expect(view.count).toBe(1);
+  expect(view.minutes).toBe(60);
+  expect(view.schedule[0].entries[0]).toMatchObject({
+    name: 'Dev',
+    from: '23:30',
+    to: '24:00',
+    continues: true,
+    minutes: 30,
+  });
+  expect(view.schedule[1].entries[0]).toMatchObject({
+    from: '00:00',
+    to: '00:30',
+    continued: true,
+    minutes: 30,
+  });
+});
+it('orders the agenda by instant and excludes visits ending at the day boundary', () => {
+  const view = plan({ ...board, start: '2030-01-01', days: 7 }, '', '', false);
+  expect(view.schedule[0].entries.map((e) => e.job.reference)).toEqual(['SG-3', 'SG-1']);
+  expect(view.schedule[1].entries).toHaveLength(1);
+});
