@@ -133,3 +133,23 @@ button:focus-visible,
 .agenda .slot:hover {
   background: var(--wash);
 }
+.finish {
+  background: var(--wash);
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 14px;
+}
+.openings {
+  margin-top: 16px;
+  background: var(--paper);
+  padding: 16px;
+  border-radius: 14px;
+}
+.openings article {
+  margin: 8px 0 0;
+  flex-wrap: wrap;
+}
+.openings button {
+  text-align: left;
+  flex: 1 1 210px;
+}

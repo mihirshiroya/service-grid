@@ -1,5 +1,5 @@
 import { DispatchBoard, Assignment } from './api/models';
-import { plan } from './planning';
+import { openings, plan } from './planning';
 
 function visit(id: string, start: string, end: string): Assignment {
   return {
@@ -78,4 +78,27 @@ it('orders the agenda by instant and excludes visits ending at the day boundary'
   const view = plan({ ...board, start: '2030-01-01', days: 7 }, '', '', false);
   expect(view.schedule[0].entries.map((e) => e.job.reference)).toEqual(['SG-3', 'SG-1']);
   expect(view.schedule[1].entries).toHaveLength(1);
+});
+const free = (employee: string, start: string, end: string) => ({
+  employee,
+  name: employee,
+  reason: null,
+  windows: [{ start, end }],
+});
+it('compares openings by instant, preserving server rank on ties', () => {
+  const list = [
+    free('z', '2030-01-02T04:00Z', '2030-01-02T05:00Z'),
+    free('a', '2030-01-02T04:00Z', '2030-01-02T05:00Z'),
+    free('b', '2030-01-02T09:00+05:30', '2030-01-02T11:00+05:30'),
+  ];
+  expect(openings(list, 60, '').map((w) => w.name)).toEqual(['b', 'z', 'a']);
+  expect(openings(list, 60, 'z')[0].choices).toHaveLength(1);
+  expect(openings(list, 61, 'z')).toHaveLength(0);
+});
+it('rounds inward and keeps a full visit inside an overnight opening', () => {
+  const result = openings([free('a', '2030-01-01T23:00:10Z', '2030-01-02T00:30:45Z')], 60, '');
+  expect(result[0].choices).toEqual([
+    { start: '2030-01-01T23:01:00.000Z', end: '2030-01-02T00:01:00.000Z' },
+    { start: '2030-01-01T23:30:00.000Z', end: '2030-01-02T00:30:00.000Z' },
+  ]);
 });

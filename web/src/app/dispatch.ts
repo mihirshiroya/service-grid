@@ -15,7 +15,7 @@ import { firstValueFrom } from 'rxjs';
 import { Assignment, Availability, Booking, Confirmation, DispatchBoard } from './api/models';
 import { instant, localTime } from './team';
 
-import { plan, plusDays } from './planning';
+import { openings, plan, plusDays } from './planning';
 @Component({
   selector: 'app-dispatch',
   imports: [Control, Picker, ReactiveFormsModule],
@@ -58,7 +58,28 @@ export class Dispatch implements OnInit, OnDestroy {
   private fb = inject(FormBuilder).nonNullable;
   readonly board = signal<DispatchBoard | null>(null);
   readonly job = signal<Assignment | null>(null);
-  readonly options = signal<Availability[]>([]);
+  readonly options = signal<Availability[] | null>(null);
+  readonly optionTech = signal('');
+  readonly windows = computed(() =>
+    openings(this.options() ?? [], Number(this.job()?.duration), this.optionTech()),
+  );
+  readonly stale = signal(false);
+  resetOptions() {
+    this.options.set(null);
+    this.optionTech.set('');
+  }
+  get finish() {
+    const start = this.form.controls.start.value;
+    if (!start) return '';
+    try {
+      return this.stamp(this.endsAt(instant(start, this.board()!.timezone))).replace('T', ' ');
+    } catch {
+      return 'Check the local start time';
+    }
+  }
+  private endsAt(start: string) {
+    return new Date(Date.parse(start) + Number(this.job()!.duration) * 60000).toISOString();
+  }
   readonly busy = signal(false);
   readonly error = signal('');
   readonly notice = signal('');
@@ -119,6 +140,7 @@ export class Dispatch implements OnInit, OnDestroy {
     return firstValueFrom(this.http.get<T>('/api/v1/' + path, { headers: this.headers() }));
   }
   private async load(date = this.board()?.start, days = Number(this.board()?.days ?? 1)) {
+    this.resetOptions();
     const result = await this.get<DispatchBoard>(
       'dispatch?days=' + days + (date ? '&from=' + date : ''),
     );
@@ -154,7 +176,8 @@ export class Dispatch implements OnInit, OnDestroy {
   }
   clear() {
     this.job.set(null);
-    this.options.set([]);
+    this.resetOptions();
+    this.stale.set(false);
     this.changed.emit(false);
     this.form.reset();
     this.retry = undefined;
@@ -189,6 +212,7 @@ export class Dispatch implements OnInit, OnDestroy {
     this.endDrag();
   }
   private async alternatives() {
+    this.resetOptions();
     const job = this.job()!;
     const from = this.form.controls.start.value.slice(0, 10) || this.board()!.start;
     const query = new URLSearchParams({
@@ -208,13 +232,16 @@ export class Dispatch implements OnInit, OnDestroy {
   pick(id: string, date: string) {
     this.form.patchValue({ technicianId: id, start: this.stamp(date) });
     this.form.markAsDirty();
+    this.resetOptions();
+    document.getElementById('confirm-slot')?.focus();
   }
   submit() {
+    if (this.stale()) return;
     this.run(async () => {
       const job = this.job()!;
       const fields = this.form.getRawValue();
       const startsAt = instant(fields.start, this.board()!.timezone);
-      const endsAt = new Date(Date.parse(startsAt) + Number(job.duration) * 60000).toISOString();
+      const endsAt = this.endsAt(startsAt);
       const payload: Booking = {
         technicianId: fields.technicianId,
         startsAt,
@@ -244,8 +271,9 @@ export class Dispatch implements OnInit, OnDestroy {
         );
       } catch (e) {
         if (!(e instanceof HttpErrorResponse) || ![409, 412].includes(e.status)) throw e;
+        this.stale.set(e.status === 412);
         await this.load();
-        await this.alternatives();
+        if (!this.stale()) await this.alternatives();
         this.error.set(
           e.status === 409
             ? 'Slot unavailable. Your input is unchanged. Choose another opening.'

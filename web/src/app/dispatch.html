@@ -204,7 +204,7 @@
                 id="dispatch-area"
                 formControlName="area"
                 maxlength="100"
-                (input)="options.set([])"
+                (input)="resetOptions()"
             /></label>
             <label>Parts to bring<input formControlName="parts" maxlength="1000" /></label>
             <label
@@ -212,7 +212,10 @@
             /></label>
             <label
               >Visit start<sg-picker
-                ><input type="datetime-local" formControlName="start" /></sg-picker
+                ><input
+                  type="datetime-local"
+                  formControlName="start"
+                  (input)="resetOptions()" /></sg-picker
             ></label>
             <label
               >Assign technician<select formControlName="technicianId">
@@ -226,11 +229,18 @@
               class="secondary"
               type="button"
               (click)="find()"
-              [disabled]="form.controls.area.invalid"
+              [disabled]="form.controls.area.invalid || stale()"
             >
               Find alternatives
             </button>
-            <button [disabled]="form.invalid">Confirm {{ j.visit ? 'move' : 'booking' }}</button>
+            @if (finish) {
+              <span class="finish" aria-live="polite"
+                >Visit ends {{ finish }} · {{ b.timezone }}</span
+              >
+            }
+            <button id="confirm-slot" [disabled]="form.invalid || stale()">
+              Confirm {{ j.visit ? 'move' : 'booking' }}
+            </button>
             @if (j.visit) {
               <button type="button" class="secondary" (click)="cancelVisit()">
                 Cancel booking
@@ -238,16 +248,60 @@
             }
             <button type="button" class="secondary" (click)="clear()">Dismiss</button>
           </form>
-          @for (option of options(); track option.employee) {
-            <article>
-              <b>{{ option.name }}</b> {{ option.reason }}
-              @for (window of option.windows; track window.start) {
-                <button class="secondary" (click)="pick(option.employee, window.start)">
-                  {{ stamp(window.start).replace('T', ' ') }} –
-                  {{ stamp(window.end).replace('T', ' ') }}
-                </button>
+          @if (stale()) {
+            <p role="alert">Select the updated ticket or visit to continue.</p>
+          }
+          @if (options(); as results) {
+            <div class="openings" role="region" aria-label="Available appointments">
+              <h3>Openings · {{ windows().length }}</h3>
+              <small
+                >Next 7 days from {{ form.controls.start.value.slice(0, 10) || b.start }} ·
+                {{ b.timezone }}. Choose a time, then confirm above.</small
+              >
+              <label
+                >Compare openings<select
+                  #candidate
+                  [value]="optionTech()"
+                  (change)="optionTech.set(candidate.value)"
+                >
+                  <option value="">All technicians</option>
+                  @for (option of results; track option.employee) {
+                    <option [value]="option.employee">{{ option.name }}</option>
+                  }
+                </select></label
+              >
+              @for (window of windows(); track window.employee + window.first) {
+                <article>
+                  <b>{{ window.name }}</b>
+                  @for (choice of window.choices; track choice.start; let first = $first) {
+                    <button
+                      class="secondary"
+                      (click)="pick(window.employee, choice.start)"
+                      [attr.aria-label]="
+                        window.name +
+                        ' · ' +
+                        stamp(choice.start).replace('T', ' ') +
+                        ' to ' +
+                        stamp(choice.end).replace('T', ' ')
+                      "
+                    >
+                      <b>{{
+                        window.choices.length === 1 ? 'Exact fit' : first ? 'Earliest' : 'Latest'
+                      }}</b>
+                      {{ stamp(choice.start).replace('T', ' ') }} –
+                      {{ stamp(choice.end).replace('T', ' ') }}
+                    </button>
+                  }
+                </article>
+              } @empty {
+                <p role="status">No fitting openings. Try another technician, date or area.</p>
               }
-            </article>
+              @for (option of results; track option.employee) {
+                @if (option.reason && (!optionTech() || optionTech() === option.employee)) {
+                  <p>{{ option.name }} · {{ option.reason }}</p>
+                }
+              }
+            </div>
           }
         </div>
       }

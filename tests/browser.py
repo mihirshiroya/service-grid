@@ -109,14 +109,17 @@ with sync_playwright() as playwright:
             assert route.request.headers["x-company-id"]=="a"
             data=route.request.post_data_json
             attempts.append(data)
-            if len(attempts)==1:
+            if len(attempts)==5:
+                route.fulfill(status=412,json={"title":"Stale visit"})
+            elif len(attempts)==1:
                 route.fulfill(status=409,json={"title":"Taken"})
             else:
                 jobs[0].update(ticketVersion=3,visit=dict(data,id="v",version=1,reassignReason="Approved leave" if len(attempts)==2 else None))
                 route.fulfill(status=201 if len(attempts)==2 else 200,json={"visit":jobs[0]["visit"],"ticketVersion":3})
         elif path.startswith("availability?") and "futureOnly=true" in path:
             route.fulfill(json=[dict(employee="t",name="Dev",reason=None,
-                windows=[dict(start="2030-01-01T04:30:00Z",end="2030-01-01T07:00:00Z")])])
+                windows=[dict(start="2030-01-01T04:30:00Z",end="2030-01-01T07:00:00Z")]),
+                dict(employee="u",name="Asha",reason="Approved leave",windows=[])])
         elif path.startswith("availability?"):
             route.fulfill(json=[{"employee":"tech-id","name":"Asha","windows":[],"reason":"Approved leave"}])
         elif path.startswith("customers?"):
@@ -222,6 +225,25 @@ with sync_playwright() as playwright:
     audit(page)
     expect(board.get_by_label("Dispatch area")).to_have_value("North")
     expect(board.get_by_label("Visit start")).to_have_value("2030-01-01T09:00")
+    options=board.get_by_label("Available appointments")
+    options.get_by_label("Compare openings").select_option("u")
+    expect(options).to_contain_text("No fitting openings")
+    expect(options).to_contain_text("Asha · Approved leave")
+    options.get_by_label("Compare openings").select_option("t")
+    options.get_by_role("button",name="2030-01-01 11:30",exact=False).click()
+    expect(board).to_contain_text("Visit ends 2030-01-01 12:30")
+    expect(board.get_by_role("button",name="Confirm booking")).to_be_focused()
+    assert len(attempts)==1
+    board.get_by_role("button",name="Find alternatives").click()
+    expect(options).to_be_visible()
+    board.get_by_label("Dispatch area").fill("South")
+    expect(options).to_have_count(0)
+    board.get_by_label("Dispatch area").fill("North")
+    board.get_by_role("button",name="Find alternatives").click()
+    expect(options).to_be_visible()
+    start.fill("2030-01-01T09:30")
+    expect(options).to_have_count(0)
+    board.get_by_role("button",name="Find alternatives").click()
     board.get_by_role("button",name="2030-01-01 10:00",exact=False).click()
     board.get_by_role("button",name="Confirm booking").click()
     expect(board.get_by_text("Reassignment required",exact=False)).to_be_visible()
@@ -256,6 +278,12 @@ with sync_playwright() as playwright:
     board.get_by_role("button",name="Confirm move").click()
     expect(agenda).to_contain_text("11:00 – 12:00")
     assert len(attempts)==4 and attempts[-1]["startsAt"]=="2030-01-02T05:30:00.000Z"
+    agenda.get_by_role("button").click()
+    board.get_by_role("button",name="Confirm move").click()
+    expect(board).to_contain_text("Select the updated ticket")
+    expect(board.get_by_role("button",name="Confirm move")).to_be_disabled()
+    expect(options).to_have_count(0)
+    board.get_by_role("button",name="Dismiss").click()
     with page.expect_request(lambda r: r.url.endswith("/dispatch?days=7")):
         board.get_by_role("button",name="Today",exact=True).click()
     board.get_by_role("button",name="Day",exact=True).click()

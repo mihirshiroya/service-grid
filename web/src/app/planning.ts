@@ -1,4 +1,4 @@
-import { DispatchBoard } from './api/models';
+import { Availability, DispatchBoard } from './api/models';
 import { instant, localTime } from './team';
 
 export function plusDays(date: string, n: number) {
@@ -71,4 +71,25 @@ export function plan(board: DispatchBoard, query: string, employee: string, byLo
     rows,
     schedule,
   };
+}
+
+// The form accepts whole minutes. Round inward so a partial minute cannot
+// place an appointment outside a server-provided opening.
+export function openings(options: Availability[], duration: number, employee: string) {
+  const length = duration * 60000;
+  return options
+    .filter((row) => !employee || row.employee === employee)
+    .flatMap((row) =>
+      row.windows.flatMap((window) => {
+        const first = Math.ceil(Date.parse(window.start) / 60000) * 60000;
+        const last = Math.floor((Date.parse(window.end) - length) / 60000) * 60000;
+        if (!(first <= last)) return [];
+        const choices = (first === last ? [first] : [first, last]).map((start) => ({
+          start: new Date(start).toISOString(),
+          end: new Date(start + length).toISOString(),
+        }));
+        return [{ employee: row.employee, name: row.name, first, choices }];
+      }),
+    )
+    .sort((a, b) => a.first - b.first);
 }

@@ -48,9 +48,9 @@ Run `python scripts/progress.py` to refresh.
 - [x] F07 Switch between the grid and a chronological agenda with local day totals and overnight splits.
 - [x] F07 Open a visit from the agenda and move it using the existing protected booking form.
 - [x] F07 Jump to the current company date and clear dispatch filters.
-- [ ] F08 Compare openings chronologically across technicians and narrow to one technician.
-- [ ] F08 Pick the first or last fitting start and preview the actual visit end.
-- [ ] F08 Invalidate outdated suggestions when inputs change and explain empty results.
+- [x] F08 Compare openings chronologically across technicians and narrow to one technician.
+- [x] F08 Pick the first or last fitting start and preview the actual visit end.
+- [x] F08 Invalidate outdated suggestions when inputs change and explain empty results.
 
 ## Release hold and remaining evidence
 
@@ -163,3 +163,4 @@ The local implementation exception in [DECISIONS.md](docs/DECISIONS.md) covers s
 - 2026-12-29 F05 · Reviewed three public implementations and checked dispatch scope against Board.cs and CapacityRoutes.cs. Progress check passed.
 - 2026-12-29 F06 · Search dispatch and compare booked workloads. Angular build, Prettier, npm test and sh scripts/smoke.sh with axe passed.
 - 2026-12-29 F07 · Add a company-local agenda with daily totals and keyboard rescheduling. Angular build, Prettier, npm test and sh scripts/smoke.sh with axe passed.
+- 2026-12-29 F08 · Compare fitting appointments and invalidate stale suggestions. Angular build, Prettier, npm test and sh scripts/smoke.sh with axe passed.
